@@ -37,7 +37,6 @@
     .name-link:hover { color:#38bdf8; text-decoration:underline; }
     .focus-wrap { display:grid; gap:12px; }
     .focus-card { background:var(--card2); border:1px solid rgba(14,165,233,.35); border-radius:18px; padding:18px; display:grid; gap:12px; }
-    .share-preview { width:100%; max-width:540px; border-radius:14px; border:1px solid rgba(255,255,255,.12); background:#0b1220; }
     :root { --bg:#0b1220; --card:#131d33; --card2:#192642; --text:#f1f5f9; --muted:#94a3b8; --accent:#0ea5e9; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding-bottom:84px; }
@@ -123,11 +122,11 @@
             <select id="aStatus"><option>Aktif</option><option>Pasif</option></select>
           </div>
           <div class="row">
-            <input id="pb50ser" placeholder="50S" style="width:78px;" />
-            <input id="pb100ser" placeholder="100S" style="width:78px;" />
-            <input id="pb50sirt" placeholder="50Sırt" style="width:78px;" />
-            <input id="pb100sirt" placeholder="100Sırt" style="width:78px;" />
-            <input id="pb50kur" placeholder="50Kur" style="width:78px;" />
+            <input id="pb50ser" placeholder="50Serb" style="width:84px;" />
+            <input id="pb100ser" placeholder="100Serb" style="width:84px;" />
+            <input id="pb50sirt" placeholder="50Sırt" style="width:84px;" />
+            <input id="pb100sirt" placeholder="100Sırt" style="width:84px;" />
+            <input id="pb50kur" placeholder="50Kur" style="width:84px;" />
             <button class="primary" type="submit">Kaydet</button>
           </div>
         </form>
@@ -156,12 +155,19 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
     let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'' };
     const EVENT_META = [
-      ['50ser', '50S', 0, 1],
-      ['100ser', '100S', 2, 3],
+      ['50ser', '50Serb', 0, 1],
+      ['100ser', '100Serb', 2, 3],
       ['50sirt', '50Sırt', 4, 5],
       ['100sirt', '100Sırt', 6, 7],
       ['50kur', '50Kur', 8, 9]
     ];
+    function normalizeEventLabel(lbl) {
+      return String(lbl || '')
+        .replace(/\b400s\b/gi, '400Serb')
+        .replace(/\b200s\b/gi, '200Serb')
+        .replace(/\b100s\b/gi, '100Serb')
+        .replace(/\b50s\b/gi, '50Serb');
+    }
     function cleanTime(val) {
       const s = String(val || '').trim();
       if (!s || s === '-' || s === '—') return '—';
@@ -212,7 +218,8 @@
       const bench = getBenchForYear(athlete.birthYear);
       const zones = athlete.zones || {};
       const pbs = athlete.pbs || {};
-      return EVENT_META.map(([key, lbl, gIdx, yIdx]) => {
+      return EVENT_META.map(([key, rawLbl, gIdx, yIdx]) => {
+        const lbl = normalizeEventLabel(rawLbl);
         const zCls = zoneKind(zones[key]).cls;
         const pbSec = parseSec(pbs[key]);
         if (pbSec === null) {
@@ -303,7 +310,8 @@
       ctx.fillText(`Doğum Yılı: ${athlete.birthYear}   •   Devamlılık: ${attInfo.badge} (%${attInfo.pct})`, 92, 252);
 
       let y = 320;
-      EVENT_META.forEach(([key, lbl], idx) => {
+      EVENT_META.forEach(([key, rawLbl], idx) => {
+        const lbl = normalizeEventLabel(rawLbl);
         const zk = zoneKind(zones[key]);
         const gap = gaps[idx];
         const pbVal = cleanTime(pbs[key]);
@@ -317,7 +325,7 @@
 
         ctx.fillStyle = zk.cls === 'YESIL' ? '#6ee7b7' : zk.cls === 'SARI' ? '#fcd34d' : zk.cls === 'KIRMIZI' ? '#fca5a5' : '#94a3b8';
         ctx.font = '700 28px sans-serif';
-        ctx.fillText(zk.label, 290, y + 65);
+        ctx.fillText(zk.label, 300, y + 65);
 
         ctx.fillStyle = gap.cls === 'ok' ? '#6ee7b7' : gap.cls === 'warn' ? '#fcd34d' : '#cbd5e1';
         ctx.font = '700 26px sans-serif';
@@ -402,7 +410,8 @@
       const pct = entries.length ? Math.round(entries.reduce((acc,[,v])=>acc+zoneKind(v).score,0)/entries.length) : 0;
       const attInfo = getAttendanceInfo(a.attendance);
       const pbHtml = (isCoach && a.pbs)
-        ? `<div class="pb-grid">${EVENT_META.map(([k, lbl]) => {
+        ? `<div class="pb-grid">${EVENT_META.map(([k, rawLbl]) => {
+            const lbl = normalizeEventLabel(rawLbl);
             const val = cleanTime(a.pbs[k]);
             const isEmpty = val === '—';
             const cls = isEmpty ? 'empty' : (zoneKind(a.zones && a.zones[k]).cls ? 'z-' + zoneKind(a.zones && a.zones[k]).cls : '');
@@ -423,7 +432,7 @@
         : '';
       return `<div class="${isFocus ? 'focus-card' : 'athlete'}">
         <div class="row">${nameEl}<span class="pill">${a.birthYear}</span></div>
-        <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);return `<span class="z z-${zk.cls}">${k} ${zk.label}</span>`;}).join('')}</div>
+        <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);const lbl=normalizeEventLabel(k);return `<span class="z z-${zk.cls}">${lbl} ${zk.label}</span>`;}).join('')}</div>
         <div class="gap-box">${buildGapChips(a)}</div>
         <div class="bar"><i style="width:${Math.min(pct,100)}%"></i></div>
         <div class="row" style="font-size:12px;color:var(--muted);"><span class="att-badge ${attInfo.cls}">${attInfo.badge}</span>${actionBtn}</div>
@@ -467,7 +476,7 @@
 
       const sortedBench = [...(state.benchmarks || [])].sort((a,b) => Number(b.year || 0) - Number(a.year || 0));
       document.getElementById('benchTable').innerHTML =
-        '<tr><th>Yıl</th><th>Kats.</th><th>50S</th><th>100S</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr>' +
+        '<tr><th>Yıl</th><th>Kats.</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr>' +
         sortedBench.map(b => {
           const v = (b.values || []).map(cleanTime);
           const cell = (g,y) => `<span class="t-pair"><span class="t-g">🟢 ${g}</span><span class="t-y">🟡 ${y}</span></span>`;
