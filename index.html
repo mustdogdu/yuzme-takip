@@ -209,7 +209,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-1';
+    const SW_VERSION = '2026-12-23-2';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const BIRTHDAY_WINDOW_DAYS = 10;
     const BIRTHDAY_WISHES = [
@@ -272,6 +272,14 @@
       };
       return map[s.toLowerCase()] || s;
     }
+    function normalizeSlug(val) {
+      return String(val || '')
+        .trim()
+        .toLowerCase()
+        .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+        .replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
+        .replace(/[^a-z0-9]+/g, '');
+    }
     function getInitials(name) {
       const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
       if (!parts.length) return '?';
@@ -280,12 +288,8 @@
     function getAvatarUrl(a) {
       const raw = String((a && (a.photoUrl || a.avatarUrl || a.photo)) || '').trim();
       if (raw) return raw;
-      const code = String((a && a.accessCode) || '')
-        .trim()
-        .toLowerCase()
-        .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
-        .replace(/[^a-z0-9]+/g,'');
-      return code ? `./assets/avatars/${code}.jpeg` : '';
+      const codeSlug = normalizeSlug(a && a.accessCode);
+      return codeSlug ? `./assets/avatars/${codeSlug}.jpeg` : '';
     }
     function renderAvatarHtml(a) {
       const initials = getInitials(a && a.name);
@@ -703,7 +707,7 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '600 23px sans-serif';
-        ctx.fillText('Antrenör Mustafa Doğdu •', 540, 1004);
+        ctx.fillText('Antrenör Mustafa Doğdu • Çerkeş Belediye Spor', 540, 1004);
         return canvas;
       }
 
@@ -752,7 +756,7 @@
         y += gapY;
       });
       ctx.fillStyle = '#64748b'; ctx.font = '500 22px sans-serif';
-      ctx.fillText('Antrenör Mustafa Doğdu •', 92, 992);
+      ctx.fillText('Antrenör Mustafa Doğdu • Çerkeş Belediye Spor', 92, 992);
       return canvas;
     }
     async function downloadSharePng(name, options = {}) {
