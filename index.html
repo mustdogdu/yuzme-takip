@@ -101,7 +101,7 @@
 </head>
 <body>
   <header>
-    <strong>🏊 Yüzme Takip</strong>
+    <strong>🏊 Yüzme Takip / Çerkeş Belediye Spor</strong>
     <div style="display:flex;gap:8px;align-items:center;">
       <span id="modeBadge" class="pill">Veli</span>
       <button id="refreshBtn" type="button">Yenile</button>
@@ -147,7 +147,8 @@
             <select id="aStatus"><option>Aktif</option><option>Pasif</option></select>
           </div>
           <div class="row">
-            <input id="aFocusNote" placeholder="Antrenman Odağı / Hızlı Not (örn. Dönüş / çıkış)" style="flex:1;" />
+            <input id="aFocusNote" list="seasonGoalsList" placeholder="Sezon Hedefi (15 seçenekten seç veya yaz)" style="flex:1;" />
+            <datalist id="seasonGoalsList"></datalist>
           </div>
           <div class="pb-fields">
             <div class="pb-field"><label for="pb50ser">50Serb</label><input id="pb50ser" placeholder="50Serb" /></div>
@@ -208,7 +209,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-22-8';
+    const SW_VERSION = '2026-12-23-1';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const BIRTHDAY_WINDOW_DAYS = 10;
     const BIRTHDAY_WISHES = [
@@ -233,6 +234,26 @@
       'Yeni yaşında her kulaçta kendi sınırlarını aş!',
       'Sağlıklı, mutlu ve kupalarla dolu bir yeni yaş dilerim!'
     ];
+    const SEASON_GOALS = [
+      'İlk 50m Serbest ölçümü',
+      'İlk 100m Serbest ölçümü',
+      'İlk 50m Sırtüstü ölçümü',
+      'İlk 100m Sırtüstü ölçümü',
+      'İlk 50m Kurbağalama ölçümü',
+      '50m Serbest baraj (Yeşil) hedefi',
+      '100m Serbest baraj (Yeşil) hedefi',
+      '50m Sırtüstü baraj (Yeşil) hedefi',
+      '100m Sırtüstü baraj (Yeşil) hedefi',
+      '50m Kurbağalama baraj (Yeşil) hedefi',
+      'Dönüş ve çıkış tekniğini oturtma',
+      'Su altı süzülme ve vuruş senkronu',
+      'Nefes ritmi ve dayanıklılık artışı',
+      'İlk resmi kulvar yarışı deneyimi',
+      'Tüm 5 branşta kayıtlı PB tamamlama'
+    ];
+    document.getElementById('seasonGoalsList').innerHTML =
+      SEASON_GOALS.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
+
     let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{} };
     let pendingBirthdayAthlete = null;
     const EVENT_META = [
@@ -368,6 +389,22 @@
       if (s.includes('SARI')) return { label:'🟡 Sarı', cls:'SARI', score:60 };
       if (s.includes('KIRM')) return { label:'🔴 Kırmızı', cls:'KIRMIZI', score:25 };
       return { label:'⬜ Boş', cls:'BOS', score:0 };
+    }
+    function getPbZoneSummary(athlete) {
+      const pbs = (athlete && athlete.pbs) || {};
+      const zones = (athlete && athlete.zones) || {};
+      let pbCount = 0, green = 0, yellow = 0;
+      EVENT_META.forEach(([key]) => {
+        if (cleanTime(pbs[key]) !== '—') pbCount++;
+        const cls = zoneKind(zones[key]).cls;
+        if (cls === 'YESIL') green++;
+        else if (cls === 'SARI') yellow++;
+      });
+      const parts = [];
+      if (green) parts.push(`${green} Yeşil`);
+      if (yellow) parts.push(`${yellow} Sarı`);
+      if (parts.length) return parts.join(' · ');
+      return `${pbCount}/${EVENT_META.length} Branşta Derece Var`;
     }
     function getAttendanceInfo(att) {
       const a = att || {};
@@ -788,10 +825,19 @@
       const actionBtn = isCoach
         ? `<button type="button" class="mini primary" onclick='fillCoachForm(${JSON.stringify(a.name)})'>PB Düzenle</button>`
         : `<span class="pill">${a.accessCode || ''}</span>`;
+      const pbSummary = getPbZoneSummary(a);
+      const bdayLine = bdayInfo
+        ? (bdayInfo.diffDays === 0
+            ? `🎂 ${bdayInfo.label} (${bdayInfo.turningAge} yaş) · Bugün`
+            : bdayInfo.isUpcoming
+              ? `🎂 ${bdayInfo.label} (${bdayInfo.turningAge} yaş) · ${bdayInfo.diffDays} gün kaldı`
+              : `⏳ Doğum gününe ${bdayInfo.diffDays} gün`)
+        : '⏳ Doğum tarihi girilmemiş';
+      const goalLine = focusNote ? `Hedef: ${focusNote}` : '';
       const summaryHtml = isFocus
         ? `<div class="focus-summary">
              <div class="summary-box"><b>Devamlılık Özeti</b><span>${lowLabel} (%${attInfo.pct}${attInfo.total ? ` · ${attInfo.attended}/${attInfo.total}` : ''})</span><span style="color:var(--muted);">Son kayıt: ${attInfo.lastDate || 'Güncel'}</span></div>
-             <div class="summary-box"><b>Son Yarış / Doğum Günü</b><span>${bdayInfo && bdayInfo.isUpcoming ? `🎂 ${bdayInfo.label} (${bdayInfo.turningAge} yaş)` : '21–22 Kasım Kastamonu kayıtları aktif'}</span><span style="color:var(--muted);">Kod: ${a.accessCode || '—'}${a.birthDate ? ` · ${a.birthDate}` : ''}</span></div>
+             <div class="summary-box"><b>Son Yarış / Doğum Günü</b><span>${pbSummary}</span><span>${bdayLine}</span><span style="color:var(--muted);">Kod: ${a.accessCode || '—'}${a.birthDate ? ` · ${a.birthDate}` : ''}${goalLine ? ` · ${goalLine}` : ''}</span></div>
            </div>`
         : '';
       const noteHtml = focusNote ? `<div class="focus-note">🎯 Odak: ${focusNote}</div>` : '';
