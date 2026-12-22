@@ -20,6 +20,10 @@
     .pb-chip.z-KIRMIZI { border-color:rgba(239,68,68,.45); color:#fca5a5; }
     .pb-chip.empty { background:rgba(148,163,184,.14); border-color:rgba(148,163,184,.35); color:#94a3b8; }
     .pb-chip.empty b { color:#64748b; }
+    .pb-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:8px; width:100%; }
+    .pb-field { display:grid; gap:4px; }
+    .pb-field label { font-size:11px; font-weight:700; color:var(--muted); padding-left:2px; }
+    .pb-field input { width:100% !important; }
     .gap-box { display:flex; flex-wrap:wrap; gap:5px; }
     .gap-chip { font-size:11px; padding:3px 7px; border-radius:8px; background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); color:#cbd5e1; white-space:nowrap; }
     .gap-chip.ok { border-color:rgba(16,185,129,.35); color:#6ee7b7; }
@@ -121,12 +125,14 @@
             <input id="aYear" type="number" min="2012" max="2022" value="2019" required style="width:90px;" />
             <select id="aStatus"><option>Aktif</option><option>Pasif</option></select>
           </div>
-          <div class="row">
-            <input id="pb50ser" placeholder="50Serb" style="width:84px;" />
-            <input id="pb100ser" placeholder="100Serb" style="width:84px;" />
-            <input id="pb50sirt" placeholder="50Sırt" style="width:84px;" />
-            <input id="pb100sirt" placeholder="100Sırt" style="width:84px;" />
-            <input id="pb50kur" placeholder="50Kur" style="width:84px;" />
+          <div class="pb-fields">
+            <div class="pb-field"><label for="pb50ser">50Serb</label><input id="pb50ser" placeholder="50Serb" /></div>
+            <div class="pb-field"><label for="pb100ser">100Serb</label><input id="pb100ser" placeholder="100Serb" /></div>
+            <div class="pb-field"><label for="pb50sirt">50Sırt</label><input id="pb50sirt" placeholder="50Sırt" /></div>
+            <div class="pb-field"><label for="pb100sirt">100Sırt</label><input id="pb100sirt" placeholder="100Sırt" /></div>
+            <div class="pb-field"><label for="pb50kur">50Kur</label><input id="pb50kur" placeholder="50Kur" /></div>
+          </div>
+          <div class="row" style="justify-content:flex-end;">
             <button class="primary" type="submit">Kaydet</button>
           </div>
         </form>
