@@ -20,6 +20,11 @@
     .pb-chip.z-KIRMIZI { border-color:rgba(239,68,68,.45); color:#fca5a5; }
     .pb-chip.empty { background:rgba(148,163,184,.14); border-color:rgba(148,163,184,.35); color:#94a3b8; }
     .pb-chip.empty b { color:#64748b; }
+    .gap-box { display:flex; flex-wrap:wrap; gap:5px; }
+    .gap-chip { font-size:11px; padding:3px 7px; border-radius:8px; background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); color:#cbd5e1; white-space:nowrap; }
+    .gap-chip.ok { border-color:rgba(16,185,129,.35); color:#6ee7b7; }
+    .gap-chip.warn { border-color:rgba(245,158,11,.35); color:#fcd34d; }
+    .gap-chip.miss { border-color:rgba(148,163,184,.3); color:#94a3b8; }
     :root { --bg:#0b1220; --card:#131d33; --card2:#192642; --text:#f1f5f9; --muted:#94a3b8; --accent:#0ea5e9; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding-bottom:84px; }
@@ -46,6 +51,7 @@
     input,select,button { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:8px 11px; font-size:13px; }
     button { cursor:pointer; font-weight:600; }
     button.primary { background:var(--accent); color:#061018; border-color:var(--accent); }
+    button.mini { padding:5px 9px; font-size:11px; border-radius:8px; }
     table { width:100%; border-collapse:collapse; font-size:12px; }
     th,td { padding:8px 6px; border-bottom:1px solid rgba(255,255,255,.06); text-align:center; white-space:nowrap; }
     th:first-child,td:first-child { text-align:left; }
@@ -128,11 +134,29 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
     let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[] };
+    const EVENT_META = [
+      ['50ser', '50S', 0, 1],
+      ['100ser', '100S', 2, 3],
+      ['50sirt', '50Sırt', 4, 5],
+      ['100sirt', '100Sırt', 6, 7],
+      ['50kur', '50Kur', 8, 9]
+    ];
     function cleanTime(val) {
       const s = String(val || '').trim();
       if (!s || s === '-' || s === '—') return '—';
       const m = s.match(/(\d{2}:\d{2}(?:\.\d{1,2})?)/);
       return m ? m[1] : s.replace(/\(.*?\)/g,'').replace(/GMT[+-]\d+/g,'').trim();
+    }
+    function parseSec(val) {
+      const t = cleanTime(val);
+      if (t === '—') return null;
+      const parts = t.split(':');
+      if (parts.length === 2) {
+        const sec = Number(parts[0]) * 60 + Number(parts[1]);
+        return Number.isFinite(sec) ? sec : null;
+      }
+      const sec = Number(t);
+      return Number.isFinite(sec) ? sec : null;
     }
     function zoneKind(z) {
       const s = String(z || '').toUpperCase();
@@ -140,6 +164,54 @@
       if (s.includes('SARI')) return { label:'🟡 Sarı', cls:'SARI', score:60 };
       if (s.includes('KIRM')) return { label:'🔴 Kırmızı', cls:'KIRMIZI', score:25 };
       return { label:'⬜ Boş', cls:'BOS', score:0 };
+    }
+    function getBenchForYear(year) {
+      return (state.benchmarks || []).find(b => Number(b.year) === Number(year)) || null;
+    }
+    function buildGapChips(athlete) {
+      const bench = getBenchForYear(athlete.birthYear);
+      const zones = athlete.zones || {};
+      const pbs = athlete.pbs || {};
+      return EVENT_META.map(([key, lbl, gIdx, yIdx]) => {
+        const zCls = zoneKind(zones[key]).cls;
+        const pbSec = parseSec(pbs[key]);
+        if (pbSec === null) {
+          if (zCls === 'YESIL') return `<span class="gap-chip ok">${lbl}: Hedef</span>`;
+          if (zCls === 'SARI') return `<span class="gap-chip warn">${lbl}: Sarı</span>`;
+          return `<span class="gap-chip miss">${lbl}: Eksik</span>`;
+        }
+        if (!bench || !Array.isArray(bench.values)) {
+          return `<span class="gap-chip">${lbl}: —</span>`;
+        }
+        const greenSec = parseSec(bench.values[gIdx]);
+        const yellowSec = parseSec(bench.values[yIdx]);
+        if (greenSec !== null && pbSec <= greenSec) {
+          return `<span class="gap-chip ok">${lbl}: Hedef</span>`;
+        }
+        if (greenSec !== null) {
+          const diff = (pbSec - greenSec).toFixed(1);
+          const cls = (yellowSec !== null && pbSec <= yellowSec) ? 'warn' : '';
+          return `<span class="gap-chip ${cls}">${lbl}: -${diff}s</span>`;
+        }
+        return `<span class="gap-chip">${lbl}: —</span>`;
+      }).join('');
+    }
+    function fillCoachForm(athleteName) {
+      const a = (state.athletes || []).find(item => item.name === athleteName);
+      if (!a) return;
+      document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.tab === 'coach'));
+      ['overview','athletes','coach'].forEach(id => document.getElementById('tab-' + id).classList.toggle('hidden', id !== 'coach'));
+      aName.value = a.name || '';
+      aYear.value = a.birthYear || 2019;
+      aStatus.value = a.status || 'Aktif';
+      const pbs = a.pbs || {};
+      pb50ser.value = cleanTime(pbs['50ser']) === '—' ? '' : cleanTime(pbs['50ser']);
+      pb100ser.value = cleanTime(pbs['100ser']) === '—' ? '' : cleanTime(pbs['100ser']);
+      pb50sirt.value = cleanTime(pbs['50sirt']) === '—' ? '' : cleanTime(pbs['50sirt']);
+      pb100sirt.value = cleanTime(pbs['100sirt']) === '—' ? '' : cleanTime(pbs['100sirt']);
+      pb50kur.value = cleanTime(pbs['50kur']) === '—' ? '' : cleanTime(pbs['50kur']);
+      aName.scrollIntoView({ behavior:'smooth', block:'center' });
+      aName.focus();
     }
     async function loadData(pin='') {
       state.pin = pin;
@@ -156,10 +228,19 @@
       badge.className = isCoach ? 'pill coach' : 'pill';
       document.getElementById('pinPanel').classList.toggle('hidden', isCoach);
       document.getElementById('coachPanel').classList.toggle('hidden', !isCoach);
-      const activeAnn = (state.announcements || []).filter(a => a.active);
+
+      const seenAnn = new Set();
+      const activeAnn = (state.announcements || []).filter(a => {
+        if (!a.active) return false;
+        const k = `${String(a.type||'').trim().toLowerCase()}|${String(a.title||'').trim().toLowerCase()}`;
+        if (seenAnn.has(k)) return false;
+        seenAnn.add(k);
+        return true;
+      });
       document.getElementById('ticker').innerHTML = activeAnn.length
         ? activeAnn.slice(0,2).map(a => `<b>${a.type}:</b> ${a.title}`).join(' • ')
         : 'Aktif duyuru yok.';
+
       const athletes = state.athletes || [];
       let green=0, yellow=0, sum=0, n=0;
       athletes.forEach(a => {
@@ -194,32 +275,26 @@
         const pct = entries.length ? Math.round(entries.reduce((acc,[,v])=>acc+zoneKind(v).score,0)/entries.length) : 0;
         const att = a.attendance || {};
         const ratePct = Math.round((att.rate || 0) * 100);
-        const pbItems = [
-          ['50ser', '50S'],
-          ['100ser', '100S'],
-          ['50sirt', '50Sırt'],
-          ['100sirt', '100Sırt'],
-          ['50kur', '50Kur']
-        ];
         const pbHtml = (isCoach && a.pbs)
-          ? `<div class="pb-grid">${pbItems.map(([k, lbl]) => {
+          ? `<div class="pb-grid">${EVENT_META.map(([k, lbl]) => {
               const val = cleanTime(a.pbs[k]);
               const isEmpty = val === '—';
               const cls = isEmpty ? 'empty' : (zoneKind(a.zones && a.zones[k]).cls ? 'z-' + zoneKind(a.zones && a.zones[k]).cls : '');
               return `<span class="pb-chip ${cls}"><b>${lbl}</b><span>${val}</span></span>`;
             }).join('')}</div>`
           : '';
+        const actionBtn = isCoach
+          ? `<button type="button" class="mini primary" onclick='fillCoachForm(${JSON.stringify(a.name)})'>PB Düzenle</button>`
+          : `<span class="pill">${a.accessCode || ''}</span>`;
         return `<div class="athlete">
           <div class="row"><strong>${a.name}</strong><span class="pill">${a.birthYear}</span></div>
           <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);return `<span class="z z-${zk.cls}">${k} ${zk.label}</span>`;}).join('')}</div>
+          <div class="gap-box">${buildGapChips(a)}</div>
           <div class="bar"><i style="width:${pct}%"></i></div>
-          <div class="row" style="font-size:12px;color:var(--muted);"><span>Katılım: <b>%${ratePct}</b></span><button type="button" onclick='shareCard(${JSON.stringify(a.name)},${a.birthYear},${pct},${ratePct})'>WhatsApp</button></div>
+          <div class="row" style="font-size:12px;color:var(--muted);"><span>Katılım: <b>%${ratePct}</b></span>${actionBtn}</div>
           ${pbHtml}
         </div>`;
       }).join('');
-    }
-    function shareCard(name,year,pct,ratePct) {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`🏊 ${name} (${year}) — Baraj: %${pct} · Katılım: %${ratePct}`)}`, '_blank');
     }
     document.querySelectorAll('nav.bottom button').forEach(btn => btn.addEventListener('click', () => {
       document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
