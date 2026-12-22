@@ -179,7 +179,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-22-5';
+    const SW_VERSION = '2026-12-22-6';
     const BIRTHDAY_WINDOW_DAYS = 10;
     let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{} };
     const EVENT_META = [
@@ -424,59 +424,225 @@
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.stroke();
     }
+    function getBestStrokeLabel(athlete) {
+      const zones = athlete.zones || {};
+      const greens = [];
+      const yellows = [];
+      const defs = [
+        ['50ser',   '50m Serbest'],
+        ['50sirt',  '50m Sırtüstü'],
+        ['50kur',   '50m Kurbağalama'],
+        ['100ser',  '100m Serbest'],
+        ['100sirt', '100m Sırtüstü']
+      ];
+      defs.forEach(([key, label]) => {
+        const cls = zoneKind(zones[key]).cls;
+        if (cls === 'YESIL') greens.push(label);
+        else if (cls === 'SARI') yellows.push(label);
+      });
+      if (greens.length >= 2) {
+        const shortB = greens[1].replace(/^\d+m\s+/, '');
+        return `${greens[0]} & ${shortB} Yıldızı`;
+      }
+      if (greens.length === 1) return `${greens[0]} Yıldızı`;
+      if (yellows.length >= 1) return `${yellows[0]} Adayı`;
+      return 'Havuzun Enerjisi';
+    }
+    function getTeamBadgeText(athlete, attInfo) {
+      const code = athlete && athlete.accessCode ? athlete.accessCode : '';
+      const focusNote = getFocusNote(athlete);
+      if (attInfo.cls === 'att-high') return `★★★ ${attInfo.badge}${code ? ` · ${code}` : ''}`;
+      if (attInfo.cls === 'att-mid') return `★ ${attInfo.badge}${code ? ` · ${code}` : ''}`;
+      return focusNote ? `🎯 Yeni Yaş Hedefi: ${focusNote}` : `${attInfo.badge}${code ? ` · ${code}` : ''}`;
+    }
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
     async function buildShareCanvas(athlete, options = {}) {
       const isBirthdayCard = Boolean(options.birthday);
       const bdayInfo = getBirthdayInfo(athlete);
       const img = await loadAvatarImage(getAvatarUrl(athlete));
       const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1080;
       const ctx = canvas.getContext('2d');
-      const attInfo = getAttendanceInfo(athlete.attendance); const gaps = getGapEntries(athlete);
-      const zones = athlete.zones || {}; const pbs = athlete.pbs || {};
+      const attInfo = getAttendanceInfo(athlete.attendance);
       const focusNote = getFocusNote(athlete);
 
-      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#131d33'; ctx.fillRect(48, 48, 984, 984);
-      ctx.fillStyle = isBirthdayCard ? '#f59e0b' : '#0ea5e9'; ctx.fillRect(48, 48, 984, 14);
+      const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1080);
+      if (isBirthdayCard) {
+        bgGrad.addColorStop(0, '#09152b');
+        bgGrad.addColorStop(0.55, '#132347');
+        bgGrad.addColorStop(1, '#261d38');
+      } else {
+        bgGrad.addColorStop(0, '#0b1220');
+        bgGrad.addColorStop(1, '#131d33');
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 1080, 1080);
 
-      ctx.fillStyle = isBirthdayCard ? '#fcd34d' : '#38bdf8';
+      drawRoundRect(ctx, 44, 44, 992, 992, 28);
+      ctx.fillStyle = 'rgba(19,29,51,0.9)';
+      ctx.fill();
+
+      const topGrad = ctx.createLinearGradient(44, 44, 1036, 44);
+      if (isBirthdayCard) {
+        topGrad.addColorStop(0, '#f59e0b');
+        topGrad.addColorStop(0.5, '#fbbf24');
+        topGrad.addColorStop(1, '#ea580c');
+      } else {
+        topGrad.addColorStop(0, '#0ea5e9');
+        topGrad.addColorStop(1, '#38bdf8');
+      }
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(44, 44, 992, 16);
+
+      if (isBirthdayCard) {
+        drawRoundRect(ctx, 210, 82, 660, 56, 28);
+        ctx.fillStyle = 'rgba(245,158,11,0.16)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(251,191,36,0.55)';
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fcd34d';
+        ctx.font = '800 25px sans-serif';
+        ctx.fillText('🎂 DOĞUM GÜNÜ KUTLAMASI 🎂', 540, 118);
+
+        const confetti = [
+          [125, 195, '#fbbf24', 9], [955, 200, '#38bdf8', 9], [185, 315, '#fb7185', 7],
+          [895, 325, '#34d399', 7], [140, 535, '#a78bfa', 8], [940, 545, '#fbbf24', 8],
+          [235, 165, '#f472b6', 6], [845, 170, '#f59e0b', 6], [115, 765, '#38bdf8', 7],
+          [965, 775, '#fb7185', 7]
+        ];
+        confetti.forEach(([x, y, color, r]) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const cx = 540, cy = 296, radius = 128;
+        const halo = ctx.createRadialGradient(cx, cy, radius * 0.6, cx, cy, radius + 54);
+        halo.addColorStop(0, 'rgba(251,191,36,0.28)');
+        halo.addColorStop(0.6, 'rgba(14,165,233,0.14)');
+        halo.addColorStop(1, 'rgba(14,165,233,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 54, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawRoundAvatar(ctx, img, athlete.name, cx, cy, radius);
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '900 68px sans-serif';
+        ctx.fillText('Mutlu Yıllar!', 540, 506);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 42px sans-serif';
+        ctx.fillText('Doğum Günün Kutlu Olsun', 540, 562);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 36px sans-serif';
+        ctx.fillText(athlete.name, 540, 622);
+
+        const badgeText = bdayInfo ? `${bdayInfo.turningAge}. Yaşına Giriyor` : `${athlete.birthYear} Doğumlu`;
+        drawRoundRect(ctx, 340, 642, 400, 40, 20);
+        ctx.fillStyle = 'rgba(251,191,36,0.16)';
+        ctx.fill();
+        ctx.fillStyle = '#fcd34d';
+        ctx.font = '700 22px sans-serif';
+        ctx.fillText(badgeText, 540, 669);
+
+        const badges = [
+          ['1. En Güçlü Kulaç', `🏊 ${getBestStrokeLabel(athlete)}`],
+          ['2. Yeni Sezon Dileği', focusNote || '✨ Yeni yaşında kulaçların daha akıcı, hedeflerin daha yakın olsun!'],
+          ['3. Takım Rozeti', getTeamBadgeText(athlete, attInfo)]
+        ];
+        let y = 708;
+        badges.forEach(([label, value]) => {
+          drawRoundRect(ctx, 96, y, 888, 78, 16);
+          ctx.fillStyle = 'rgba(25,38,66,0.92)';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(251,191,36,0.22)';
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '700 18px sans-serif';
+          ctx.fillText(label, 124, y + 28);
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '700 24px sans-serif';
+          ctx.fillText(String(value).slice(0, 62), 124, y + 60);
+          y += 90;
+        });
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 23px sans-serif';
+        ctx.fillText('Antrenör Mustafa Doğdu •', 540, 1004);
+        return canvas;
+      }
+
+      const gaps = getGapEntries(athlete);
+      const zones = athlete.zones || {};
+      const pbs = athlete.pbs || {};
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
       ctx.font = '700 26px sans-serif';
-      ctx.fillText(isBirthdayCard ? '🎂 DOĞUM GÜNÜ KUTLAMASI • YÜZME TAKİP' : 'YÜZME TAKİP • SPORCU KARTI', 228, 124);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '600 24px sans-serif';
-      ctx.fillText(new Date().toLocaleDateString('tr-TR'), 845, 124);
+      ctx.fillText('YÜZME TAKİP • SPORCU KARTI', 92, 122);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText(new Date().toLocaleDateString('tr-TR'), 988, 122);
 
       drawRoundAvatar(ctx, img, athlete.name, 146, 186, 68);
-
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#f1f5f9'; ctx.font = '800 48px sans-serif';
       ctx.fillText(athlete.name, 236, 184);
       ctx.fillStyle = '#94a3b8'; ctx.font = '600 25px sans-serif';
-      const metaLine = isBirthdayCard && bdayInfo
-        ? `Yeni Yaş: ${bdayInfo.turningAge} (${bdayInfo.label}) • ${athlete.accessCode || ''}`
-        : `Doğum Yılı: ${athlete.birthYear} • Katılım: ${attInfo.badge} (%${attInfo.pct})`;
-      ctx.fillText(metaLine, 236, 230);
+      ctx.fillText(`Doğum Yılı: ${athlete.birthYear} • Katılım: ${attInfo.badge} (%${attInfo.pct})`, 236, 230);
 
+      let y = focusNote ? 352 : 316;
       if (focusNote) {
         ctx.fillStyle = 'rgba(245,158,11,0.16)';
         ctx.fillRect(92, 272, 896, 54);
         ctx.fillStyle = '#fcd34d'; ctx.font = '700 24px sans-serif';
         ctx.fillText(`Odak: ${focusNote}`, 116, 308);
       }
-
-      let y = focusNote ? 352 : 316;
       const rowH = focusNote ? 98 : 108;
       const gapY = focusNote ? 114 : 126;
       EVENT_META.forEach(([key, rawLbl], idx) => {
-        const lbl = normalizeEventLabel(rawLbl); const zk = zoneKind(zones[key]); const gap = gaps[idx] || { text: '—', cls: '' }; const pbVal = cleanTime(pbs[key]);
+        const lbl = normalizeEventLabel(rawLbl);
+        const zk = zoneKind(zones[key]);
+        const gap = gaps[idx] || { text: '—', cls: '' };
+        const pbVal = cleanTime(pbs[key]);
         ctx.fillStyle = '#192642'; ctx.fillRect(92, y, 896, rowH);
         ctx.fillStyle = '#f1f5f9'; ctx.font = '700 30px sans-serif'; ctx.fillText(lbl, 124, y + 60);
         ctx.fillStyle = zk.cls === 'YESIL' ? '#6ee7b7' : zk.cls === 'SARI' ? '#fcd34d' : zk.cls === 'KIRMIZI' ? '#fca5a5' : '#94a3b8';
         ctx.font = '700 26px sans-serif'; ctx.fillText(zk.label, 300, y + 59);
         ctx.fillStyle = gap.cls === 'ok' ? '#6ee7b7' : gap.cls === 'warn' ? '#fcd34d' : '#cbd5e1';
         ctx.font = '700 25px sans-serif'; ctx.fillText(gap.text, 540, y + 59);
-        if (state.mode === 'coach' && athlete.pbs) { ctx.fillStyle = '#e2e8f0'; ctx.font = '700 26px sans-serif'; ctx.fillText(`PB: ${pbVal}`, 805, y + 59); }
+        if (state.mode === 'coach' && athlete.pbs) {
+          ctx.fillStyle = '#e2e8f0'; ctx.font = '700 26px sans-serif'; ctx.fillText(`PB: ${pbVal}`, 805, y + 59);
+        }
         y += gapY;
       });
       ctx.fillStyle = '#64748b'; ctx.font = '500 22px sans-serif';
-      ctx.fillText(isBirthdayCard ? 'İyi ki doğdun! • mustdogdu.github.io/yuzme-takip' : 'Antrenör Rapor Kartı • mustdogdu.github.io/yuzme-takip', 92, 992);
+      ctx.fillText('Antrenör Mustafa Doğdu •', 92, 992);
       return canvas;
     }
     async function downloadSharePng(name, options = {}) {
