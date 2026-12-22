@@ -168,7 +168,7 @@
     function getBenchForYear(year) {
       return (state.benchmarks || []).find(b => Number(b.year) === Number(year)) || null;
     }
-    function buildGapChips(athlete) {
+        function buildGapChips(athlete) {
       const bench = getBenchForYear(athlete.birthYear);
       const zones = athlete.zones || {};
       const pbs = athlete.pbs || {};
@@ -191,7 +191,7 @@
         if (greenSec !== null) {
           const diff = (pbSec - greenSec).toFixed(1);
           const cls = (yellowSec !== null && pbSec <= yellowSec) ? 'warn' : '';
-          return `<span class="gap-chip ${cls}">${lbl}: -${diff}s</span>`;
+          return `<span class="gap-chip ${cls}">${lbl}: +${diff}s yavaş</span>`;
         }
         return `<span class="gap-chip">${lbl}: —</span>`;
       }).join('');
