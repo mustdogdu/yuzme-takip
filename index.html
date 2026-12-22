@@ -161,13 +161,24 @@
       ['100sirt', '100Sırt', 6, 7],
       ['50kur', '50Kur', 8, 9]
     ];
-    function normalizeEventLabel(lbl) {
-      return String(lbl || '')
-        .replace(/\b400s\b/gi, '400Serb')
-        .replace(/\b200s\b/gi, '200Serb')
-        .replace(/\b100s\b/gi, '100Serb')
-        .replace(/\b50s\b/gi, '50Serb');
+       function normalizeEventLabel(lbl) {
+      const s = String(lbl || '').trim();
+      const map = {
+        '50ser': '50Serb',
+        '50s': '50Serb',
+        '100ser': '100Serb',
+        '100s': '100Serb',
+        '200ser': '200Serb',
+        '200s': '200Serb',
+        '400ser': '400Serb',
+        '400s': '400Serb',
+        '50sirt': '50Sırt',
+        '100sirt': '100Sırt',
+        '50kur': '50Kur'
+      };
+      return map[s.toLowerCase()] || s;
     }
+
     function cleanTime(val) {
       const s = String(val || '').trim();
       if (!s || s === '-' || s === '—') return '—';
