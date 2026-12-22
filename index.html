@@ -25,6 +25,14 @@
     .gap-chip.ok { border-color:rgba(16,185,129,.35); color:#6ee7b7; }
     .gap-chip.warn { border-color:rgba(245,158,11,.35); color:#fcd34d; }
     .gap-chip.miss { border-color:rgba(148,163,184,.3); color:#94a3b8; }
+    .att-badge { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; white-space:nowrap; }
+    .att-high { background:rgba(16,185,129,.2); color:#6ee7b7; }
+    .att-mid { background:rgba(245,158,11,.2); color:#fcd34d; }
+    .att-low { background:rgba(239,68,68,.2); color:#fca5a5; }
+    .ann-list { display:grid; gap:8px; }
+    .ann-item { background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .ann-meta { display:grid; gap:3px; flex:1; min-width:200px; }
+    .ann-actions { display:flex; gap:6px; flex-wrap:wrap; }
     :root { --bg:#0b1220; --card:#131d33; --card2:#192642; --text:#f1f5f9; --muted:#94a3b8; --accent:#0ea5e9; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding-bottom:84px; }
@@ -51,6 +59,7 @@
     input,select,button { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:8px 11px; font-size:13px; }
     button { cursor:pointer; font-weight:600; }
     button.primary { background:var(--accent); color:#061018; border-color:var(--accent); }
+    button.danger { background:rgba(239,68,68,.18); color:#fca5a5; border-color:rgba(239,68,68,.35); }
     button.mini { padding:5px 9px; font-size:11px; border-radius:8px; }
     table { width:100%; border-collapse:collapse; font-size:12px; }
     th,td { padding:8px 6px; border-bottom:1px solid rgba(255,255,255,.06); text-align:center; white-space:nowrap; }
@@ -123,6 +132,10 @@
             <button class="primary" type="submit">Yayınla</button>
           </div>
         </form>
+        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Mevcut Duyurular</strong>
+          <div id="coachAnnList" class="ann-list"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -165,10 +178,29 @@
       if (s.includes('KIRM')) return { label:'🔴 Kırmızı', cls:'KIRMIZI', score:25 };
       return { label:'⬜ Boş', cls:'BOS', score:0 };
     }
+    function getAttendanceInfo(att) {
+      const a = att || {};
+      const total = Number(a.monthlyTotal || 0);
+      const attended = Number(a.attended || 0);
+      let rate = Number(a.rate || 0);
+      if (total > 0 && rate <= 0) rate = attended / total;
+      if (rate > 1.5) rate = rate / 100;
+      const pct = Math.round(rate * 100);
+      let badge = String(a.badge || '').trim();
+      if (!badge) {
+        if (pct >= 90) badge = 'Yüksek Katılım';
+        else if (pct >= 70) badge = 'Düzenli';
+        else badge = 'Takip Gerekli';
+      }
+      let cls = 'att-mid';
+      if (/yüksek/i.test(badge) || pct >= 90) cls = 'att-high';
+      else if (/takip/i.test(badge) || pct < 70) cls = 'att-low';
+      return { pct, badge, cls };
+    }
     function getBenchForYear(year) {
       return (state.benchmarks || []).find(b => Number(b.year) === Number(year)) || null;
     }
-        function buildGapChips(athlete) {
+    function buildGapChips(athlete) {
       const bench = getBenchForYear(athlete.birthYear);
       const zones = athlete.zones || {};
       const pbs = athlete.pbs || {};
@@ -213,6 +245,36 @@
       aName.scrollIntoView({ behavior:'smooth', block:'center' });
       aName.focus();
     }
+    async function postCoach(payload) {
+      const res = await fetch(API_URL, { method:'POST', body:JSON.stringify({ pin:state.pin, ...payload }) });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
+    }
+    async function editAnnouncement(rowIndex) {
+      const item = (state.announcements || []).find(a => Number(a.rowIndex) === Number(rowIndex));
+      if (!item) return;
+      const type = prompt('Tür (Yarış / Ölçüm / Tatil / Duyuru):', item.type || 'Duyuru');
+      if (type === null) return;
+      const title = prompt('Başlık:', item.title || '');
+      if (title === null || !title.trim()) return;
+      const detail = prompt('Detay:', item.detail || '');
+      if (detail === null) return;
+      await postCoach({ action:'update_announcement', rowIndex:item.rowIndex, type:type.trim(), title:title.trim(), detail:detail.trim(), active:item.active });
+      await loadData(state.pin);
+    }
+    async function toggleAnnouncement(rowIndex) {
+      const item = (state.announcements || []).find(a => Number(a.rowIndex) === Number(rowIndex));
+      if (!item) return;
+      await postCoach({ action:'update_announcement', rowIndex:item.rowIndex, type:item.type, title:item.title, detail:item.detail, active:!item.active });
+      await loadData(state.pin);
+    }
+    async function deleteAnnouncement(rowIndex) {
+      const item = (state.announcements || []).find(a => Number(a.rowIndex) === Number(rowIndex));
+      if (!item) return;
+      if (!confirm(`"${item.title}" duyurusu silinsin mi?`)) return;
+      await postCoach({ action:'delete_announcement', rowIndex:item.rowIndex });
+      await loadData(state.pin);
+    }
     async function loadData(pin='') {
       state.pin = pin;
       const url = pin ? `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}` : `${API_URL}?action=public`;
@@ -247,13 +309,13 @@
         const zs = Object.values(a.zones || {});
         if (zs.some(v => zoneKind(v).cls==='YESIL')) green++;
         else if (zs.some(v => zoneKind(v).cls==='SARI')) yellow++;
-        const r = Number(a.attendance && a.attendance.rate || 0);
-        if (r > 0) { sum += r; n++; }
+        const attInfo = getAttendanceInfo(a.attendance);
+        if (attInfo.pct > 0) { sum += attInfo.pct; n++; }
       });
       document.getElementById('kpiTotal').textContent = athletes.length;
       document.getElementById('kpiGreen').textContent = green;
       document.getElementById('kpiYellow').textContent = yellow;
-      document.getElementById('kpiAtt').textContent = n ? `%${Math.round(sum/n*100)}` : '—';
+      document.getElementById('kpiAtt').textContent = n ? `%${Math.round(sum/n)}` : '—';
 
       const sortedBench = [...(state.benchmarks || [])].sort((a,b) => Number(b.year || 0) - Number(a.year || 0));
       document.getElementById('benchTable').innerHTML =
@@ -273,8 +335,7 @@
       document.getElementById('athleteGrid').innerHTML = filtered.map(a => {
         const entries = Object.entries(a.zones || {});
         const pct = entries.length ? Math.round(entries.reduce((acc,[,v])=>acc+zoneKind(v).score,0)/entries.length) : 0;
-        const att = a.attendance || {};
-        const ratePct = Math.round((att.rate || 0) * 100);
+        const attInfo = getAttendanceInfo(a.attendance);
         const pbHtml = (isCoach && a.pbs)
           ? `<div class="pb-grid">${EVENT_META.map(([k, lbl]) => {
               const val = cleanTime(a.pbs[k]);
@@ -290,11 +351,33 @@
           <div class="row"><strong>${a.name}</strong><span class="pill">${a.birthYear}</span></div>
           <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);return `<span class="z z-${zk.cls}">${k} ${zk.label}</span>`;}).join('')}</div>
           <div class="gap-box">${buildGapChips(a)}</div>
-          <div class="bar"><i style="width:${pct}%"></i></div>
-          <div class="row" style="font-size:12px;color:var(--muted);"><span>Katılım: <b>%${ratePct}</b></span>${actionBtn}</div>
+          <div class="bar"><i style="width:${Math.min(pct,100)}%"></i></div>
+          <div class="row" style="font-size:12px;color:var(--muted);"><span class="att-badge ${attInfo.cls}">${attInfo.badge}</span>${actionBtn}</div>
           ${pbHtml}
         </div>`;
       }).join('');
+
+      if (isCoach) {
+        const list = state.announcements || [];
+        document.getElementById('coachAnnList').innerHTML = list.length
+          ? list.map(item => `
+            <div class="ann-item">
+              <div class="ann-meta">
+                <div class="row">
+                  <strong>[${item.type}] ${item.title}</strong>
+                  <span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span>
+                </div>
+                <span style="font-size:12px;color:var(--muted);">${item.detail || ''}</span>
+              </div>
+              <div class="ann-actions">
+                <button type="button" class="mini" onclick="toggleAnnouncement(${item.rowIndex})">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button>
+                <button type="button" class="mini primary" onclick="editAnnouncement(${item.rowIndex})">Düzenle</button>
+                <button type="button" class="mini danger" onclick="deleteAnnouncement(${item.rowIndex})">Sil</button>
+              </div>
+            </div>
+          `).join('')
+          : '<span style="font-size:12px;color:var(--muted);">Kayıtlı duyuru yok.</span>';
+      }
     }
     document.querySelectorAll('nav.bottom button').forEach(btn => btn.addEventListener('click', () => {
       document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
@@ -310,13 +393,17 @@
     document.getElementById('yearFilter').addEventListener('change', renderAll);
     document.getElementById('upsertForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      await fetch(API_URL, { method:'POST', body:JSON.stringify({ pin:state.pin, action:'upsert_athlete', name:aName.value.trim(), birthYear:Number(aYear.value), status:aStatus.value, pbs:{'50ser':pb50ser.value,'100ser':pb100ser.value,'50sirt':pb50sirt.value,'100sirt':pb100sirt.value,'50kur':pb50kur.value} }) });
-      alert('Kaydedildi'); loadData(state.pin);
+      try {
+        await postCoach({ action:'upsert_athlete', name:aName.value.trim(), birthYear:Number(aYear.value), status:aStatus.value, pbs:{'50ser':pb50ser.value,'100ser':pb100ser.value,'50sirt':pb50sirt.value,'100sirt':pb100sirt.value,'50kur':pb50kur.value} });
+        alert('Kaydedildi'); await loadData(state.pin);
+      } catch(err) { alert(err.message); }
     });
     document.getElementById('annForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      await fetch(API_URL, { method:'POST', body:JSON.stringify({ pin:state.pin, action:'add_announcement', type:annType.value, title:annTitle.value.trim(), detail:annDetail.value.trim(), active:true }) });
-      annTitle.value=''; annDetail.value=''; alert('Duyuru yayınlandı'); loadData(state.pin);
+      try {
+        await postCoach({ action:'add_announcement', type:annType.value, title:annTitle.value.trim(), detail:annDetail.value.trim(), active:true });
+        annTitle.value=''; annDetail.value=''; alert('Duyuru yayınlandı'); await loadData(state.pin);
+      } catch(err) { alert(err.message); }
     });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
     loadData('');
