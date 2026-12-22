@@ -208,7 +208,8 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-22-7';
+    const SW_VERSION = '2026-12-22-8';
+    const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const BIRTHDAY_WINDOW_DAYS = 10;
     const BIRTHDAY_WISHES = [
       'Yeni yaşında kulaçların daha akıcı, hedeflerin daha yakın olsun!',
@@ -890,9 +891,21 @@
       ['overview','athletes','coach'].forEach(id=>document.getElementById('tab-'+id).classList.toggle('hidden',id!==btn.dataset.tab));
     }));
     document.getElementById('loginBtn').addEventListener('click', async () => {
-      try { await loadData(document.getElementById('pinInput').value.trim()); if (state.mode!=='coach') alert('PIN hatalı'); } catch(e){ alert(e.message); }
+      try {
+        const pin = document.getElementById('pinInput').value.trim();
+        await loadData(pin);
+        if (state.mode === 'coach') {
+          sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+        } else {
+          sessionStorage.removeItem(PIN_STORAGE_KEY);
+          alert('PIN hatalı');
+        }
+      } catch(e){ alert(e.message); }
     });
-    document.getElementById('logoutBtn').addEventListener('click', () => loadData(''));
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      loadData('');
+    });
     document.getElementById('refreshBtn').addEventListener('click', () => loadData(state.pin));
     document.getElementById('searchInput').addEventListener('input', () => {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
@@ -950,7 +963,11 @@
         } catch (err) {}
       });
     }
-    loadData('');
+    const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
+    loadData(savedPin).catch(() => {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      loadData('');
+    });
   </script>
 </body>
 </html>
