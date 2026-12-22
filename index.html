@@ -33,6 +33,11 @@
     .ann-item { background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
     .ann-meta { display:grid; gap:3px; flex:1; min-width:200px; }
     .ann-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .name-link { background:none; border:none; padding:0; color:var(--text); font-size:15px; font-weight:700; text-align:left; cursor:pointer; }
+    .name-link:hover { color:#38bdf8; text-decoration:underline; }
+    .focus-wrap { display:grid; gap:12px; }
+    .focus-card { background:var(--card2); border:1px solid rgba(14,165,233,.35); border-radius:18px; padding:18px; display:grid; gap:12px; }
+    .share-preview { width:100%; max-width:540px; border-radius:14px; border:1px solid rgba(255,255,255,.12); background:#0b1220; }
     :root { --bg:#0b1220; --card:#131d33; --card2:#192642; --text:#f1f5f9; --muted:#94a3b8; --accent:#0ea5e9; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding-bottom:84px; }
@@ -94,11 +99,14 @@
       <div class="bench-note">🟢 Yeşil: Hedef baraj · 🟡 Sarı: Koruma sınırı · ⬜ Gri: PB girilmemiş</div>
     </section>
     <section id="tab-athletes" class="card">
-      <div class="row" style="margin-bottom:10px;">
-        <input id="searchInput" placeholder="Ad veya kod ara" style="flex:1;min-width:160px;" />
-        <select id="yearFilter"><option value="">Tüm Yıllar</option></select>
+      <div id="listView">
+        <div class="row" style="margin-bottom:10px;">
+          <input id="searchInput" placeholder="Ad veya kod ara" style="flex:1;min-width:160px;" />
+          <select id="yearFilter"><option value="">Tüm Yıllar</option></select>
+        </div>
+        <div id="athleteGrid" class="grid"></div>
       </div>
-      <div id="athleteGrid" class="grid"></div>
+      <div id="focusView" class="focus-wrap hidden"></div>
     </section>
     <section id="tab-coach" class="card hidden">
       <div id="pinPanel" class="row">
@@ -146,7 +154,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[] };
+    let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'' };
     const EVENT_META = [
       ['50ser', '50S', 0, 1],
       ['100ser', '100S', 2, 3],
@@ -200,7 +208,7 @@
     function getBenchForYear(year) {
       return (state.benchmarks || []).find(b => Number(b.year) === Number(year)) || null;
     }
-    function buildGapChips(athlete) {
+    function getGapEntries(athlete) {
       const bench = getBenchForYear(athlete.birthYear);
       const zones = athlete.zones || {};
       const pbs = athlete.pbs || {};
@@ -208,25 +216,39 @@
         const zCls = zoneKind(zones[key]).cls;
         const pbSec = parseSec(pbs[key]);
         if (pbSec === null) {
-          if (zCls === 'YESIL') return `<span class="gap-chip ok">${lbl}: Hedef</span>`;
-          if (zCls === 'SARI') return `<span class="gap-chip warn">${lbl}: Sarı</span>`;
-          return `<span class="gap-chip miss">${lbl}: Eksik</span>`;
+          if (zCls === 'YESIL') return { lbl, text:'Hedef', cls:'ok' };
+          if (zCls === 'SARI') return { lbl, text:'Sarı', cls:'warn' };
+          return { lbl, text:'Eksik', cls:'miss' };
         }
         if (!bench || !Array.isArray(bench.values)) {
-          return `<span class="gap-chip">${lbl}: —</span>`;
+          return { lbl, text:'—', cls:'' };
         }
         const greenSec = parseSec(bench.values[gIdx]);
         const yellowSec = parseSec(bench.values[yIdx]);
         if (greenSec !== null && pbSec <= greenSec) {
-          return `<span class="gap-chip ok">${lbl}: Hedef</span>`;
+          return { lbl, text:'Hedef', cls:'ok' };
         }
         if (greenSec !== null) {
           const diff = (pbSec - greenSec).toFixed(1);
           const cls = (yellowSec !== null && pbSec <= yellowSec) ? 'warn' : '';
-          return `<span class="gap-chip ${cls}">${lbl}: +${diff}s yavaş</span>`;
+          return { lbl, text:`+${diff}s yavaş`, cls };
         }
-        return `<span class="gap-chip">${lbl}: —</span>`;
-      }).join('');
+        return { lbl, text:'—', cls:'' };
+      });
+    }
+    function buildGapChips(athlete) {
+      return getGapEntries(athlete)
+        .map(g => `<span class="gap-chip ${g.cls}">${g.lbl}: ${g.text}</span>`)
+        .join('');
+    }
+    function openAthleteFocus(name) {
+      state.selectedAthlete = name;
+      renderAll();
+      window.scrollTo({ top:0, behavior:'smooth' });
+    }
+    function closeAthleteFocus() {
+      state.selectedAthlete = '';
+      renderAll();
     }
     function fillCoachForm(athleteName) {
       const a = (state.athletes || []).find(item => item.name === athleteName);
@@ -244,6 +266,98 @@
       pb50kur.value = cleanTime(pbs['50kur']) === '—' ? '' : cleanTime(pbs['50kur']);
       aName.scrollIntoView({ behavior:'smooth', block:'center' });
       aName.focus();
+    }
+    function buildShareCanvas(athlete) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1080;
+      const ctx = canvas.getContext('2d');
+      const attInfo = getAttendanceInfo(athlete.attendance);
+      const gaps = getGapEntries(athlete);
+      const zones = athlete.zones || {};
+      const pbs = athlete.pbs || {};
+
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#131d33';
+      ctx.fillRect(48, 48, 984, 984);
+
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(48, 48, 984, 12);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 28px sans-serif';
+      ctx.fillText('YÜZME TAKİP • SPORCU KARTI', 92, 122);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText(new Date().toLocaleDateString('tr-TR'), 840, 122);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = '800 54px sans-serif';
+      ctx.fillText(athlete.name, 92, 200);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 28px sans-serif';
+      ctx.fillText(`Doğum Yılı: ${athlete.birthYear}   •   Devamlılık: ${attInfo.badge} (%${attInfo.pct})`, 92, 252);
+
+      let y = 320;
+      EVENT_META.forEach(([key, lbl], idx) => {
+        const zk = zoneKind(zones[key]);
+        const gap = gaps[idx];
+        const pbVal = cleanTime(pbs[key]);
+
+        ctx.fillStyle = '#192642';
+        ctx.fillRect(92, y, 896, 108);
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '700 32px sans-serif';
+        ctx.fillText(lbl, 124, y + 66);
+
+        ctx.fillStyle = zk.cls === 'YESIL' ? '#6ee7b7' : zk.cls === 'SARI' ? '#fcd34d' : zk.cls === 'KIRMIZI' ? '#fca5a5' : '#94a3b8';
+        ctx.font = '700 28px sans-serif';
+        ctx.fillText(zk.label, 290, y + 65);
+
+        ctx.fillStyle = gap.cls === 'ok' ? '#6ee7b7' : gap.cls === 'warn' ? '#fcd34d' : '#cbd5e1';
+        ctx.font = '700 26px sans-serif';
+        ctx.fillText(gap.text, 540, y + 65);
+
+        if (state.mode === 'coach' && athlete.pbs) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '700 28px sans-serif';
+          ctx.fillText(`PB: ${pbVal}`, 805, y + 65);
+        }
+        y += 126;
+      });
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 22px sans-serif';
+      ctx.fillText('Antrenör Rapor Kartı • mustdogdu.github.io/yuzme-takip', 92, 992);
+      return canvas;
+    }
+    function downloadSharePng(name) {
+      const a = (state.athletes || []).find(item => item.name === name);
+      if (!a) return;
+      const canvas = buildShareCanvas(a);
+      const link = document.createElement('a');
+      link.download = `${name.toLowerCase().replace(/[^a-z0-9ğüşöçı]+/gi, '-')}-kart.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+    async function copySharePng(name) {
+      const a = (state.athletes || []).find(item => item.name === name);
+      if (!a) return;
+      const canvas = buildShareCanvas(a);
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (navigator.clipboard && window.ClipboardItem && blob) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          alert('Kart görseli panoya kopyalandı.');
+          return;
+        }
+      } catch (e) {}
+      downloadSharePng(name);
     }
     async function postCoach(payload) {
       const res = await fetch(API_URL, { method:'POST', body:JSON.stringify({ pin:state.pin, ...payload }) });
@@ -280,8 +394,42 @@
       const url = pin ? `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}` : `${API_URL}?action=public`;
       const data = await (await fetch(url)).json();
       if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
-      state = { ...state, ...data, pin };
+      state = { ...state, ...data, pin, selectedAthlete:state.selectedAthlete };
       renderAll();
+    }
+    function renderAthleteCardHtml(a, isCoach, isFocus) {
+      const entries = Object.entries(a.zones || {});
+      const pct = entries.length ? Math.round(entries.reduce((acc,[,v])=>acc+zoneKind(v).score,0)/entries.length) : 0;
+      const attInfo = getAttendanceInfo(a.attendance);
+      const pbHtml = (isCoach && a.pbs)
+        ? `<div class="pb-grid">${EVENT_META.map(([k, lbl]) => {
+            const val = cleanTime(a.pbs[k]);
+            const isEmpty = val === '—';
+            const cls = isEmpty ? 'empty' : (zoneKind(a.zones && a.zones[k]).cls ? 'z-' + zoneKind(a.zones && a.zones[k]).cls : '');
+            return `<span class="pb-chip ${cls}"><b>${lbl}</b><span>${val}</span></span>`;
+          }).join('')}</div>`
+        : '';
+      const nameEl = isFocus
+        ? `<strong style="font-size:20px;">${a.name}</strong>`
+        : `<button type="button" class="name-link" onclick='openAthleteFocus(${JSON.stringify(a.name)})'>${a.name}</button>`;
+      const actionBtn = isCoach
+        ? `<button type="button" class="mini primary" onclick='fillCoachForm(${JSON.stringify(a.name)})'>PB Düzenle</button>`
+        : `<span class="pill">${a.accessCode || ''}</span>`;
+      const shareBox = (isCoach && isFocus)
+        ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);">
+             <button type="button" class="mini primary" onclick='downloadSharePng(${JSON.stringify(a.name)})'>PNG İndir</button>
+             <button type="button" class="mini" onclick='copySharePng(${JSON.stringify(a.name)})'>Görseli Kopyala</button>
+           </div>`
+        : '';
+      return `<div class="${isFocus ? 'focus-card' : 'athlete'}">
+        <div class="row">${nameEl}<span class="pill">${a.birthYear}</span></div>
+        <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);return `<span class="z z-${zk.cls}">${k} ${zk.label}</span>`;}).join('')}</div>
+        <div class="gap-box">${buildGapChips(a)}</div>
+        <div class="bar"><i style="width:${Math.min(pct,100)}%"></i></div>
+        <div class="row" style="font-size:12px;color:var(--muted);"><span class="att-badge ${attInfo.cls}">${attInfo.badge}</span>${actionBtn}</div>
+        ${pbHtml}
+        ${shareBox}
+      </div>`;
     }
     function renderAll() {
       const isCoach = state.mode === 'coach';
@@ -332,30 +480,30 @@
       yf.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y)===curY?'selected':''}>${y}</option>`).join('');
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const filtered = athletes.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode||'').toLowerCase().includes(q)) && (!curY || String(a.birthYear)===curY));
-      document.getElementById('athleteGrid').innerHTML = filtered.map(a => {
-        const entries = Object.entries(a.zones || {});
-        const pct = entries.length ? Math.round(entries.reduce((acc,[,v])=>acc+zoneKind(v).score,0)/entries.length) : 0;
-        const attInfo = getAttendanceInfo(a.attendance);
-        const pbHtml = (isCoach && a.pbs)
-          ? `<div class="pb-grid">${EVENT_META.map(([k, lbl]) => {
-              const val = cleanTime(a.pbs[k]);
-              const isEmpty = val === '—';
-              const cls = isEmpty ? 'empty' : (zoneKind(a.zones && a.zones[k]).cls ? 'z-' + zoneKind(a.zones && a.zones[k]).cls : '');
-              return `<span class="pb-chip ${cls}"><b>${lbl}</b><span>${val}</span></span>`;
-            }).join('')}</div>`
-          : '';
-        const actionBtn = isCoach
-          ? `<button type="button" class="mini primary" onclick='fillCoachForm(${JSON.stringify(a.name)})'>PB Düzenle</button>`
-          : `<span class="pill">${a.accessCode || ''}</span>`;
-        return `<div class="athlete">
-          <div class="row"><strong>${a.name}</strong><span class="pill">${a.birthYear}</span></div>
-          <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);return `<span class="z z-${zk.cls}">${k} ${zk.label}</span>`;}).join('')}</div>
-          <div class="gap-box">${buildGapChips(a)}</div>
-          <div class="bar"><i style="width:${Math.min(pct,100)}%"></i></div>
-          <div class="row" style="font-size:12px;color:var(--muted);"><span class="att-badge ${attInfo.cls}">${attInfo.badge}</span>${actionBtn}</div>
-          ${pbHtml}
-        </div>`;
-      }).join('');
+
+      const focusAthlete = state.selectedAthlete
+        ? athletes.find(a => a.name === state.selectedAthlete)
+        : null;
+
+      const listView = document.getElementById('listView');
+      const focusView = document.getElementById('focusView');
+      if (focusAthlete) {
+        listView.classList.add('hidden');
+        focusView.classList.remove('hidden');
+        focusView.innerHTML = `
+          <div class="row">
+            <button type="button" onclick="closeAthleteFocus()">← Tüm Sporculara Dön</button>
+            <span class="pill">${isCoach ? 'Antrenör Görünümü' : 'Veli Görünümü'}</span>
+          </div>
+          ${renderAthleteCardHtml(focusAthlete, isCoach, true)}
+        `;
+      } else {
+        focusView.classList.add('hidden');
+        listView.classList.remove('hidden');
+        document.getElementById('athleteGrid').innerHTML = filtered
+          .map(a => renderAthleteCardHtml(a, isCoach, false))
+          .join('');
+      }
 
       if (isCoach) {
         const list = state.announcements || [];
