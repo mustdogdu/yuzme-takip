@@ -161,7 +161,7 @@
       ['100sirt', '100Sırt', 6, 7],
       ['50kur', '50Kur', 8, 9]
     ];
-       function normalizeEventLabel(lbl) {
+    function normalizeEventLabel(lbl) {
       const s = String(lbl || '').trim();
       const map = {
         '50ser': '50Serb',
@@ -226,6 +226,13 @@
       return (state.benchmarks || []).find(b => Number(b.year) === Number(year)) || null;
     }
     function getGapEntries(athlete) {
+      if (Array.isArray(athlete.gaps) && athlete.gaps.length) {
+        return athlete.gaps.map(g => ({
+          lbl: normalizeEventLabel(g.lbl || g.key),
+          text: g.text,
+          cls: g.cls || ''
+        }));
+      }
       const bench = getBenchForYear(athlete.birthYear);
       const zones = athlete.zones || {};
       const pbs = athlete.pbs || {};
@@ -236,10 +243,11 @@
         if (pbSec === null) {
           if (zCls === 'YESIL') return { lbl, text:'Hedef', cls:'ok' };
           if (zCls === 'SARI') return { lbl, text:'Sarı', cls:'warn' };
+          if (zCls === 'KIRMIZI') return { lbl, text:'Sınır dışı', cls:'miss' };
           return { lbl, text:'Eksik', cls:'miss' };
         }
         if (!bench || !Array.isArray(bench.values)) {
-          return { lbl, text:'—', cls:'' };
+          return { lbl, text: zCls === 'YESIL' ? 'Hedef' : '—', cls: zCls === 'YESIL' ? 'ok' : '' };
         }
         const greenSec = parseSec(bench.values[gIdx]);
         const yellowSec = parseSec(bench.values[yIdx]);
@@ -324,7 +332,7 @@
       EVENT_META.forEach(([key, rawLbl], idx) => {
         const lbl = normalizeEventLabel(rawLbl);
         const zk = zoneKind(zones[key]);
-        const gap = gaps[idx];
+        const gap = gaps[idx] || { text: '—', cls: '' };
         const pbVal = cleanTime(pbs[key]);
 
         ctx.fillStyle = '#192642';
@@ -410,8 +418,11 @@
     }
     async function loadData(pin='') {
       state.pin = pin;
-      const url = pin ? `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}` : `${API_URL}?action=public`;
-      const data = await (await fetch(url)).json();
+      const cacheBust = `&_t=${Date.now()}`;
+      const url = pin
+        ? `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}${cacheBust}`
+        : `${API_URL}?action=public${cacheBust}`;
+      const data = await (await fetch(url, { cache: 'no-store' })).json();
       if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
       state = { ...state, ...data, pin, selectedAthlete:state.selectedAthlete };
       renderAll();
