@@ -159,6 +159,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
+    const SW_VERSION = '2026-12-22-1';
     let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'' };
     const EVENT_META = [
       ['50ser', '50Serb', 0, 1],
@@ -590,7 +591,32 @@
         annTitle.value=''; annDetail.value=''; alert('Duyuru yayınlandı'); await loadData(state.pin);
       } catch(err) { alert(err.message); }
     });
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+        try {
+          const reg = await navigator.serviceWorker.register(`./sw.js?v=${encodeURIComponent(SW_VERSION)}`);
+          await reg.update();
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+          reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                worker.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+        } catch (err) {}
+      });
+    }
     loadData('');
   </script>
 </body>
