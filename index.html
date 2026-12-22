@@ -171,7 +171,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-22-3';
+    const SW_VERSION = '2026-12-22-4';
     const BIRTHDAY_WINDOW_DAYS = 10;
     let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'' };
     const EVENT_META = [
@@ -198,11 +198,12 @@
     function getAvatarUrl(a) {
       const raw = String((a && (a.photoUrl || a.avatarUrl || a.photo)) || '').trim();
       if (raw) return raw;
-      const slug = String((a && a.name) || '')
+      const code = String((a && a.accessCode) || '')
+        .trim()
         .toLowerCase()
         .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
-        .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-      return slug ? `./assets/avatars/${slug}.jpg` : '';
+        .replace(/[^a-z0-9]+/g,'');
+      return code ? `./assets/avatars/${code}.jpeg` : '';
     }
     function renderAvatarHtml(a) {
       const initials = getInitials(a && a.name);
