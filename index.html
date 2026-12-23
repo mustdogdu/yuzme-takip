@@ -66,6 +66,8 @@
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); overflow-x:clip; }
     header { position:sticky; top:0; z-index:25; min-height:var(--header-h); background:rgba(11,18,32,.97); padding:10px 16px; border-bottom:1px solid rgba(255,255,255,.08); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .brand-link { color:inherit; text-decoration:none; display:inline-flex; align-items:center; gap:6px; border-radius:8px; }
+    .brand-link:hover { color:#38bdf8; }
     nav.top-nav { position:sticky; top:var(--header-h); z-index:24; background:rgba(19,29,51,.96); backdrop-filter:blur(8px); border-bottom:1px solid rgba(255,255,255,.08); padding:6px 14px; }
     .top-nav-inner { max-width:960px; margin:0 auto; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
     nav.top-nav button { background:transparent; border:1px solid transparent; color:var(--muted); padding:8px 10px; border-radius:10px; font-size:13px; }
@@ -112,7 +114,9 @@
 </head>
 <body>
   <header>
-    <strong>🏊 Yüzme Takip · Performans &amp; Baraj Paneli</strong>
+    <a id="brandHomeLink" class="brand-link" href="https://mustdogdu.github.io/yuzme-takip/" title="Anasayfaya dön / Panel bağlantısı">
+      <strong>🏊 Yüzme Takip · Performans &amp; Baraj Paneli</strong>
+    </a>
     <div style="display:flex;gap:8px;align-items:center;">
       <span id="modeBadge" class="pill">Veli</span>
       <button id="refreshBtn" type="button">Yenile</button>
@@ -228,8 +232,20 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-7';
+    const SW_VERSION = '2026-12-23-8';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
+    const HOME_URL = 'https://mustdogdu.github.io/yuzme-takip/';
+    const TAB_PATHS = {
+      overview: 'Barajlar',
+      athletes: 'Sporcular',
+      coach: 'Antrenor'
+    };
+    const PATH_TABS = {
+      barajlar: 'overview',
+      sporcular: 'athletes',
+      antrenor: 'coach',
+      'antrenör': 'coach'
+    };
     const BIRTHDAY_WINDOW_DAYS = 10;
     const BIRTHDAY_WISHES = [
       'Yeni yaşında kulaçların daha akıcı, hedeflerin daha yakın olsun!',
@@ -282,6 +298,24 @@
       ['100sirt', '100Sırt', 6, 7],
       ['50kur', '50Kur', 8, 9]
     ];
+    function getBasePath() {
+      const p = location.pathname;
+      const idx = p.indexOf('/yuzme-takip');
+      if (idx !== -1) return '/yuzme-takip';
+      const parts = p.split('/').filter(Boolean);
+      if (parts.length && PATH_TABS[parts[parts.length - 1].toLowerCase()]) {
+        parts.pop();
+      }
+      return parts.length ? '/' + parts.join('/') : '';
+    }
+    function parseTabFromLocation() {
+      const hashTab = location.hash.replace(/^#/, '').toLowerCase();
+      if (PATH_TABS[hashTab]) return PATH_TABS[hashTab];
+      if (['overview', 'athletes', 'coach'].includes(hashTab)) return hashTab;
+      const parts = location.pathname.split('/').filter(Boolean);
+      const last = (parts[parts.length - 1] || '').toLowerCase();
+      return PATH_TABS[last] || '';
+    }
     function normalizeEventLabel(lbl) {
       const s = String(lbl || '').trim();
       const map = {
@@ -322,9 +356,13 @@
       }
 
       if (options.updateHash !== false) {
-        const desiredHash = targetTab ? `#${targetTab}` : '';
-        if (location.hash !== desiredHash) {
-          history.replaceState(null, '', desiredHash || (location.pathname + location.search));
+        const base = getBasePath();
+        const seg = targetTab ? TAB_PATHS[targetTab] : '';
+        const desiredPath = `${base}/${seg}`.replace(/\/+/g, '/');
+        const currentPath = location.pathname.replace(/\/+$/, '') || '/';
+        const normalizedDesired = desiredPath.replace(/\/+$/, '') || '/';
+        if (currentPath !== normalizedDesired || location.hash) {
+          history.replaceState(null, '', desiredPath + location.search);
         }
       }
 
@@ -1002,6 +1040,16 @@
           : '<span style="font-size:12px;color:var(--muted);">Kayıtlı duyuru yok.</span>';
       }
     }
+    document.getElementById('brandHomeLink').addEventListener('click', (e) => {
+      const hasState = Boolean(state.activeTab || state.selectedAthlete || parseTabFromLocation());
+      if (hasState) {
+        e.preventDefault();
+        state.selectedAthlete = '';
+        activateTab('', { updateHash: true, scroll: false });
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
     document.getElementById('bdayModalClose').addEventListener('click', closeBirthdayModal);
     document.getElementById('bdayModalCancel').addEventListener('click', closeBirthdayModal);
     document.getElementById('bdayModalDownload').addEventListener('click', async () => {
@@ -1017,13 +1065,8 @@
       activateTab(nextTab, { scroll: Boolean(nextTab) });
       renderAll();
     }));
-    window.addEventListener('hashchange', () => {
-      const hashTab = location.hash.replace(/^#/, '');
-      if (['overview', 'athletes', 'coach'].includes(hashTab)) {
-        activateTab(hashTab, { updateHash: false, scroll: true });
-      } else {
-        activateTab('', { updateHash: false, scroll: false });
-      }
+    window.addEventListener('popstate', () => {
+      activateTab(parseTabFromLocation(), { updateHash: false, scroll: false });
       renderAll();
     });
     document.getElementById('loginBtn').addEventListener('click', async () => {
@@ -1101,9 +1144,9 @@
         } catch (err) {}
       });
     }
-    const initialHashTab = location.hash.replace(/^#/, '');
-    if (['overview', 'athletes', 'coach'].includes(initialHashTab)) {
-      activateTab(initialHashTab, { updateHash: false, scroll: false });
+    const initialTab = parseTabFromLocation();
+    if (initialTab) {
+      activateTab(initialTab, { updateHash: false, scroll: false });
     } else {
       activateTab('', { updateHash: false, scroll: false });
     }
