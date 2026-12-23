@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yuzme-takip-v2026-12-24-02';
+const CACHE_NAME = 'yuzme-takip-v2026-12-24-03';
 const BASE = '/yuzme-takip/';
 
 const CORE_ASSETS = [
