@@ -213,21 +213,23 @@
       <div id="coachPanel" class="hidden" style="display:grid;gap:12px;">
         <div class="row"><span class="pill coach">Antrenör Modu</span><button id="logoutBtn" type="button">Çıkış</button></div>
 
-        <!-- 1) Toplu Yoklama (Yerel Taslak + CSV/JSON) -->
+        <!-- 1) Toplu Yoklama (Taslak + Sheets Kayıt/Güncelleme + CSV) -->
         <div class="card" style="display:grid;gap:8px;background:var(--card2);">
           <div class="row">
-            <strong>Toplu Yoklama (Cihaz Taslağı)</strong>
+            <strong>Toplu Yoklama</strong>
             <span id="attDraftSummary" class="pill">Taslak</span>
           </div>
           <div class="row">
             <input id="attDateInput" type="date" style="width:160px;" />
             <select id="attYearFilter"><option value="">Tüm Yıllar</option></select>
             <button id="attMarkAllPresentBtn" type="button" class="mini success">Tümünü Var Yap</button>
-            <button id="attSaveDraftBtn" type="button" class="mini primary">Taslağı Kaydet</button>
+            <button id="attLoadDateBtn" type="button" class="mini">Tarihi Yükle</button>
+            <button id="attSaveDraftBtn" type="button" class="mini">Taslağı Kaydet</button>
+            <button id="attSaveSheetsBtn" type="button" class="mini primary">Sheets'e Kaydet</button>
             <button id="attExportCsvBtn" type="button" class="mini">Yoklama CSV</button>
           </div>
           <div id="attDraftList" class="att-row-list"></div>
-          <div class="hint">Apps Script'e dokunmadan cihazda taslak olarak saklanır; CSV ile arşivleyebilirsin.</div>
+          <div class="hint">İstediğin günün yoklamasını düzenleyip <b>Sheets'e Kaydet</b> dersen aynı Tarih + Kod satırı güncellenir (çoğalmaz).</div>
         </div>
 
         <!-- 2) Erişim Kodu Durum Tablosu & Şifre Sıfırlama -->
@@ -415,7 +417,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-20';
+    const SW_VERSION = '2026-12-23-21';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
     const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
@@ -1230,7 +1232,7 @@
             return `<div class="att-row">
               <div><strong>${escapeHtml(a.name)}</strong> <span class="hint">(${a.birthYear} · ${escapeHtml(a.accessCode || '-')})</span></div>
               <div class="att-seg">
-                ${statuses.map(st => `<button type="button" class="mini ${cur===st?'active':''}" onclick="setAttendanceStatus(${JSON.stringify(key)}, ${JSON.stringify(st)})">${st}</button>`).join('')}
+                ${statuses.map(st => `<button type="button" class="mini ${cur===st?'active':''}" onclick="window.setAttendanceStatus(${JSON.stringify(key)}, ${JSON.stringify(st)})">${st}</button>`).join('')}
               </div>
             </div>`;
           }).join('')
@@ -1239,10 +1241,25 @@
     function setAttendanceStatus(key, status) {
       const dateStr = document.getElementById('attDateInput').value || todayIso();
       const drafts = getAttendanceDrafts();
-      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
-      dayDraft[key] = status;
+      const dayDraft = { ...((drafts[dateStr] && drafts[dateStr].records) || {}) };
+      dayDraft[String(key)] = status;
       saveAttendanceDraft(dateStr, dayDraft);
       renderCoachAttendanceDraft(state.athletes || []);
+    }
+    window.setAttendanceStatus = setAttendanceStatus;
+
+    function buildAttendancePayload(dateStr) {
+      const drafts = getAttendanceDrafts();
+      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+      return (state.athletes || []).map(a => {
+        const key = String(a.accessCode || a.name);
+        return {
+          accessCode: a.accessCode || key,
+          name: a.name,
+          birthYear: a.birthYear || '',
+          status: dayDraft[key] || 'Var'
+        };
+      });
     }
 
     function renderCoachAuthTable(athletes) {
@@ -1532,7 +1549,7 @@
       const dateStr = document.getElementById('attDateInput').value || todayIso();
       const curYear = document.getElementById('attYearFilter').value;
       const drafts = getAttendanceDrafts();
-      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+      const dayDraft = { ...((drafts[dateStr] && drafts[dateStr].records) || {}) };
       (state.athletes || []).forEach(a => {
         if (curYear && String(a.birthYear) !== curYear) return;
         dayDraft[String(a.accessCode || a.name)] = 'Var';
@@ -1540,12 +1557,71 @@
       saveAttendanceDraft(dateStr, dayDraft);
       renderCoachAttendanceDraft(state.athletes || []);
     });
+    document.getElementById('attLoadDateBtn').addEventListener('click', async () => {
+      const dateStr = document.getElementById('attDateInput').value || todayIso();
+      const btn = document.getElementById('attLoadDateBtn');
+      btn.disabled = true;
+      try {
+        const url = `${API_URL}?action=attendance&date=${encodeURIComponent(dateStr)}&pin=${encodeURIComponent(state.pin)}&_t=${Date.now()}`;
+        const res = await fetchWithTimeout(url, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.records) && data.records.length) {
+          const map = {};
+          data.records.forEach(r => {
+            const k = String(r.accessCode || r.name || '');
+            if (k) map[k] = r.status || 'Var';
+          });
+          saveAttendanceDraft(dateStr, map);
+          renderCoachAttendanceDraft(state.athletes || []);
+          alert(`${dateStr} kayıtlı yoklaması Sheets'ten yüklendi; düzenleyip tekrar Sheets'e Kaydet diyebilirsin.`);
+          return;
+        }
+      } catch (_) {}
+      finally {
+        btn.disabled = false;
+      }
+      renderCoachAttendanceDraft(state.athletes || []);
+      alert(`${dateStr} için cihazdaki taslak (varsa) yüklendi.`);
+    });
     document.getElementById('attSaveDraftBtn').addEventListener('click', () => {
       const dateStr = document.getElementById('attDateInput').value || todayIso();
       const drafts = getAttendanceDrafts();
-      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+      const dayDraft = { ...((drafts[dateStr] && drafts[dateStr].records) || {}) };
+      (state.athletes || []).forEach(a => {
+        const key = String(a.accessCode || a.name);
+        if (!dayDraft[key]) dayDraft[key] = 'Var';
+      });
       saveAttendanceDraft(dateStr, dayDraft);
       alert(`${dateStr} yoklama taslağı cihazda kaydedildi.`);
+    });
+    document.getElementById('attSaveSheetsBtn').addEventListener('click', async () => {
+      const dateStr = document.getElementById('attDateInput').value || todayIso();
+      const drafts = getAttendanceDrafts();
+      const dayDraft = { ...((drafts[dateStr] && drafts[dateStr].records) || {}) };
+      const records = (state.athletes || []).map(a => {
+        const key = String(a.accessCode || a.name);
+        const status = dayDraft[key] || 'Var';
+        dayDraft[key] = status;
+        return {
+          accessCode: a.accessCode || key,
+          name: a.name,
+          birthYear: a.birthYear || '',
+          status
+        };
+      });
+      saveAttendanceDraft(dateStr, dayDraft);
+
+      const btn = document.getElementById('attSaveSheetsBtn');
+      btn.disabled = true;
+      try {
+        const res = await postCoach({ action: 'bulk_attendance', date: dateStr, records });
+        alert(`${dateStr} yoklaması Google Sheets'e kaydedildi/güncellendi (${res.savedCount || records.length} sporcu).`);
+        await loadData(state.pin);
+      } catch (err) {
+        alert(`Taslak cihazda güvende, ancak Sheets kaydı başarısız: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
     });
     document.getElementById('attExportCsvBtn').addEventListener('click', exportAttendanceDraftCsv);
     document.getElementById('authSearchInput').addEventListener('input', () => renderCoachAuthTable(state.athletes || []));
