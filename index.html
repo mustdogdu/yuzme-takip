@@ -349,7 +349,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-16';
+    const SW_VERSION = '2026-12-23-18';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
     const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
@@ -433,11 +433,12 @@
       if (!a) return;
       const code = String(a.accessCode || '').trim();
       if (!code) return alert('Bu sporcu için erişim kodu bulunamadı.');
-      const panelUrl = `${location.origin}${getBasePath() || '/yuzme-takip'}/`;
+      const baseUrl = `${location.origin}${getBasePath() || '/yuzme-takip'}/`;
+      const panelUrl = `${baseUrl}?giris=1&mod=activate`;
       const text =
         `Merhaba, ${a.name} için Yüzme Takip paneli erişim kodunuz: ${code}\n` +
         `Bu Erişim Kodu ile Şifrenizi Belirledikten Sonra Sisteme Giriş Yapabilirsiniz.\n` +
-        `Panel: ${panelUrl}`;
+        `Panel Girişi: ${panelUrl}`;
       const phone = normalizeWhatsAppPhone(a.parentPhone || a.phone || a.whatsapp || '');
       const url = phone
         ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
@@ -1399,6 +1400,11 @@
     } catch (e) {}
     const initialTab = parseTabFromLocation();
     activateTab(initialTab, { updateHash: false, scroll: false });
+    const params = new URLSearchParams(location.search);
+    if (params.get('giris') === '1' && !hasAthleteOrStaffSession() && state.mode !== 'coach') {
+      setGateMode(params.get('mod') === 'login' ? 'login' : 'activate');
+      openAuthModal('athletes');
+    }
     const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
     (async () => {
       try {
