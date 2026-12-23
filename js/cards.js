@@ -129,10 +129,10 @@ function renderAttendanceBadgeHtml(attInfo, lowLabel) {
 }
 function renderColoredCountsHtml(attInfo) {
   return `<div class="att-counts">` +
-    `<span class="att-c-var">V:${attInfo.presentDays ?? 0}</span>` +
-    `<span class="att-c-gec">G:${attInfo.lateDays ?? 0}</span>` +
-    `<span class="att-c-izin">İ:${attInfo.excusedDays ?? 0}</span>` +
-    `<span class="att-c-yok">Y:${attInfo.absentDays ?? 0}</span>` +
+    `<span class="att-c-var">Var:${attInfo.presentDays ?? 0}</span>` +
+    `<span class="att-c-gec">Geç:${attInfo.lateDays ?? 0}</span>` +
+    `<span class="att-c-izin">İzinli:${attInfo.excusedDays ?? 0}</span>` +
+    `<span class="att-c-yok">Yok:${attInfo.absentDays ?? 0}</span>` +
     `</div>`;
 }
 export function getGapEntries(state, athlete) {
