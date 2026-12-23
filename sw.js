@@ -1,8 +1,10 @@
 const CACHE_NAME = 'yuzme-takip-v2026-12-23-8';
+const BASE = '/yuzme-takip/';
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest'
+  BASE,
+  BASE + 'index.html',
+  BASE + '404.html',
+  BASE + 'manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {
@@ -17,44 +19,48 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+          .filter((k) => k.startsWith('yuzme-takip-v') && k !== CACHE_NAME)
+          .map((k) => caches.delete(k))
       )
     )
   );
   self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  const url = new URL(req.url);
-  // Apps Script API çağrılarını asla SW cache'ine alma
-  if (url.hostname.includes('script.google.com')) {
-    return;
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
   }
+});
 
-  // HTML ve ana sayfa isteklerinde önce ağı dene (Network-First)
-  if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(event.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .catch(() => caches.match(BASE + 'index.html'))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(event.request).then((cached) => {
       if (cached) return cached;
-      return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+      return fetch(event.request).then((res) => {
+        if (res.ok && (url.pathname.includes('/assets/') || url.pathname.endsWith('.webmanifest'))) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return res;
       });
     })
