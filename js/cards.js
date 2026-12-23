@@ -187,7 +187,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         `</div>` +
         `<div class="summary-box">` +
           `<b>Yaş Sayacı</b>` +
-          `<span>${escapeHtml(bdaySummaryText)}</span>` +
+          `<span class="bday-date-highlight">${escapeHtml(bdaySummaryText)}</span>` +
           `${bdayCountdownHtml}` +
           `<span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span>` +
         `</div>` +
