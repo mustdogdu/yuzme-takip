@@ -12,7 +12,12 @@ let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnoun
 
 function hasAthleteOrStaffSession() { return Boolean(state.athleteAuth && state.athleteAuth.verified); }
 function canSeeBirthdayDetails() { return state.mode === 'coach' || hasAthleteOrStaffSession(); }
-function showApiNotice(msg) { const el = document.getElementById('apiNotice'); el.textContent = msg || ''; el.classList.toggle('hidden', !msg); }
+function showApiNotice(msg) {
+  const el = document.getElementById('apiNotice');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('hidden', !msg);
+}
 function parseTabFromLocation() {
   const h = location.hash.replace(/^#/, '').toLowerCase();
   if (PATH_TABS[h]) return PATH_TABS[h];
@@ -31,7 +36,10 @@ function activateTab(tabName, options = {}) {
   state.activeTab = target;
   document.body.classList.toggle('subtab-active', Boolean(target));
   document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(b => b.classList.toggle('active', Boolean(target) && b.dataset.tab === target));
-  valid.forEach(id => document.getElementById('tab-' + id).classList.toggle('hidden', id !== target));
+  valid.forEach(id => {
+    const tabEl = document.getElementById('tab-' + id);
+    if (tabEl) tabEl.classList.toggle('hidden', id !== target);
+  });
   if (options.updateHash !== false) {
     const base = getBasePath() || '/yuzme-takip';
     const desired = target ? `${base}/${TAB_PATHS[target]}` : `${base}/`;
@@ -58,6 +66,7 @@ async function loadData(pin = '') {
 }
 function renderBirthdayPanel(athletes) {
   const panel = document.getElementById('birthdayPanel');
+  if (!panel) return;
   const groups = new Map();
   athletes.forEach(a => {
     const info = getBirthdayInfo(a, BIRTHDAY_WINDOW_DAYS);
@@ -79,24 +88,31 @@ function renderBirthdayPanel(athletes) {
 function renderAll() {
   const isCoach = state.mode === 'coach', isLifeguard = isLifeguardSession(state);
   const badge = document.getElementById('modeBadge'), headerBtn = document.getElementById('headerAuthBtn');
-  if (isCoach) { badge.textContent = 'Antrenör'; badge.className = 'pill coach'; headerBtn.textContent = 'Çıkış'; }
-  else if (hasAthleteOrStaffSession()) { badge.textContent = `${isLifeguard ? 'Cankurtaran' : 'Veli'} · ${state.athleteAuth.accessCode}`; badge.className = 'pill staff'; headerBtn.textContent = 'Çıkış'; }
-  else { badge.textContent = 'Veli'; badge.className = 'pill'; headerBtn.textContent = 'Giriş'; }
+  if (badge && headerBtn) {
+    if (isCoach) { badge.textContent = 'Antrenör'; badge.className = 'pill coach'; headerBtn.textContent = 'Çıkış'; }
+    else if (hasAthleteOrStaffSession()) { badge.textContent = `${isLifeguard ? 'Cankurtaran' : 'Veli'} · ${state.athleteAuth.accessCode}`; badge.className = 'pill staff'; headerBtn.textContent = 'Çıkış'; }
+    else { badge.textContent = 'Veli'; badge.className = 'pill'; headerBtn.textContent = 'Giriş'; }
+  }
 
-  document.getElementById('pinPanel').classList.toggle('hidden', isCoach);
-  document.getElementById('coachPanel').classList.toggle('hidden', !isCoach);
+  document.getElementById('pinPanel')?.classList.toggle('hidden', isCoach);
+  document.getElementById('coachPanel')?.classList.toggle('hidden', !isCoach);
 
   const activeAnn = (state.announcements || []).filter(a => a.active);
   const ticker = document.getElementById('ticker');
-  ticker.innerHTML = activeAnn.length ? activeAnn.slice(0, 2).map(a => `<b>${escapeHtml(a.type)}:</b> ${escapeHtml(a.title)}`).join(' • ') + ' <span style="color:var(--muted);font-size:11px;">(Oku)</span>' : 'Aktif duyuru yok.';
-  ticker.onclick = () => {
-    if (!activeAnn.length) return;
-    viewingAnnouncementItem = activeAnn[0];
-    document.getElementById('annViewType').textContent = activeAnn[0].type || 'Duyuru';
-    document.getElementById('annViewTitle').textContent = activeAnn[0].title || '';
-    document.getElementById('annViewBody').textContent = normalizeNewlines(activeAnn[0].detail || '');
-    document.getElementById('annViewBackdrop').classList.remove('hidden');
-  };
+  if (ticker) {
+    ticker.innerHTML = activeAnn.length ? activeAnn.slice(0, 2).map(a => `<b>${escapeHtml(a.type)}:</b> ${escapeHtml(a.title)}`).join(' • ') + ' <span style="color:var(--muted);font-size:11px;">(Oku)</span>' : 'Aktif duyuru yok.';
+    ticker.onclick = () => {
+      if (!activeAnn.length) return;
+      viewingAnnouncementItem = activeAnn[0];
+      const annViewType = document.getElementById('annViewType');
+      const annViewTitle = document.getElementById('annViewTitle');
+      const annViewBody = document.getElementById('annViewBody');
+      if (annViewType) annViewType.textContent = activeAnn[0].type || 'Duyuru';
+      if (annViewTitle) annViewTitle.textContent = activeAnn[0].title || '';
+      if (annViewBody) annViewBody.textContent = normalizeNewlines(activeAnn[0].detail || '');
+      document.getElementById('annViewBackdrop')?.classList.remove('hidden');
+    };
+  }
 
   const athletes = state.athletes || [];
   renderBirthdayPanel(athletes);
@@ -106,35 +122,50 @@ function renderAll() {
     if (zs.some(v => zoneKind(v).cls === 'YESIL')) g++; else if (zs.some(v => zoneKind(v).cls === 'SARI')) y++; else if (zs.some(v => zoneKind(v).cls === 'KIRMIZI')) r++;
     const pct = getAttendanceInfo(a.attendance).pct; if (pct > 0) { sum += pct; n++; }
   });
-  document.getElementById('kpiTotal').textContent = athletes.length;
-  document.getElementById('kpiGreen').textContent = g; document.getElementById('kpiYellow').textContent = y; document.getElementById('kpiRed').textContent = r;
-  document.getElementById('kpiAtt').textContent = n ? `%${Math.round(sum / n)}` : '—';
+  const kpiTotal = document.getElementById('kpiTotal'); if (kpiTotal) kpiTotal.textContent = athletes.length;
+  const kpiGreen = document.getElementById('kpiGreen'); if (kpiGreen) kpiGreen.textContent = g;
+  const kpiYellow = document.getElementById('kpiYellow'); if (kpiYellow) kpiYellow.textContent = y;
+  const kpiRed = document.getElementById('kpiRed'); if (kpiRed) kpiRed.textContent = r;
+  const kpiAtt = document.getElementById('kpiAtt'); if (kpiAtt) kpiAtt.textContent = n ? `%${Math.round(sum / n)}` : '—';
 
   if (state.activeTab === 'overview') {
-    const sorted = [...(state.benchmarks || [])].sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
-    document.getElementById('benchTable').innerHTML = '<tr><th>Yıl</th><th>Kats.</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr>' + sorted.map(b => {
-      const v = (b.values || []).map(cleanTime);
-      const cell = (x, z) => `<span class="t-pair"><span class="t-g">🟢 ${x}</span><span class="t-y">🟡 ${z}</span></span>`;
-      return `<tr><td class="bench-year">${b.year}</td><td>${Number(b.coeff || 1).toFixed(2)}</td><td>${cell(v[0], v[1])}</td><td>${cell(v[2], v[3])}</td><td>${cell(v[4], v[5])}</td><td>${cell(v[6], v[7])}</td><td>${cell(v[8], v[9])}</td></tr>`;
-    }).join('');
+    const benchTable = document.getElementById('benchTable');
+    if (benchTable) {
+      const sorted = [...(state.benchmarks || [])].sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+      benchTable.innerHTML = '<tr><th>Yıl</th><th>Kats.</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr>' + sorted.map(b => {
+        const v = (b.values || []).map(cleanTime);
+        const cell = (x, z) => `<span class="t-pair"><span class="t-g">🟢 ${x}</span><span class="t-y">🟡 ${z}</span></span>`;
+        return `<tr><td class="bench-year">${b.year}</td><td>${Number(b.coeff || 1).toFixed(2)}</td><td>${cell(v[0], v[1])}</td><td>${cell(v[2], v[3])}</td><td>${cell(v[4], v[5])}</td><td>${cell(v[6], v[7])}</td><td>${cell(v[8], v[9])}</td></tr>`;
+      }).join('');
+    }
   }
   if (state.activeTab === 'athletes') {
     const unlocked = isCoach || hasAthleteOrStaffSession();
-    document.getElementById('athleteContent').classList.toggle('hidden', !unlocked);
+    document.getElementById('athleteContent')?.classList.toggle('hidden', !unlocked);
     if (unlocked) {
       const visible = (isCoach || isLifeguard) ? athletes : athletes.filter(a => String(a.accessCode || '').toUpperCase() === String(state.athleteAuth.accessCode || '').toUpperCase());
-      document.getElementById('activeAthleteSession').textContent = isCoach ? 'Antrenör Görünümü' : isLifeguard ? `Cankurtaran (${state.athleteAuth.accessCode}) · Yoklama Yetkili` : `Veli: ${state.athleteAuth.accessCode}`;
-      const curY = document.getElementById('yearFilter').value;
-      const years = [...new Set(visible.map(a => a.birthYear).filter(Boolean))].sort((a, b) => b - a);
-      document.getElementById('yearFilter').innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sessionEl = document.getElementById('activeAthleteSession');
+      if (sessionEl) sessionEl.textContent = isCoach ? 'Antrenör Görünümü' : isLifeguard ? `Cankurtaran (${state.athleteAuth.accessCode}) · Yoklama Yetkili` : `Veli: ${state.athleteAuth.accessCode}`;
+      const yearFilter = document.getElementById('yearFilter');
+      const curY = yearFilter ? yearFilter.value : '';
+      if (yearFilter) {
+        const years = [...new Set(visible.map(a => a.birthYear).filter(Boolean))].sort((a, b) => b - a);
+        yearFilter.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
+      }
+      const searchInput = document.getElementById('searchInput');
+      const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
       const filtered = visible.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode || '').toLowerCase().includes(q)) && (!curY || String(a.birthYear) === curY));
       const focusName = (isCoach || isLifeguard) ? state.selectedAthlete : (visible[0] ? visible[0].name : '');
       const focusA = focusName ? visible.find(a => a.name === focusName) : null;
-      document.getElementById('listView').classList.toggle('hidden', Boolean(focusA));
-      document.getElementById('focusView').classList.toggle('hidden', !focusA);
-      if (focusA) document.getElementById('focusView').innerHTML = `<div class="row"><button type="button" id="backListBtn">← Tüm Sporculara Dön</button></div>` + renderAthleteCardHtml(state, focusA, isCoach, true);
-      else document.getElementById('athleteGrid').innerHTML = filtered.map(a => renderAthleteCardHtml(state, a, isCoach, false)).join('');
+      document.getElementById('listView')?.classList.toggle('hidden', Boolean(focusA));
+      document.getElementById('focusView')?.classList.toggle('hidden', !focusA);
+      if (focusA) {
+        const fv = document.getElementById('focusView');
+        if (fv) fv.innerHTML = `<div class="row"><button type="button" id="backListBtn">← Tüm Sporculara Dön</button></div>` + renderAthleteCardHtml(state, focusA, isCoach, true);
+      } else {
+        const grid = document.getElementById('athleteGrid');
+        if (grid) grid.innerHTML = filtered.map(a => renderAthleteCardHtml(state, a, isCoach, false)).join('');
+      }
       if (isLifeguard) renderCoachAttendanceDraft(state); else syncAttendanceMount(state);
     }
   }
@@ -146,7 +177,10 @@ function renderAll() {
       markResetLocal(code);
       await loadData(state.pin);
     });
-    document.getElementById('coachAnnList').innerHTML = (state.announcements || []).map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><div class="ann-detail-preview">${escapeHtml(normalizeNewlines(item.detail || ''))}</div></div><div class="ann-actions"><button type="button" class="mini" data-ann-toggle="${item.rowIndex}">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" data-ann-edit="${item.rowIndex}">Düzenle</button><button type="button" class="mini danger" data-ann-del="${item.rowIndex}">Sil</button></div></div>`).join('') || '<span class="hint">Duyuru yok.</span>';
+    const annListEl = document.getElementById('coachAnnList');
+    if (annListEl) {
+      annListEl.innerHTML = (state.announcements || []).map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><div class="ann-detail-preview">${escapeHtml(normalizeNewlines(item.detail || ''))}</div></div><div class="ann-actions"><button type="button" class="mini" data-ann-toggle="${item.rowIndex}">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" data-ann-edit="${item.rowIndex}">Düzenle</button><button type="button" class="mini danger" data-ann-del="${item.rowIndex}">Sil</button></div></div>`).join('') || '<span class="hint">Duyuru yok.</span>';
+    }
   }
 }
 
@@ -210,59 +244,81 @@ bindAuthEvents(state, {
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); renderAll(); }));
-document.getElementById('headerAuthBtn').addEventListener('click', () => {
+document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
   if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('')); }
   else if (hasAthleteOrStaffSession()) { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); }
   else openAuthModal(state, state.activeTab || 'athletes');
 });
-document.getElementById('athleteLogoutBtn').addEventListener('click', () => { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); });
-document.getElementById('logoutBtn').addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('coach')); });
-document.getElementById('loginBtn').addEventListener('click', async () => {
+document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); });
+document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('coach')); });
+document.getElementById('loginBtn')?.addEventListener('click', async () => {
   const pin = document.getElementById('pinInput').value.trim();
   await loadData(pin);
   if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach'); } else showApiNotice('PIN hatalı.');
 });
-document.getElementById('refreshBtn').addEventListener('click', () => loadData(state.pin));
-document.getElementById('searchInput').addEventListener('input', renderAll);
-document.getElementById('yearFilter').addEventListener('change', renderAll);
-document.getElementById('authSearchInput').addEventListener('input', () => renderCoachAuthTable(state, () => {}));
-document.getElementById('authStatusFilter').addEventListener('change', () => renderCoachAuthTable(state, () => {}));
-document.getElementById('annModalClose').onclick = document.getElementById('annModalCancel').onclick = () => document.getElementById('annModalBackdrop').classList.add('hidden');
-document.getElementById('annModalSave').addEventListener('click', async () => {
+document.getElementById('refreshBtn')?.addEventListener('click', () => loadData(state.pin));
+document.getElementById('searchInput')?.addEventListener('input', renderAll);
+document.getElementById('yearFilter')?.addEventListener('change', renderAll);
+document.getElementById('authSearchInput')?.addEventListener('input', () => renderCoachAuthTable(state, () => {}));
+document.getElementById('authStatusFilter')?.addEventListener('change', () => renderCoachAuthTable(state, () => {}));
+const annModalClose = document.getElementById('annModalClose');
+const annModalCancel = document.getElementById('annModalCancel');
+if (annModalClose && annModalCancel) {
+  annModalClose.onclick = annModalCancel.onclick = () => document.getElementById('annModalBackdrop')?.classList.add('hidden');
+}
+document.getElementById('annModalSave')?.addEventListener('click', async () => {
   if (!editingAnnouncementItem) return;
   await postJson({ pin: state.pin, action: 'update_announcement', rowIndex: editingAnnouncementItem.rowIndex, type: document.getElementById('annEditType').value, title: document.getElementById('annEditTitle').value.trim(), detail: normalizeNewlines(document.getElementById('annEditDetail').value).trim(), active: editingAnnouncementItem.active });
-  document.getElementById('annModalBackdrop').classList.add('hidden');
+  document.getElementById('annModalBackdrop')?.classList.add('hidden');
   await loadData(state.pin);
 });
-document.getElementById('annViewClose').onclick = () => document.getElementById('annViewBackdrop').classList.add('hidden');
-document.getElementById('annViewCopy').addEventListener('click', () => navigator.clipboard?.writeText(viewingAnnouncementItem?.detail || ''));
-document.getElementById('annViewWhatsApp').addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(viewingAnnouncementItem?.detail || '')}`, '_blank', 'noopener'));
-document.getElementById('bdayModalClose').onclick = document.getElementById('bdayModalCancel').onclick = () => document.getElementById('bdayModalBackdrop').classList.add('hidden');
-document.getElementById('bdayModalDownload').addEventListener('click', async () => {
+const annViewClose = document.getElementById('annViewClose');
+if (annViewClose) annViewClose.onclick = () => document.getElementById('annViewBackdrop')?.classList.add('hidden');
+document.getElementById('annViewCopy')?.addEventListener('click', () => navigator.clipboard?.writeText(viewingAnnouncementItem?.detail || ''));
+document.getElementById('annViewWhatsApp')?.addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(viewingAnnouncementItem?.detail || '')}`, '_blank', 'noopener'));
+const bdayModalClose = document.getElementById('bdayModalClose');
+const bdayModalCancel = document.getElementById('bdayModalCancel');
+if (bdayModalClose && bdayModalCancel) {
+  bdayModalClose.onclick = bdayModalCancel.onclick = () => document.getElementById('bdayModalBackdrop')?.classList.add('hidden');
+}
+document.getElementById('bdayModalDownload')?.addEventListener('click', async () => {
   if (!pendingBirthdayAthlete) return;
   await downloadSharePng(state, pendingBirthdayAthlete.name, { birthday: true, customWish: document.getElementById('bdayWishSelect').value });
-  document.getElementById('bdayModalBackdrop').classList.add('hidden');
+  document.getElementById('bdayModalBackdrop')?.classList.add('hidden');
 });
-document.getElementById('upsertForm').addEventListener('submit', async (e) => {
+document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   await postJson({ pin: state.pin, action: 'upsert_athlete', name: aName.value.trim(), birthYear: Number(aYear.value), birthDate: aBirthDate.value.trim(), focusNote: aFocusNote.value.trim(), status: aStatus.value, pbs: { '50ser': pb50ser.value, '100ser': pb100ser.value, '50sirt': pb50sirt.value, '100sirt': pb100sirt.value, '50kur': pb50kur.value } });
   e.target.reset(); alert('Kaydedildi'); await loadData(state.pin);
 });
-document.getElementById('annForm').addEventListener('submit', async (e) => {
+document.getElementById('annForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   await postJson({ pin: state.pin, action: 'add_announcement', type: annType.value, title: annTitle.value.trim(), detail: normalizeNewlines(annDetail.value).trim(), active: true });
   e.target.reset(); alert('Duyuru yayınlandı'); await loadData(state.pin);
 });
-document.getElementById('exportCsvBtn').addEventListener('click', () => {
+document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
   const lines = [['Ad Soyad', 'Kod', 'Yıl', 'Durum'].map(csvEscape).join(';')];
   state.athletes.forEach(a => lines.push([a.name, a.accessCode || '', a.birthYear || '', getEffectiveAuthStatus(a)].map(csvEscape).join(';')));
   triggerDownload(`yuzme-takip-yedek-${todayIso()}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
 });
-document.getElementById('exportJsonBtn').addEventListener('click', () => triggerDownload(`yuzme-takip-yedek-${todayIso()}.json`, JSON.stringify({ athletes: state.athletes, announcements: state.announcements, attendanceDrafts: getAttendanceDrafts() }, null, 2), 'application/json'));
+document.getElementById('exportJsonBtn')?.addEventListener('click', () => triggerDownload(`yuzme-takip-yedek-${todayIso()}.json`, JSON.stringify({ athletes: state.athletes, announcements: state.announcements, attendanceDrafts: getAttendanceDrafts() }, null, 2), 'application/json'));
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register(`./sw.js?v=${encodeURIComponent(SW_VERSION)}`).catch(() => {}));
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register(`./sw.js?v=${encodeURIComponent(SW_VERSION)}`, { updateViaCache: 'none' });
+      reg.update();
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    } catch (_) {}
+  });
 }
+
 try { const s = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null'); if (s?.verified) state.athleteAuth = s; } catch (_) {}
 activateTab(parseTabFromLocation(), { updateHash: false });
 const params = new URLSearchParams(location.search);
