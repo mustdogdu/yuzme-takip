@@ -870,7 +870,7 @@
       const summaryHtml = isFocus
         ? `<div class="focus-summary">
              <div class="summary-box"><b>Devamlılık Özeti</b><span>${escapeHtml(lowLabel)} (%${attInfo.pct}${attInfo.total ? ` · ${attInfo.attended}/${attInfo.total}` : ''})</span><span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span></div>
-             <div class="summary-box"><b>Doğum Günü</b><span>${escapeHtml(pbSummary)}</span><span>${escapeHtml(bdayLine)}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}${a.birthDate ? ` · ${escapeHtml(a.birthDate)}` : ''}${goalLine ? ` · ${escapeHtml(goalLine)}` : ''}</span></div>
+             <div class="summary-box"><b>Form & Yaş Sayacı</b><span>${escapeHtml(pbSummary)}</span><span>${escapeHtml(bdayLine)}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}${a.birthDate ? ` · ${escapeHtml(a.birthDate)}` : ''}${goalLine ? ` · ${escapeHtml(goalLine)}` : ''}</span></div>
            </div>`
         : '';
       const noteHtml = focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : '';
