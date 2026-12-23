@@ -30,6 +30,11 @@
     .gap-chip.ok { border-color:rgba(16,185,129,.35); color:#6ee7b7; }
     .gap-chip.warn { border-color:rgba(245,158,11,.35); color:#fcd34d; }
     .gap-chip.miss { border-color:rgba(148,163,184,.3); color:#94a3b8; }
+    .star-meter { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(15,23,42,.62); border:1px solid rgba(251,191,36,.22); border-radius:10px; padding:6px 10px; }
+    .star-glyphs { font-size:13px; letter-spacing:2px; line-height:1; }
+    .star-on { color:#fbbf24; font-weight:900; }
+    .star-off { color:#64748b; font-weight:700; }
+    .star-hint { font-size:11px; color:var(--muted); }
     .att-badge { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; white-space:nowrap; }
     .att-high { background:rgba(16,185,129,.2); color:#6ee7b7; }
     .att-mid { background:rgba(245,158,11,.2); color:#fcd34d; }
@@ -349,7 +354,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-18';
+    const SW_VERSION = '2026-12-23-19';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
     const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
@@ -467,6 +472,9 @@
     }
     function isLifeguardSession() {
       return state.mode !== 'coach' && hasAthleteOrStaffSession() && state.athleteAuth.role === 'lifeguard';
+    }
+    function canSeeBirthdayDetails() {
+      return state.mode === 'coach' || hasAthleteOrStaffSession();
     }
     function openAuthModal(targetTabAfter = 'athletes') {
       state.pendingTabAfterAuth = targetTabAfter;
@@ -591,13 +599,13 @@
       panel.classList.remove('hidden');
       const totalKids = groups.reduce((s,g) => s + g.athletes.length, 0);
 
-      if (state.mode !== 'coach') {
+      if (!canSeeBirthdayDetails()) {
         panel.innerHTML = `
           <div class="row">
             <strong>🎂 Önümüzdeki ${BIRTHDAY_WINDOW_DAYS} günde ${totalKids} doğum günü</strong>
-            <span class="pill">Gizlilik korumalı</span>
+            <span class="pill">Giriş yapıldığında görünür</span>
           </div>
-          <div class="hint">İsim ve yaş detayları yalnızca Antrenör modundan görünür.</div>`;
+          <div class="hint">İsim ve yaş detaylarını görmek için Veli, Cankurtaran veya Antrenör girişi yapın.</div>`;
         return;
       }
 
@@ -656,6 +664,74 @@
       if (s.includes('SARI')) return { label:'🟡 Sarı', cls:'SARI', score:60 };
       if (s.includes('KIRM')) return { label:'🔴 Kırmızı', cls:'KIRMIZI', score:25 };
       return { label:'⬜ Boş', cls:'BOS', score:0 };
+    }
+    function getUpperAgeJump(athlete) {
+      const birthYear = Number(athlete && athlete.birthYear);
+      const pbs = (athlete && athlete.pbs) || {};
+      const benches = state.benchmarks || [];
+      if (!birthYear || !benches.length) return 0;
+
+      let maxJump = 0;
+      EVENT_META.forEach(([key, , greenIdx]) => {
+        const pbSec = parseSec(pbs[key]);
+        if (pbSec === null) return;
+        benches.forEach(b => {
+          const bYear = Number(b.year);
+          if (!Number.isFinite(bYear) || bYear >= birthYear) return;
+          const jump = birthYear - bYear;
+          if (jump > 2) return;
+          const greenSec = parseSec(b.values && b.values[greenIdx]);
+          if (greenSec !== null && pbSec <= greenSec && jump > maxJump) {
+            maxJump = jump;
+          }
+        });
+      });
+      return maxJump;
+    }
+    function calcStarSystem(athlete) {
+      const zones = Object.values((athlete && athlete.zones) || {});
+      let green = 0, yellow = 0;
+      zones.forEach(z => {
+        const cls = zoneKind(z).cls;
+        if (cls === 'YESIL') green++;
+        else if (cls === 'SARI') yellow++;
+      });
+
+      let baseStars = Math.floor(green / 2);
+      const remG = green % 2;
+      let remY = yellow;
+
+      baseStars += Math.floor(remY / 3);
+      remY %= 3;
+
+      const combos = Math.min(remG, remY);
+      baseStars += combos;
+
+      const upperJump = getUpperAgeJump(athlete);
+      const upperBonus = Math.min(2, upperJump);
+      const stars = Math.min(5, baseStars + upperBonus);
+
+      const hints = [
+        'İlk yıldız için kulaçlarını ritme sok.',
+        'Sönük yıldızlar üst yaş sularında saklı.',
+        'Bir sonraki mühür görünmeyen eşikte.',
+        'Son kademeler yalnızca en keskin serilerde açılır.',
+        'Zirveye çok yakın; son yıldızın kilidi nadir çözülür.',
+        'Tüm yıldızlar yanıyor.'
+      ];
+      return {
+        stars,
+        upperJump,
+        upperBonus,
+        hint: hints[Math.min(hints.length - 1, stars)]
+      };
+    }
+    function renderStarMeterHtml(athlete) {
+      const { stars, hint } = calcStarSystem(athlete);
+      const glyphs = Array.from({ length: 5 }, (_, i) =>
+        `<span class="${i < stars ? 'star-on' : 'star-off'}">${i < stars ? '★' : '☆'}</span>`
+      ).join('');
+      return `<div class="star-meter" title="${escapeHtml(hint)}"><span class="star-glyphs">${glyphs}</span><span class="star-hint">· ${escapeHtml(hint)}</span></div>`;
     }
     function getPbZoneSummary(athlete) {
       const pbs = (athlete && athlete.pbs) || {};
@@ -847,27 +923,44 @@
       }
 
       const gaps = getGapEntries(athlete), zones = athlete.zones || {}, pbs = athlete.pbs || {};
+      const starInfo = calcStarSystem(athlete);
       ctx.textAlign = 'left'; ctx.fillStyle = '#38bdf8'; ctx.font = '700 26px sans-serif'; ctx.fillText('YÜZME TAKİP • SPORCU KARTI', 92, 122);
       ctx.textAlign = 'right'; ctx.fillStyle = '#94a3b8'; ctx.font = '600 24px sans-serif'; ctx.fillText(new Date().toLocaleDateString('tr-TR'), 988, 122);
       drawRoundAvatar(ctx, img, athlete.name, 146, 186, 68);
       ctx.textAlign = 'left'; ctx.fillStyle = '#f1f5f9'; ctx.font = '800 48px sans-serif'; ctx.fillText(athlete.name, 236, 184);
       ctx.fillStyle = '#94a3b8'; ctx.font = '600 25px sans-serif'; ctx.fillText(`Doğum Yılı: ${athlete.birthYear} • Katılım: ${attInfo.badge} (%${attInfo.pct})`, 236, 230);
-      let y = focusNote ? 352 : 316;
-      if (focusNote) {
-        ctx.fillStyle = 'rgba(245,158,11,0.16)'; ctx.fillRect(92, 272, 896, 54);
-        ctx.fillStyle = '#fcd34d'; ctx.font = '700 24px sans-serif'; ctx.fillText(`Odak: ${focusNote}`, 116, 308);
+
+      // 5 Yıldızlı gizemli şerit
+      drawRoundRect(ctx, 92, 264, 896, 54, 12);
+      ctx.fillStyle = 'rgba(251,191,36,0.12)';
+      ctx.fill();
+      ctx.font = '800 28px sans-serif';
+      let sx = 116;
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i < starInfo.stars ? '#fbbf24' : '#64748b';
+        ctx.fillText(i < starInfo.stars ? '★' : '☆', sx, 300);
+        sx += 40;
       }
-      const rowH = focusNote ? 98 : 108, gapY = focusNote ? 114 : 126;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 22px sans-serif';
+      ctx.fillText(`· ${starInfo.hint}`, sx + 12, 299);
+
+      let y = focusNote ? 404 : 344;
+      if (focusNote) {
+        ctx.fillStyle = 'rgba(245,158,11,0.16)'; ctx.fillRect(92, 332, 896, 54);
+        ctx.fillStyle = '#fcd34d'; ctx.font = '700 24px sans-serif'; ctx.fillText(`Odak: ${focusNote}`, 116, 368);
+      }
+      const rowH = focusNote ? 92 : 102, gapY = focusNote ? 106 : 118;
       EVENT_META.forEach(([key, rawLbl], idx) => {
         const lbl = normalizeEventLabel(rawLbl), zk = zoneKind(zones[key]), gap = gaps[idx] || { text:'—', cls:'' };
         ctx.fillStyle = '#192642'; ctx.fillRect(92, y, 896, rowH);
-        ctx.fillStyle = '#f1f5f9'; ctx.font = '700 30px sans-serif'; ctx.fillText(lbl, 124, y + 60);
+        ctx.fillStyle = '#f1f5f9'; ctx.font = '700 30px sans-serif'; ctx.fillText(lbl, 124, y + 58);
         ctx.fillStyle = zk.cls === 'YESIL' ? '#6ee7b7' : zk.cls === 'SARI' ? '#fcd34d' : zk.cls === 'KIRMIZI' ? '#fca5a5' : '#94a3b8';
-        ctx.font = '700 26px sans-serif'; ctx.fillText(zk.label, 300, y + 59);
+        ctx.font = '700 26px sans-serif'; ctx.fillText(zk.label, 300, y + 57);
         ctx.fillStyle = gap.cls === 'ok' ? '#6ee7b7' : gap.cls === 'warn' ? '#fcd34d' : '#cbd5e1';
-        ctx.font = '700 25px sans-serif'; ctx.fillText(gap.text, 540, y + 59);
+        ctx.font = '700 25px sans-serif'; ctx.fillText(gap.text, 540, y + 57);
         if (state.mode === 'coach' && athlete.pbs) {
-          ctx.fillStyle = '#e2e8f0'; ctx.font = '700 26px sans-serif'; ctx.fillText(`PB: ${cleanTime(pbs[key])}`, 805, y + 59);
+          ctx.fillStyle = '#e2e8f0'; ctx.font = '700 26px sans-serif'; ctx.fillText(`PB: ${cleanTime(pbs[key])}`, 805, y + 57);
         }
         y += gapY;
       });
@@ -1039,6 +1132,7 @@
            </div>`
         : '';
       const noteHtml = focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : '';
+      const starHtml = renderStarMeterHtml(a);
       const shareBox = (isCoach && isFocus)
         ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);">
              <button type="button" class="mini primary" onclick='downloadSharePng(${JSON.stringify(a.name)})'>PNG İndir</button>
@@ -1050,6 +1144,7 @@
       return `<div class="${isFocus ? 'focus-card' : 'athlete'}">
         <div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>
         ${noteHtml}
+        ${starHtml}
         ${summaryHtml}
         <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);return `<span class="z z-${zk.cls}">${normalizeEventLabel(k)} ${zk.label}</span>`;}).join('')}</div>
         <div class="gap-box">${buildGapChips(a)}</div>
