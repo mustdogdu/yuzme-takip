@@ -60,6 +60,11 @@
     .bday-names { display:flex; flex-wrap:wrap; gap:5px; }
     .bday-chip { font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.06); color:#e2e8f0; border:none; cursor:pointer; }
     .bday-chip:hover { background:rgba(14,165,233,.25); }
+    .gate-card { background:var(--card2); border:1px solid rgba(56,189,248,.35); border-radius:16px; padding:18px; display:grid; gap:10px; max-width:540px; margin:8px auto; }
+    .gate-tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .gate-tabs button.active { background:var(--accent); color:#061018; border-color:var(--accent); }
+    .hint { font-size:12px; color:var(--muted); line-height:1.5; }
+    .err { font-size:12px; color:#fca5a5; background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.3); border-radius:10px; padding:8px 10px; }
     .modal-backdrop, .bday-modal-backdrop { position:fixed; inset:0; z-index:60; background:rgba(2,6,23,.82); display:flex; align-items:center; justify-content:center; padding:14px; overflow-y:auto; }
     .modal-card, .bday-modal { width:100%; max-width:620px; max-height:90dvh; overflow-y:auto; background:#131d33; border:1px solid rgba(56,189,248,.4); border-radius:18px; padding:18px; display:grid; gap:12px; box-shadow:0 24px 60px rgba(0,0,0,.58); }
     .bday-modal { max-width:480px; border-color:rgba(251,191,36,.45); }
@@ -163,14 +168,40 @@
       <div class="bench-note">🟢 Yeşil: Hedef baraj · 🟡 Sarı: Koruma sınırı · ⬜ Gri: PB girilmemiş</div>
     </section>
     <section id="tab-athletes" class="card hidden">
-      <div id="listView">
-        <div class="row" style="margin-bottom:10px;">
-          <input id="searchInput" placeholder="Ad veya kod ara (örn. ÖİD2018)" style="flex:1;min-width:160px;" />
-          <select id="yearFilter"><option value="">Tüm Yıllar</option></select>
+      <div id="athleteGate" class="gate-card">
+        <div class="row">
+          <strong style="color:#38bdf8;">🔒 Sporcular Alanı</strong>
+          <span class="pill">Self-Servis Erişim</span>
         </div>
-        <div id="athleteGrid" class="grid"></div>
+        <div class="gate-tabs">
+          <button id="gateModeLogin" type="button" class="active">Giriş Yap</button>
+          <button id="gateModeActivate" type="button">Hesabını Aktifleştir</button>
+        </div>
+        <input id="gateCode" placeholder="Erişim Kodu (örn. MESİAL2017)" autocomplete="username" />
+        <input id="gatePass" type="password" placeholder="Şifreniz" autocomplete="current-password" />
+        <input id="gatePassConfirm" type="password" class="hidden" placeholder="Şifreyi Tekrar Yazın (en az 6 karakter)" />
+        <input id="gateHint" class="hidden" placeholder="Kurtarma ipucu (isteğe bağlı, örn. İlk havuz)" />
+        <div id="gateMsg" class="err hidden"></div>
+        <button id="gateSubmit" type="button" class="primary">Devam Et</button>
+        <div class="hint">
+          Yeni eklendiyseniz <b>Hesabını Aktifleştir</b> sekmesinden erişim kodunuzla kendi şifrenizi belirleyin.
+        </div>
       </div>
-      <div id="focusView" class="focus-wrap hidden"></div>
+
+      <div id="athleteContent" class="hidden">
+        <div class="row" style="margin-bottom:10px;">
+          <span id="activeAthleteSession" class="pill coach"></span>
+          <button id="athleteLogoutBtn" type="button" class="mini">Çıkış</button>
+        </div>
+        <div id="listView">
+          <div class="row" style="margin-bottom:10px;">
+            <input id="searchInput" placeholder="Ad veya kod ara (örn. ÖİD2018)" style="flex:1;min-width:160px;" />
+            <select id="yearFilter"><option value="">Tüm Yıllar</option></select>
+          </div>
+          <div id="athleteGrid" class="grid"></div>
+        </div>
+        <div id="focusView" class="focus-wrap hidden"></div>
+      </div>
     </section>
     <section id="tab-coach" class="card hidden">
       <div id="pinPanel" class="row">
@@ -179,6 +210,14 @@
       </div>
       <div id="coachPanel" class="hidden" style="display:grid;gap:12px;">
         <div class="row"><span class="pill coach">Antrenör Modu</span><button id="logoutBtn" type="button">Çıkış</button></div>
+        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Sporcu Şifre Sıfırlama (Tekrar Aktifleştir)</strong>
+          <div class="row">
+            <input id="resetCodeInput" placeholder="Erişim kodu (örn. MESİAL2017)" style="flex:1;min-width:180px;" />
+            <button id="resetAuthBtn" type="button" class="mini primary">Şifreyi Sıfırla</button>
+          </div>
+          <div id="coachAuthSummary" class="hint"></div>
+        </div>
         <form id="upsertForm" class="card" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Sporcu Ekle / PB Güncelle (sn)</strong>
           <div class="row">
@@ -302,8 +341,9 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-12';
+    const SW_VERSION = '2026-12-23-13';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
+    const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
     const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
     const PATH_TABS = { barajlar: 'overview', sporcular: 'athletes', antrenor: 'coach', 'antrenör': 'coach' };
     const BIRTHDAY_WINDOW_DAYS = 10;
@@ -341,7 +381,8 @@
     document.getElementById('seasonGoalsList').innerHTML =
       SEASON_GOALS.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
 
-    let state = { pin:'', mode:'public', activeTab:'', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{} };
+    let state = { pin:'', mode:'public', activeTab:'', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{}, athleteAuth:null };
+    let gateMode = 'login';
     let pendingBirthdayAthlete = null;
     let editingAnnouncementItem = null;
     let viewingAnnouncementItem = null;
@@ -494,6 +535,17 @@
       if (!groups.length) { panel.classList.add('hidden'); panel.innerHTML = ''; return; }
       panel.classList.remove('hidden');
       const totalKids = groups.reduce((s,g) => s + g.athletes.length, 0);
+
+      if (state.mode !== 'coach') {
+        panel.innerHTML = `
+          <div class="row">
+            <strong>🎂 Önümüzdeki ${BIRTHDAY_WINDOW_DAYS} günde ${totalKids} doğum günü</strong>
+            <span class="pill">Gizlilik korumalı</span>
+          </div>
+          <div class="hint">İsim ve yaş detayları yalnızca Sporcular doğrulamasından veya Antrenör modundan görünür.</div>`;
+        return;
+      }
+
       panel.innerHTML = `
         <div class="row">
           <strong>🎂 Yaklaşan Doğum Günleri (Önümüzdeki ${BIRTHDAY_WINDOW_DAYS} Gün)</strong>
@@ -785,6 +837,28 @@
     async function postCoach(payload) {
       const res = await fetch(API_URL, { method:'POST', body:JSON.stringify({ pin:state.pin, ...payload }) });
       const data = await res.json(); if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
+      return data;
+    }
+    async function postPublicAuth(payload) {
+      const res = await fetch(API_URL, { method:'POST', body:JSON.stringify(payload) });
+      const data = await res.json(); if (!data.ok) throw new Error(data.error || 'Doğrulama başarısız');
+      return data;
+    }
+
+    function setGateMode(mode) {
+      gateMode = mode;
+      const isAct = mode === 'activate';
+      document.getElementById('gateModeLogin').classList.toggle('active', !isAct);
+      document.getElementById('gateModeActivate').classList.toggle('active', isAct);
+      document.getElementById('gatePassConfirm').classList.toggle('hidden', !isAct);
+      document.getElementById('gateHint').classList.toggle('hidden', !isAct);
+      document.getElementById('gateSubmit').textContent = isAct ? 'Hesabı Aktifleştir ve Gir' : 'Giriş Yap';
+      document.getElementById('gateMsg').classList.add('hidden');
+    }
+    function showGateError(msg) {
+      const el = document.getElementById('gateMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
     }
 
     function openAnnouncementView(item) {
@@ -834,7 +908,7 @@
       const data = await (await fetch(url, { cache: 'no-store' })).json();
       if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
       const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
-      state = { ...state, ...data, pin, activeTab:state.activeTab, selectedAthlete:state.selectedAthlete, notes:savedNotes }; renderAll();
+      state = { ...state, ...data, pin, activeTab:state.activeTab, selectedAthlete:state.selectedAthlete, notes:savedNotes, athleteAuth:state.athleteAuth }; renderAll();
     }
     function renderAthleteCardHtml(a, isCoach, isFocus) {
       const entries = Object.entries(a.zones || {});
@@ -870,7 +944,7 @@
       const summaryHtml = isFocus
         ? `<div class="focus-summary">
              <div class="summary-box"><b>Devamlılık Özeti</b><span>${escapeHtml(lowLabel)} (%${attInfo.pct}${attInfo.total ? ` · ${attInfo.attended}/${attInfo.total}` : ''})</span><span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span></div>
-             <div class="summary-box"><b>Form & Yaş Sayacı</b><span>${escapeHtml(pbSummary)}</span><span>${escapeHtml(bdayLine)}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}${a.birthDate ? ` · ${escapeHtml(a.birthDate)}` : ''}${goalLine ? ` · ${escapeHtml(goalLine)}` : ''}</span></div>
+             <div class="summary-box"><b>Form &amp; Yaş Sayacı</b><span>${escapeHtml(pbSummary)}</span><span>${escapeHtml(bdayLine)}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}${a.birthDate ? ` · ${escapeHtml(a.birthDate)}` : ''}${goalLine ? ` · ${escapeHtml(goalLine)}` : ''}</span></div>
            </div>`
         : '';
       const noteHtml = focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : '';
@@ -895,7 +969,8 @@
     function renderAll() {
       const isCoach = state.mode === 'coach';
       const badge = document.getElementById('modeBadge');
-      badge.textContent = isCoach ? 'Antrenör' : 'Veli'; badge.className = isCoach ? 'pill coach' : 'pill';
+      badge.textContent = isCoach ? 'Antrenör' : (state.athleteAuth ? state.athleteAuth.accessCode : 'Veli');
+      badge.className = isCoach ? 'pill coach' : 'pill';
       const pinPanel = document.getElementById('pinPanel');
       const coachPanel = document.getElementById('coachPanel');
       pinPanel.classList.toggle('hidden', isCoach);
@@ -943,23 +1018,46 @@
       }
 
       if (state.activeTab === 'athletes') {
-        const years = [...new Set(athletes.map(a => a.birthYear).filter(Boolean))].sort((a,b)=>b-a);
-        const yf = document.getElementById('yearFilter'); const curY = yf.value;
-        yf.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y)===curY?'selected':''}>${y}</option>`).join('');
-        const q = document.getElementById('searchInput').value.trim().toLowerCase();
-        const filtered = athletes.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode||'').toLowerCase().includes(q)) && (!curY || String(a.birthYear)===curY));
-        const focusAthlete = state.selectedAthlete ? athletes.find(a => a.name === state.selectedAthlete) : null;
-        const listView = document.getElementById('listView'); const focusView = document.getElementById('focusView');
-        if (focusAthlete) {
-          listView.classList.add('hidden'); focusView.classList.remove('hidden');
-          focusView.innerHTML = `<div class="row"><button type="button" onclick="closeAthleteFocus()">← Tüm Sporculara Dön</button><span class="pill">${isCoach ? 'Antrenör Görünümü' : 'Veli Görünümü'}</span></div>${renderAthleteCardHtml(focusAthlete, isCoach, true)}`;
-        } else {
-          focusView.classList.add('hidden'); listView.classList.remove('hidden');
-          document.getElementById('athleteGrid').innerHTML = filtered.map(a => renderAthleteCardHtml(a, isCoach, false)).join('');
+        const unlocked = isCoach || Boolean(state.athleteAuth && state.athleteAuth.verified);
+        document.getElementById('athleteGate').classList.toggle('hidden', unlocked);
+        document.getElementById('athleteContent').classList.toggle('hidden', !unlocked);
+
+        if (unlocked) {
+          const visibleAthletes = isCoach
+            ? athletes
+            : athletes.filter(a => String(a.accessCode || '').toUpperCase() === String(state.athleteAuth.accessCode || '').toUpperCase());
+
+          document.getElementById('activeAthleteSession').textContent = isCoach
+            ? 'Antrenör Görünümü (Tüm Sporcular)'
+            : `Aktif Hesap: ${state.athleteAuth.accessCode}`;
+
+          const years = [...new Set(visibleAthletes.map(a => a.birthYear).filter(Boolean))].sort((a,b)=>b-a);
+          const yf = document.getElementById('yearFilter'); const curY = yf.value;
+          yf.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y)===curY?'selected':''}>${y}</option>`).join('');
+          const q = document.getElementById('searchInput').value.trim().toLowerCase();
+          const filtered = visibleAthletes.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode||'').toLowerCase().includes(q)) && (!curY || String(a.birthYear)===curY));
+
+          const targetFocusName = isCoach ? state.selectedAthlete : (visibleAthletes[0] ? visibleAthletes[0].name : '');
+          const focusAthlete = targetFocusName ? visibleAthletes.find(a => a.name === targetFocusName) : null;
+          const listView = document.getElementById('listView'); const focusView = document.getElementById('focusView');
+          if (focusAthlete && !isCoach) {
+            listView.classList.add('hidden'); focusView.classList.remove('hidden');
+            focusView.innerHTML = renderAthleteCardHtml(focusAthlete, false, true);
+          } else if (focusAthlete) {
+            listView.classList.add('hidden'); focusView.classList.remove('hidden');
+            focusView.innerHTML = `<div class="row"><button type="button" onclick="closeAthleteFocus()">← Tüm Sporculara Dön</button><span class="pill">Antrenör Görünümü</span></div>${renderAthleteCardHtml(focusAthlete, true, true)}`;
+          } else {
+            focusView.classList.add('hidden'); listView.classList.remove('hidden');
+            document.getElementById('athleteGrid').innerHTML = filtered.map(a => renderAthleteCardHtml(a, isCoach, false)).join('');
+          }
         }
       }
 
       if (isCoach && state.activeTab === 'coach') {
+        const pendingCount = athletes.filter(a => a.authStatus === 'Kurulum Bekliyor').length;
+        document.getElementById('coachAuthSummary').textContent =
+          `Toplam sporcu: ${athletes.length} · Kurulum bekleyen hesap: ${pendingCount}`;
+
         const list = state.announcements || [];
         document.getElementById('coachAnnList').innerHTML = list.length
           ? list.map(item => `
@@ -981,6 +1079,47 @@
           : '<span style="font-size:12px;color:var(--muted);">Kayıtlı duyuru yok.</span>';
       }
     }
+
+    document.getElementById('gateModeLogin').addEventListener('click', () => setGateMode('login'));
+    document.getElementById('gateModeActivate').addEventListener('click', () => setGateMode('activate'));
+    document.getElementById('gateSubmit').addEventListener('click', async () => {
+      const accessCode = document.getElementById('gateCode').value.trim().toUpperCase();
+      const password = document.getElementById('gatePass').value;
+      const confirmPass = document.getElementById('gatePassConfirm').value;
+      const recoveryHint = document.getElementById('gateHint').value.trim();
+      if (!accessCode || !password) return showGateError('Erişim kodu ve şifre zorunludur.');
+      try {
+        if (gateMode === 'activate') {
+          if (password.length < 6) return showGateError('Şifre en az 6 karakter olmalı.');
+          if (password !== confirmPass) return showGateError('Şifreler eşleşmiyor.');
+          await postPublicAuth({ action:'activate_athlete_auth', accessCode, password, recoveryHint });
+        } else {
+          await postPublicAuth({ action:'verify_athlete_auth', accessCode, password });
+        }
+        const session = { accessCode, verified:true };
+        sessionStorage.setItem(ATH_AUTH_KEY, JSON.stringify(session));
+        state.athleteAuth = session;
+        document.getElementById('gateMsg').classList.add('hidden');
+        renderAll();
+      } catch (e) {
+        showGateError(e.message);
+      }
+    });
+    document.getElementById('athleteLogoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(ATH_AUTH_KEY);
+      state.athleteAuth = null;
+      state.selectedAthlete = '';
+      renderAll();
+    });
+    document.getElementById('resetAuthBtn').addEventListener('click', async () => {
+      const accessCode = document.getElementById('resetCodeInput').value.trim().toUpperCase();
+      if (!accessCode) return alert('Erişim kodu girin.');
+      try {
+        await postCoach({ action:'reset_athlete_auth', accessCode });
+        alert(`${accessCode} için şifre sıfırlandı; veli tekrar aktifleştirebilir.`);
+        await loadData(state.pin);
+      } catch (err) { alert(err.message); }
+    });
 
     document.getElementById('annModalClose').addEventListener('click', closeAnnouncementModal);
     document.getElementById('annModalCancel').addEventListener('click', closeAnnouncementModal);
@@ -1105,6 +1244,10 @@
     let redirectedPath = '';
     try { redirectedPath = sessionStorage.getItem('yt_spa_redirect') || ''; if (redirectedPath) sessionStorage.removeItem('yt_spa_redirect'); } catch (e) {}
     if (redirectedPath && redirectedPath.startsWith('/yuzme-takip')) history.replaceState(null, '', redirectedPath);
+    try {
+      const savedAuth = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null');
+      if (savedAuth && savedAuth.verified) state.athleteAuth = savedAuth;
+    } catch (e) {}
     const initialTab = parseTabFromLocation();
     activateTab(initialTab, { updateHash: false, scroll: false });
     const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
