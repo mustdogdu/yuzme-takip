@@ -115,7 +115,7 @@
 </head>
 <body>
   <header>
-    <a id="brandHomeLink" class="brand-link" href="https://mustdogdu.github.io/yuzme-takip/" title="Anasayfaya dön / Panel bağlantısı">
+    <a id="brandHomeLink" class="brand-link" href="./" title="Anasayfaya dön / Panel bağlantısı">
       <strong>🏊 Yüzme Takip · Performans &amp; Baraj Paneli</strong>
     </a>
     <div style="display:flex;gap:8px;align-items:center;">
@@ -357,13 +357,12 @@
       }
 
       if (options.updateHash !== false) {
-        const base = getBasePath();
+        const base = getBasePath() || '/yuzme-takip';
         const seg = targetTab ? TAB_PATHS[targetTab] : '';
-        const desiredPath = `${base}/${seg}`.replace(/\/+/g, '/');
-        const currentPath = location.pathname.replace(/\/+$/, '') || '/';
-        const normalizedDesired = desiredPath.replace(/\/+$/, '') || '/';
-        if (currentPath !== normalizedDesired || location.hash) {
-          history.replaceState(null, '', desiredPath + location.search);
+        const desiredPath = seg ? `${base}/${seg}` : `${base}/`;
+        const currentPath = location.pathname;
+        if (currentPath !== desiredPath || location.hash) {
+          history.replaceState(null, '', desiredPath + (location.search || ''));
         }
       }
 
@@ -1042,14 +1041,11 @@
       }
     }
     document.getElementById('brandHomeLink').addEventListener('click', (e) => {
-      const hasState = Boolean(state.activeTab || state.selectedAthlete || parseTabFromLocation());
-      if (hasState) {
-        e.preventDefault();
-        state.selectedAthlete = '';
-        activateTab('', { updateHash: true, scroll: false });
-        renderAll();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      e.preventDefault();
+      state.selectedAthlete = '';
+      activateTab('', { updateHash: true, scroll: false });
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     document.getElementById('bdayModalClose').addEventListener('click', closeBirthdayModal);
     document.getElementById('bdayModalCancel').addEventListener('click', closeBirthdayModal);
@@ -1145,17 +1141,16 @@
         } catch (err) {}
       });
     }
-    const redirectedPath = sessionStorage.getItem('yt_spa_redirect');
-    if (redirectedPath) {
-      sessionStorage.removeItem('yt_spa_redirect');
+    let redirectedPath = '';
+    try {
+      redirectedPath = sessionStorage.getItem('yt_spa_redirect') || '';
+      if (redirectedPath) sessionStorage.removeItem('yt_spa_redirect');
+    } catch (e) {}
+    if (redirectedPath && redirectedPath.startsWith('/yuzme-takip')) {
       history.replaceState(null, '', redirectedPath);
     }
     const initialTab = parseTabFromLocation();
-    if (initialTab) {
-      activateTab(initialTab, { updateHash: false, scroll: false });
-    } else {
-      activateTab('', { updateHash: false, scroll: false });
-    }
+    activateTab(initialTab, { updateHash: false, scroll: false });
     const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
     loadData(savedPin).catch(() => {
       sessionStorage.removeItem(PIN_STORAGE_KEY);
