@@ -3,7 +3,10 @@ import { bindAuthEvents, closeAuthModal, getEffectiveAuthStatus, markResetLocal,
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { calcStarSystem, cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
 
-document.getElementById('seasonGoalsList').innerHTML = SEASON_GOALS.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
+const goalsEl = document.getElementById('seasonGoalsList');
+if (goalsEl) {
+  goalsEl.innerHTML = SEASON_GOALS.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
+}
 const state = { pin: '', mode: 'public', activeTab: '', athletes: [], announcements: [], benchmarks: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '' };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
 
