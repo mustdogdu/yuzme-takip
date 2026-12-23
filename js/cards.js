@@ -56,7 +56,14 @@ export function getBirthdayInfo(athlete, daysWindow = BIRTHDAY_WINDOW_DAYS) {
   let next = new Date(today.getFullYear(), bd.month - 1, bd.day);
   if (next < today) next = new Date(today.getFullYear() + 1, bd.month - 1, bd.day);
   const diffDays = Math.round((next - today) / 86400000);
-  return { diffDays, isUpcoming: diffDays >= 0 && diffDays <= daysWindow, turningAge: next.getFullYear() - bd.year, label: next.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) };
+  const countdownText = diffDays === 0 ? 'Bugün!' : diffDays === 1 ? 'Yarın' : `${diffDays} gün kaldı`;
+  return {
+    diffDays,
+    isUpcoming: diffDays >= 0 && diffDays <= daysWindow,
+    turningAge: next.getFullYear() - bd.year,
+    label: next.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }),
+    countdownText
+  };
 }
 export function getFocusNote(state, athlete) {
   const localMap = state.notes || {};
@@ -111,6 +118,23 @@ export function getAttendanceInfo(att) {
     absentDays: Number(a.absentDays ?? a.yokDays ?? 0)
   };
 }
+function renderAttendanceBadgeHtml(attInfo, lowLabel) {
+  if (attInfo.cls === 'att-high') {
+    return `<span class="att-summary-badge"><span class="att-stars-high">★★★</span><span class="att-badge att-high">${escapeHtml(attInfo.badge)}</span></span>`;
+  }
+  if (attInfo.cls === 'att-mid') {
+    return `<span class="att-summary-badge"><span class="att-stars-mid">★</span><span class="att-badge att-mid">${escapeHtml(attInfo.badge)}</span></span>`;
+  }
+  return `<span class="att-summary-badge"><span class="att-low-text">${escapeHtml(lowLabel)}</span></span>`;
+}
+function renderColoredCountsHtml(attInfo) {
+  return `<div class="att-counts">` +
+    `<span class="att-c-var">V:${attInfo.presentDays ?? 0}</span>` +
+    `<span class="att-c-gec">G:${attInfo.lateDays ?? 0}</span>` +
+    `<span class="att-c-izin">İ:${attInfo.excusedDays ?? 0}</span>` +
+    `<span class="att-c-yok">Y:${attInfo.absentDays ?? 0}</span>` +
+    `</div>`;
+}
 export function getGapEntries(state, athlete) {
   if (Array.isArray(athlete.gaps) && athlete.gaps.length) return athlete.gaps.map(g => ({ lbl: normalizeEventLabel(g.lbl || g.key), text: g.text, cls: g.cls || '' }));
   const bench = (state.benchmarks || []).find(b => Number(b.year) === Number(athlete.birthYear));
@@ -131,24 +155,48 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const bdayInfo = getBirthdayInfo(a);
   const focusNote = getFocusNote(state, a);
   const lowLabel = (attInfo.badge && !/takip gerekli/i.test(attInfo.badge)) ? attInfo.badge : 'Devamlılık Desteklenmeli';
-  const attHtml = attInfo.cls === 'att-high'
-    ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="att-stars-high">★★★</span><span class="att-badge att-high">${escapeHtml(attInfo.badge)}</span></span>`
-    : attInfo.cls === 'att-mid'
-      ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="att-stars-mid">★</span><span class="att-badge att-mid">${escapeHtml(attInfo.badge)}</span></span>`
-      : `<span class="att-low-text">${escapeHtml(lowLabel)}</span>`;
-  const pbHtml = (isCoach && a.pbs) ? `<div class="pb-grid">${EVENT_META.map(([k, rawLbl]) => {
-    const val = cleanTime(a.pbs[k]);
-    const cls = val === '—' ? 'empty' : (zoneKind(a.zones && a.zones[k]).cls ? 'z-' + zoneKind(a.zones && a.zones[k]).cls : '');
-    return `<span class="pb-chip ${cls}"><b>${normalizeEventLabel(rawLbl)}</b><span>${val}</span></span>`;
-  }).join('')}</div>` : '';
-  const nameEl = isFocus ? `<strong style="font-size:20px;">${escapeHtml(a.name)}</strong>` : `<button type="button" class="name-link" data-focus-name="${escapeHtml(a.name)}">${escapeHtml(a.name)}</button>`;
-  const actionBtn = isCoach ? `<button type="button" class="mini primary" data-edit-name="${escapeHtml(a.name)}">PB Düzenle</button>` : `<span class="pill">${escapeHtml(a.accessCode || '')}</span>`;
+  const attHtml = renderAttendanceBadgeHtml(attInfo, lowLabel);
+  const actionBtn = isCoach
+    ? `<button type="button" class="mini primary" data-edit-name="${escapeHtml(a.name)}">PB Düzenle</button>`
+    : `<span class="pill">${escapeHtml(a.accessCode || '')}</span>`;
+  const pbHtml = (isCoach && a.pbs)
+    ? `<div class="pb-grid">${EVENT_META.map(([k, rawLbl]) => {
+        const val = cleanTime(a.pbs[k]);
+        const cls = val === '—' ? 'empty' : (zoneKind(a.zones && a.zones[k]).cls ? 'z-' + zoneKind(a.zones && a.zones[k]).cls : '');
+        return `<span class="pb-chip ${cls}"><b>${normalizeEventLabel(rawLbl)}</b><span>${val}</span></span>`;
+      }).join('')}</div>`
+    : '';
+  const nameEl = isFocus
+    ? `<strong style="font-size:20px;">${escapeHtml(a.name)}</strong>`
+    : `<button type="button" class="name-link" data-focus-name="${escapeHtml(a.name)}">${escapeHtml(a.name)}</button>`;
   const star = calcStarSystem(state, a);
   const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">· ${escapeHtml(star.hint)}</span></div>`;
-  const summaryHtml = isFocus
-    ? `<div class="focus-summary"><div class="summary-box"><b>Devamlılık Özeti</b><span>${escapeHtml(lowLabel)} (%${attInfo.pct})</span><span style="color:var(--muted);">V:${attInfo.presentDays ?? 0} · G:${attInfo.lateDays ?? 0} · İ:${attInfo.excusedDays ?? 0} · Y:${attInfo.absentDays ?? 0}</span><span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span></div><div class="summary-box"><b>Yaş Sayacı</b><span>${bdayInfo ? `${bdayInfo.label} (${bdayInfo.turningAge} yaş)` : 'Tarih yok'}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span></div></div>`
+  const bdaySummaryText = bdayInfo
+    ? `${bdayInfo.label} (${bdayInfo.turningAge} yaş)`
+    : 'Tarih yok';
+  const bdayCountdownHtml = bdayInfo
+    ? `<span class="bday-countdown">${escapeHtml(bdayInfo.countdownText)}</span>`
     : '';
-  const shareBox = (isCoach && isFocus) ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>` : '';
+  const summaryHtml = isFocus
+    ? `<div class="focus-summary">` +
+        `<div class="summary-box">` +
+          `<b>Devamlılık Özeti</b>` +
+          `<span>${escapeHtml(lowLabel)} (%${attInfo.pct})</span>` +
+          `${renderAttendanceBadgeHtml(attInfo, lowLabel)}` +
+          `${renderColoredCountsHtml(attInfo)}` +
+          `<span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span>` +
+        `</div>` +
+        `<div class="summary-box">` +
+          `<b>Yaş Sayacı</b>` +
+          `<span>${escapeHtml(bdaySummaryText)}</span>` +
+          `${bdayCountdownHtml}` +
+          `<span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span>` +
+        `</div>` +
+      `</div>`
+    : '';
+  const shareBox = (isCoach && isFocus)
+    ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
+    : '';
   return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${summaryHtml}<div class="zones">${entries.map(([k, v]) => { const zk = zoneKind(v); return `<span class="z z-${zk.cls}">${normalizeEventLabel(k)} ${zk.label}</span>`; }).join('')}</div><div class="gap-box">${getGapEntries(state, a).map(g => `<span class="gap-chip ${g.cls}">${g.lbl}: ${g.text}</span>`).join('')}</div><div class="row" style="font-size:12px;color:var(--muted);">${attHtml}${actionBtn}</div>${pbHtml}${shareBox}</div>`;
 }
 export async function downloadSharePng(state, name, options = {}) {
