@@ -98,7 +98,18 @@ export function getAttendanceInfo(att) {
   const pct = Math.round(rate * 100);
   const badge = String(a.badge || '').trim() || (pct >= 90 ? 'Yüksek Katılım' : pct >= 70 ? 'Düzenli' : 'Devamlılık Desteklenmeli');
   const cls = (/yüksek/i.test(badge) || pct >= 90) ? 'att-high' : ((/takip|destek/i.test(badge) || pct < 70) ? 'att-low' : 'att-mid');
-  return { pct, badge, cls, attended, total, lastDate: a.lastDate || '' };
+  return {
+    pct,
+    badge,
+    cls,
+    attended,
+    total,
+    lastDate: a.lastDate || '',
+    presentDays: Number(a.presentDays ?? a.varDays ?? attended ?? 0),
+    lateDays: Number(a.lateDays ?? a.gecDays ?? 0),
+    excusedDays: Number(a.excusedDays ?? a.izinliDays ?? 0),
+    absentDays: Number(a.absentDays ?? a.yokDays ?? 0)
+  };
 }
 export function getGapEntries(state, athlete) {
   if (Array.isArray(athlete.gaps) && athlete.gaps.length) return athlete.gaps.map(g => ({ lbl: normalizeEventLabel(g.lbl || g.key), text: g.text, cls: g.cls || '' }));
@@ -134,7 +145,9 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const actionBtn = isCoach ? `<button type="button" class="mini primary" data-edit-name="${escapeHtml(a.name)}">PB Düzenle</button>` : `<span class="pill">${escapeHtml(a.accessCode || '')}</span>`;
   const star = calcStarSystem(state, a);
   const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">· ${escapeHtml(star.hint)}</span></div>`;
-  const summaryHtml = isFocus ? `<div class="focus-summary"><div class="summary-box"><b>Devamlılık Özeti</b><span>${escapeHtml(lowLabel)} (%${attInfo.pct})</span><span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span></div><div class="summary-box"><b>Yaş Sayacı</b><span>${bdayInfo ? `${bdayInfo.label} (${bdayInfo.turningAge} yaş)` : 'Tarih yok'}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span></div></div>` : '';
+  const summaryHtml = isFocus
+    ? `<div class="focus-summary"><div class="summary-box"><b>Devamlılık Özeti</b><span>${escapeHtml(lowLabel)} (%${attInfo.pct})</span><span style="color:var(--muted);">V:${attInfo.presentDays ?? 0} · G:${attInfo.lateDays ?? 0} · İ:${attInfo.excusedDays ?? 0} · Y:${attInfo.absentDays ?? 0}</span><span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span></div><div class="summary-box"><b>Yaş Sayacı</b><span>${bdayInfo ? `${bdayInfo.label} (${bdayInfo.turningAge} yaş)` : 'Tarih yok'}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span></div></div>`
+    : '';
   const shareBox = (isCoach && isFocus) ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>` : '';
   return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${summaryHtml}<div class="zones">${entries.map(([k, v]) => { const zk = zoneKind(v); return `<span class="z z-${zk.cls}">${normalizeEventLabel(k)} ${zk.label}</span>`; }).join('')}</div><div class="gap-box">${getGapEntries(state, a).map(g => `<span class="gap-chip ${g.cls}">${g.lbl}: ${g.text}</span>`).join('')}</div><div class="row" style="font-size:12px;color:var(--muted);">${attHtml}${actionBtn}</div>${pbHtml}${shareBox}</div>`;
 }
