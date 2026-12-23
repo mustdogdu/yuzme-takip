@@ -1,10 +1,31 @@
 const CACHE_NAME = 'yuzme-takip-v2026-12-23-8';
 const BASE = '/yuzme-takip/';
+
 const ASSETS = [
   BASE,
   BASE + 'index.html',
   BASE + '404.html',
-  BASE + 'manifest.webmanifest'
+  BASE + 'manifest.webmanifest',
+  BASE + 'assets/avatars/ahak2013.jpeg',
+  BASE + 'assets/avatars/ahdeal2016.jpeg',
+  BASE + 'assets/avatars/bego2013.jpeg',
+  BASE + 'assets/avatars/beha2015.jpeg',
+  BASE + 'assets/avatars/ebya2016.jpeg',
+  BASE + 'assets/avatars/elyuya2012.jpeg',
+  BASE + 'assets/avatars/emtata2014.jpeg',
+  BASE + 'assets/avatars/emyika2017.jpeg',
+  BASE + 'assets/avatars/feca2015.jpeg',
+  BASE + 'assets/avatars/hici2015.jpeg',
+  BASE + 'assets/avatars/hinuse2016.jpeg',
+  BASE + 'assets/avatars/mesial2017.jpeg',
+  BASE + 'assets/avatars/ozipdo2018.jpeg',
+  BASE + 'assets/avatars/senuya2012.jpeg',
+  BASE + 'assets/avatars/suak2015.jpeg',
+  BASE + 'assets/avatars/yica2015.jpeg',
+  BASE + 'assets/avatars/yuka2016.jpeg',
+  BASE + 'assets/avatars/zeba2015.jpeg',
+  BASE + 'assets/avatars/zeca2015.jpeg',
+  BASE + 'assets/avatars/zegu2016.jpeg'
 ];
 
 self.addEventListener('install', (event) => {
