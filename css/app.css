@@ -126,8 +126,11 @@ nav.top-nav button.active { color:var(--text); background:var(--card2); border-c
 .focus-card .row > .pill {
   background: #060a12;
   color: #f8fafc;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 400;
+  padding: 2px 8px;
   border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
 }
 main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; max-width:100%; min-width:0; }
 .ticker { background:rgba(14,165,233,.15); border:1px solid rgba(14,165,233,.35); border-radius:12px; padding:10px 14px; font-size:13px; cursor:pointer; }
