@@ -69,6 +69,36 @@ export function getFocusNote(state, athlete) {
   const localMap = state.notes || {};
   return String((athlete && athlete.focusNote) || (athlete && athlete.accessCode ? localMap[athlete.accessCode] : '') || (athlete && athlete.name ? localMap[athlete.name] : '') || '').trim();
 }
+function calcUpperAgeBonus(state, athlete) {
+  const explicitJump = Number(athlete && (athlete.upperAgeJump ?? athlete.attendance?.upperAgeJump));
+  if (Number.isFinite(explicitJump) && explicitJump > 0) {
+    return Math.min(3, Math.floor(explicitJump));
+  }
+
+  const birthYear = Number(athlete && athlete.birthYear);
+  const pbs = athlete && athlete.pbs;
+  const benchmarks = state && state.benchmarks;
+  if (birthYear && pbs && Array.isArray(benchmarks) && benchmarks.length) {
+    const benchByYear = new Map(benchmarks.map(b => [Number(b.year), b.values]));
+    let maxJump = 0;
+    for (let jump = 1; jump <= 3; jump++) {
+      const values = benchByYear.get(birthYear - jump);
+      if (!values) continue;
+      const cleared = EVENT_META.some(([key, , greenIdx]) => {
+        const pbSec = parseSec(pbs[key]);
+        const gSec = parseSec(values[greenIdx]);
+        return pbSec !== null && gSec !== null && pbSec <= gSec;
+      });
+      if (cleared && jump > maxJump) maxJump = jump;
+    }
+    if (maxJump > 0) return maxJump;
+  }
+
+  // Fallback: pbs yoksa zones içinde üst yaş ibaresi (ör. "ÜST YAŞ +2") varsa yakala
+  const zonesText = Object.values((athlete && athlete.zones) || {}).join(' ').toUpperCase();
+  const m = zonesText.match(/ÜST\s*YAŞ[^\d]*([1-3])/);
+  return m ? Math.min(3, Number(m[1])) : 0;
+}
 export function calcStarSystem(state, athlete) {
   const zones = Object.values((athlete && athlete.zones) || {});
   let green = 0, yellow = 0;
@@ -76,26 +106,19 @@ export function calcStarSystem(state, athlete) {
   let baseStars = Math.floor(green / 2) + Math.floor(yellow / 3);
   const combos = Math.min(green % 2, yellow % 3);
   baseStars += combos;
-  const birthYear = Number(athlete && athlete.birthYear);
-  const pbs = (athlete && athlete.pbs) || {};
-  let maxJump = 0;
-  if (birthYear && (state.benchmarks || []).length) {
-    EVENT_META.forEach(([key, , greenIdx]) => {
-      const pbSec = parseSec(pbs[key]);
-      if (pbSec === null) return;
-      state.benchmarks.forEach(b => {
-        const bYear = Number(b.year);
-        const jump = birthYear - bYear;
-        if (bYear < birthYear && jump <= 2) {
-          const gSec = parseSec(b.values && b.values[greenIdx]);
-          if (gSec !== null && pbSec <= gSec && jump > maxJump) maxJump = jump;
-        }
-      });
-    });
-  }
-  const stars = Math.min(5, baseStars + Math.min(2, maxJump));
-  const hints = ['İlk yıldız için kulaçlarını ritme sok.', 'Sönük yıldızlar üst yaş sularında saklı.', 'Bir sonraki mühür görünmeyen eşikte.', 'Son kademeler yalnızca en keskin serilerde açılır.', 'Zirveye çok yakın; son yıldızın kilidi nadir çözülür.', 'Tüm yıldızlar yanıyor.'];
-  return { stars, hint: hints[Math.min(hints.length - 1, stars)] };
+
+  const upperAgeBonus = calcUpperAgeBonus(state, athlete);
+  const stars = Math.min(5, baseStars + upperAgeBonus);
+  const hints = [
+    'İlk yıldız için kulaçlarını ritme sok.',
+    'Sönük yıldızlar üst yaş sularında saklı.',
+    'Bir sonraki mühür görünmeyen eşikte.',
+    'Son kademeler yalnızca en keskin serilerde açılır.',
+    'Zirveye çok yakın; son yıldızın kilidi nadir çözülür.',
+    'Tüm yıldızlar yanıyor.'
+  ];
+  const bonusNote = upperAgeBonus > 0 ? ` (+${upperAgeBonus} üst yaş)` : '';
+  return { stars, upperAgeBonus, hint: `${hints[Math.min(hints.length - 1, stars)]}${bonusNote}` };
 }
 export function getAttendanceInfo(att) {
   const a = att || {}, total = Number(a.monthlyTotal || 0), attended = Number(a.attended || 0);
