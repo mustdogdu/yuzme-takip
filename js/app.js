@@ -87,6 +87,7 @@ function renderBirthdayPanel(athletes) {
 }
 function renderAll() {
   const isCoach = state.mode === 'coach', isLifeguard = isLifeguardSession(state);
+  const canAccessCoachTab = isCoach || isLifeguard;
   const badge = document.getElementById('modeBadge'), headerBtn = document.getElementById('headerAuthBtn');
   if (badge && headerBtn) {
     if (isCoach) { badge.textContent = 'Antrenör'; badge.className = 'pill coach'; headerBtn.textContent = 'Çıkış'; }
@@ -94,8 +95,13 @@ function renderAll() {
     else { badge.textContent = 'Veli'; badge.className = 'pill'; headerBtn.textContent = 'Giriş'; }
   }
 
-  document.getElementById('pinPanel')?.classList.toggle('hidden', isCoach);
-  document.getElementById('coachPanel')?.classList.toggle('hidden', !isCoach);
+  document.getElementById('pinPanel')?.classList.toggle('hidden', canAccessCoachTab);
+  document.getElementById('coachPanel')?.classList.toggle('hidden', !canAccessCoachTab);
+  document.querySelectorAll('#coachPanel .coach-only').forEach(el => el.classList.toggle('hidden', !isCoach));
+  const lgBar = document.getElementById('lifeguardHeaderBar');
+  if (lgBar) lgBar.classList.toggle('hidden', !isLifeguard);
+  const lgBadge = document.getElementById('lifeguardModeBadge');
+  if (lgBadge && isLifeguard) lgBadge.textContent = `Cankurtaran (${state.athleteAuth.accessCode}) · Yoklama Modu`;
 
   const activeAnn = (state.announcements || []).filter(a => a.active);
   const ticker = document.getElementById('ticker');
@@ -166,20 +172,22 @@ function renderAll() {
         const grid = document.getElementById('athleteGrid');
         if (grid) grid.innerHTML = filtered.map(a => renderAthleteCardHtml(state, a, isCoach, false)).join('');
       }
-      if (isLifeguard) renderCoachAttendanceDraft(state); else syncAttendanceMount(state);
+      syncAttendanceMount(state);
     }
   }
-  if (isCoach && state.activeTab === 'coach') {
+  if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
-    renderCoachAuthTable(state, async (code) => {
-      if (!confirm(`${code} şifresi sıfırlansın mı?`)) return;
-      await postJson({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code });
-      markResetLocal(code);
-      await loadData(state.pin);
-    });
-    const annListEl = document.getElementById('coachAnnList');
-    if (annListEl) {
-      annListEl.innerHTML = (state.announcements || []).map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><div class="ann-detail-preview">${escapeHtml(normalizeNewlines(item.detail || ''))}</div></div><div class="ann-actions"><button type="button" class="mini" data-ann-toggle="${item.rowIndex}">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" data-ann-edit="${item.rowIndex}">Düzenle</button><button type="button" class="mini danger" data-ann-del="${item.rowIndex}">Sil</button></div></div>`).join('') || '<span class="hint">Duyuru yok.</span>';
+    if (isCoach) {
+      renderCoachAuthTable(state, async (code) => {
+        if (!confirm(`${code} şifresi sıfırlansın mı?`)) return;
+        await postJson({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code });
+        markResetLocal(code);
+        await loadData(state.pin);
+      });
+      const annListEl = document.getElementById('coachAnnList');
+      if (annListEl) {
+        annListEl.innerHTML = (state.announcements || []).map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><div class="ann-detail-preview">${escapeHtml(normalizeNewlines(item.detail || ''))}</div></div><div class="ann-actions"><button type="button" class="mini" data-ann-toggle="${item.rowIndex}">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" data-ann-edit="${item.rowIndex}">Düzenle</button><button type="button" class="mini danger" data-ann-del="${item.rowIndex}">Sil</button></div></div>`).join('') || '<span class="hint">Duyuru yok.</span>';
+      }
     }
   }
 }
@@ -238,7 +246,12 @@ document.addEventListener('click', async (e) => {
 });
 
 bindAuthEvents(state, {
-  onAuthenticated: async () => { activateTab(state.pendingTabAfterAuth || 'athletes'); state.pendingTabAfterAuth = ''; renderAll(); },
+  onAuthenticated: async () => {
+    const targetTab = state.pendingTabAfterAuth || (isLifeguardSession(state) ? 'coach' : 'athletes');
+    activateTab(targetTab);
+    state.pendingTabAfterAuth = '';
+    renderAll();
+  },
   onReloadCoach: () => loadData(state.pin)
 });
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
@@ -250,6 +263,7 @@ document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
   else openAuthModal(state, state.activeTab || 'athletes');
 });
 document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); });
+document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); });
 document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('coach')); });
 document.getElementById('loginBtn')?.addEventListener('click', async () => {
   const pin = document.getElementById('pinInput').value.trim();
