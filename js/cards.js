@@ -181,7 +181,6 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     ? `<div class="focus-summary">` +
         `<div class="summary-box">` +
           `<b>Devamlılık Özeti</b>` +
-          `<span>${escapeHtml(lowLabel)} (%${attInfo.pct})</span>` +
           `${renderAttendanceBadgeHtml(attInfo, lowLabel)}` +
           `${renderColoredCountsHtml(attInfo)}` +
           `<span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span>` +
