@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Yüzme Takip</title>
+  <title>Yüzme Takip · Performans Paneli</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#0ea5e9" />
   <style>
@@ -102,7 +102,7 @@
 </head>
 <body>
   <header>
-    <strong>🏊 Yüzme Takip / Çerkeş Belediye Spor</strong>
+    <strong>🏊 Yüzme Takip · Performans &amp; Baraj Paneli</strong>
     <div style="display:flex;gap:8px;align-items:center;">
       <span id="modeBadge" class="pill">Veli</span>
       <button id="refreshBtn" type="button">Yenile</button>
@@ -211,7 +211,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-3';
+    const SW_VERSION = '2026-12-23-4';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const BIRTHDAY_WINDOW_DAYS = 10;
     const BIRTHDAY_WISHES = [
@@ -705,7 +705,7 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '600 23px sans-serif';
-        ctx.fillText('Antrenör Mustafa Doğdu •', 540, 1004);
+        ctx.fillText('Antrenör Mustafa Doğdu • Performans Takip Sistemi', 540, 1004);
         return canvas;
       }
 
@@ -754,7 +754,7 @@
         y += gapY;
       });
       ctx.fillStyle = '#64748b'; ctx.font = '500 22px sans-serif';
-      ctx.fillText('Antrenör Mustafa Doğdu •', 92, 992);
+      ctx.fillText('Antrenör Mustafa Doğdu • Performans Takip Sistemi', 92, 992);
       return canvas;
     }
     async function downloadSharePng(name, options = {}) {
