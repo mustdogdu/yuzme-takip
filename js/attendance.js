@@ -6,6 +6,13 @@ function normKey(val) {
   return String(val || '').trim().toLocaleUpperCase('tr-TR');
 }
 
+function parseProgramDays(raw) {
+  return String(raw || '')
+    .split(/[,\n;]+/)
+    .map(part => part.trim().toLocaleLowerCase('tr-TR'))
+    .filter(Boolean);
+}
+
 function getTurkishDayName(dateStr) {
   if (!dateStr) return '';
   const parts = String(dateStr).split('-').map(Number);
@@ -17,8 +24,9 @@ function getTurkishDayName(dateStr) {
 function athleteHasProgramDay(athlete, dayName) {
   if (!dayName) return true;
   const raw = String(athlete?.programDays || athlete?.ProgramGunleri || '').trim();
-  if (!raw) return true; // programDays henüz API'den gelmiyorsa sporcuyu gizleme
-  return raw.toLocaleLowerCase('tr-TR').includes(dayName.toLocaleLowerCase('tr-TR'));
+  if (!raw) return true;
+  const days = parseProgramDays(raw);
+  return days.includes(dayName.toLocaleLowerCase('tr-TR'));
 }
 
 export function getAttendanceDrafts() {
@@ -103,7 +111,7 @@ export function renderCoachAttendanceDraft(state) {
   const filtered = getFilteredAthletes(state, dateStr, curYear, false);
   const statuses = ['Var', 'Geç', 'Yok', 'İzinli'];
 
-  let counts = { Var: 0, Geç: 0, Yok: 0, İzinli: 0 };
+  const counts = { Var: 0, Geç: 0, Yok: 0, İzinli: 0 };
   filtered.forEach(a => {
     const st = dayDraft[normKey(a.accessCode || a.name)] || 'Var';
     if (counts[st] !== undefined) counts[st]++;
@@ -112,7 +120,7 @@ export function renderCoachAttendanceDraft(state) {
   const summaryEl = document.getElementById('attDraftSummary');
   if (summaryEl) {
     const presentCount = counts.Var + counts.Geç;
-    summaryEl.textContent = `${dayName ? dayName + ' · ' : ''}${presentCount}/${filtered.length} Katılım (V:${counts.Var} G:${counts.Geç} Y:${counts.Yok} İ:${counts.İzinli})`;
+    summaryEl.textContent = `${dayName ? dayName + ' · ' : ''}${presentCount}/${filtered.length} Katılım (Var:${counts.Var} Geç:${counts.Geç} Yok:${counts.Yok} İzinli:${counts.İzinli})`;
   }
 
   const listEl = document.getElementById('attDraftList');
