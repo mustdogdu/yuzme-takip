@@ -104,7 +104,7 @@ export function getAttendanceInfo(att) {
   if (rate > 1.5) rate = rate / 100;
   const pct = Math.round(rate * 100);
   const badge = String(a.badge || '').trim() || (pct >= 90 ? 'Yüksek Katılım' : pct >= 70 ? 'Düzenli' : 'Devamlılık Desteklenmeli');
-  const cls = (/yüksek/i.test(badge) || pct >= 90) ? 'att-high' : ((/takip|destek/i.test(badge) || pct < 70) ? 'att-low' : 'att-mid');
+  const cls = (/yüksek/i.test(badge) || pct >= 90) ? 'att-high' : ((/takip|destek|yeni dönem/i.test(badge) || pct < 70) ? 'att-low' : 'att-mid');
   return {
     pct,
     badge,
@@ -112,7 +112,8 @@ export function getAttendanceInfo(att) {
     attended,
     total,
     lastDate: a.lastDate || '',
-    presentDays: Number(a.presentDays ?? a.varDays ?? attended ?? 0),
+    cycleStart: a.cycleStart || '',
+    presentDays: Number(a.presentDays ?? a.varDays ?? 0),
     lateDays: Number(a.lateDays ?? a.gecDays ?? 0),
     excusedDays: Number(a.excusedDays ?? a.izinliDays ?? 0),
     absentDays: Number(a.absentDays ?? a.yokDays ?? 0)
@@ -177,13 +178,15 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const bdayCountdownHtml = bdayInfo
     ? `<span class="bday-countdown">${escapeHtml(bdayInfo.countdownText)}</span>`
     : '';
+  const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
         `<div class="summary-box">` +
           `<b>Devamlılık Özeti</b>` +
           `${renderAttendanceBadgeHtml(attInfo, lowLabel)}` +
           `${renderColoredCountsHtml(attInfo)}` +
-          `<span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span>` +
+          `<span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Bu dönem kayıt yok')}</span>` +
+          (cycleLabel ? `<span style="color:var(--muted);">Dönem başlangıcı: ${escapeHtml(cycleLabel)}</span>` : '') +
         `</div>` +
         `<div class="summary-box">` +
           `<b>Yaş Sayacı</b>` +
