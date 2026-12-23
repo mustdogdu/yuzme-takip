@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yüzme Takip · Yönlendiriliyor</title>
+  <script>
+    (function () {
+      var base = '/yuzme-takip';
+      var path = location.pathname || '/';
+      var full = path + (location.search || '') + (location.hash || '');
+
+      if (path === base || path === base + '/') {
+        return;
+      }
+
+      if (path.indexOf(base + '/') !== 0) {
+        location.replace(base + '/');
+        return;
+      }
+
+      try {
+        sessionStorage.setItem('yt_spa_redirect', full);
+      } catch (e) {}
+
+      location.replace(base + '/');
+    })();
+  </script>
+</head>
+<body></body>
+</html>
