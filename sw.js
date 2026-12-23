@@ -1,11 +1,14 @@
 const CACHE_NAME = 'yuzme-takip-v2026-12-23-8';
 const BASE = '/yuzme-takip/';
 
-const ASSETS = [
+const CORE_ASSETS = [
   BASE,
   BASE + 'index.html',
   BASE + '404.html',
-  BASE + 'manifest.webmanifest',
+  BASE + 'manifest.webmanifest'
+];
+
+const AVATAR_ASSETS = [
   BASE + 'assets/avatars/ahak2013.jpeg',
   BASE + 'assets/avatars/ahdeal2016.jpeg',
   BASE + 'assets/avatars/bego2013.jpeg',
@@ -30,7 +33,15 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(CORE_ASSETS);
+      await Promise.allSettled(
+        AVATAR_ASSETS.map(async (url) => {
+          const res = await fetch(url);
+          if (res.ok) await cache.put(url, res);
+        })
+      );
+    })
   );
   self.skipWaiting();
 });
@@ -65,7 +76,7 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(BASE + 'index.html', copy));
           }
           return res;
         })
