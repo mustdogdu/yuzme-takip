@@ -349,7 +349,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-14';
+    const SW_VERSION = '2026-12-23-15';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
     const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
@@ -864,15 +864,28 @@
       } catch (e) {}
       await downloadSharePng(name, options);
     }
-    async function postCoach(payload) {
-      const res = await fetch(API_URL, { method:'POST', body:JSON.stringify({ pin:state.pin, ...payload }) });
-      const data = await res.json(); if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, redirect: 'follow', signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    async function postJson(payload) {
+      const res = await fetchWithTimeout(API_URL, { method:'POST', body:JSON.stringify(payload) });
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (e) { throw new Error('API JSON yanıtı vermedi'); }
+      if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
       return data;
     }
+    async function postCoach(payload) {
+      return postJson({ pin: state.pin, ...payload });
+    }
     async function postPublicAuth(payload) {
-      const res = await fetch(API_URL, { method:'POST', body:JSON.stringify(payload) });
-      const data = await res.json(); if (!data.ok) throw new Error(data.error || 'Doğrulama başarısız');
-      return data;
+      return postJson(payload);
     }
 
     function setGateMode(mode) {
@@ -942,8 +955,10 @@
       state.pin = pin;
       const cacheBust = `&_t=${Date.now()}`;
       const url = pin ? `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}${cacheBust}` : `${API_URL}?action=public${cacheBust}`;
-      const res = await fetch(url, { cache: 'no-store' });
-      const data = await res.json();
+      const res = await fetchWithTimeout(url, { cache: 'no-store' });
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (e) { throw new Error('API JSON yanıtı vermedi'); }
       if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
       showApiNotice('');
       const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
@@ -1151,7 +1166,7 @@
     document.getElementById('headerAuthBtn').addEventListener('click', () => {
       if (state.mode === 'coach') {
         sessionStorage.removeItem(PIN_STORAGE_KEY);
-        loadData('').then(() => { activateTab('', { scroll:false }); });
+        loadData('').then(() => activateTab('', { scroll:false })).catch(e => showApiNotice(`Çıkış hatası: ${e.message || e}`));
         return;
       }
       if (hasAthleteOrStaffSession()) {
@@ -1273,12 +1288,20 @@
       try {
         const pin = document.getElementById('pinInput').value.trim();
         await loadData(pin);
-        if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach', { scroll: false }); }
-        else { sessionStorage.removeItem(PIN_STORAGE_KEY); activateTab('coach', { scroll: false }); alert('PIN hatalı'); }
+        if (state.mode === 'coach') {
+          sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+          showApiNotice('');
+          activateTab('coach', { scroll: false });
+        } else {
+          sessionStorage.removeItem(PIN_STORAGE_KEY);
+          activateTab('coach', { scroll: false });
+          showApiNotice('PIN hatalı.');
+        }
       } catch(e){ showApiNotice(`Bağlantı hatası: ${e.message || e}`); }
     });
     document.getElementById('logoutBtn').addEventListener('click', () => {
-      sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('coach', { scroll: true }));
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      loadData('').then(() => activateTab('coach', { scroll: true })).catch(e => showApiNotice(`Çıkış hatası: ${e.message || e}`));
     });
     document.getElementById('refreshBtn').addEventListener('click', () => loadData(state.pin).catch(e => showApiNotice(`Yenileme hatası: ${e.message || e}`)));
     document.getElementById('searchInput').addEventListener('input', () => {
@@ -1301,6 +1324,7 @@
         });
         const match = (state.athletes || []).find(x => x.name.toLowerCase() === nameVal.toLowerCase());
         saveLocalNote(match || { name:nameVal, accessCode:makePreviewCode(nameVal, yearVal) }, aFocusNote.value.trim());
+        e.target.reset();
         alert('Kaydedildi'); await loadData(state.pin);
       } catch(err) { alert(err.message); }
     });
@@ -1318,13 +1342,18 @@
           detail:normalizeNewlines(annDetail.value).trim(),
           active:true
         });
-        annTitle.value=''; annDetail.value=''; alert('Duyuru yayınlandı'); await loadData(state.pin);
+        e.target.reset();
+        alert('Duyuru yayınlandı'); await loadData(state.pin);
       } catch(err) { alert(err.message); }
     });
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', async () => {
         let refreshing = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; window.location.reload(); });
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          setTimeout(() => window.location.reload(), 150);
+        });
         try {
           const reg = await navigator.serviceWorker.register(`./sw.js?v=${encodeURIComponent(SW_VERSION)}`);
           await reg.update();
@@ -1346,11 +1375,15 @@
     const initialTab = parseTabFromLocation();
     activateTab(initialTab, { updateHash: false, scroll: false });
     const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
-    loadData(savedPin).catch((err) => {
-      sessionStorage.removeItem(PIN_STORAGE_KEY);
-      showApiNotice(`API bağlantısı kurulamadı (${err && err.message ? err.message : 'Failed to fetch'}). Apps Script dağıtım izninin "Anyone" olduğunu ve API_URL'yi kontrol edin.`);
-      loadData('').catch(() => renderAll());
-    });
+    (async () => {
+      try {
+        await loadData(savedPin);
+      } catch (err) {
+        sessionStorage.removeItem(PIN_STORAGE_KEY);
+        showApiNotice(`API bağlantısı kurulamadı (${err && err.message ? err.message : 'Failed to fetch'}). Apps Script dağıtım izninin "Anyone" olduğunu ve API_URL'yi kontrol edin.`);
+        renderAll();
+      }
+    })();
   </script>
 </body>
 </html>
