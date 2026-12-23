@@ -1,0 +1,104 @@
+export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
+export const SW_VERSION = '2026-12-23-23';
+export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
+export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
+export const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
+export const ATT_DRAFT_KEY = 'yt_attendance_draft_v1';
+export const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
+export const PATH_TABS = { barajlar: 'overview', sporcular: 'athletes', antrenor: 'coach', 'antrenör': 'coach' };
+export const BIRTHDAY_WINDOW_DAYS = 10;
+
+export const BIRTHDAY_WISHES = [
+  'Yeni yaşında kulaçların daha akıcı, hedeflerin daha yakın olsun!',
+  'Suyun enerjisi her kulaçta seni biraz daha ileri taşısın.',
+  'Yeni yaşın sana sağlık, neşe ve bol kürsü getirsin!',
+  'Sabrın ve emeğin bu sezonda en güzel derecelere dönüşsün.',
+  'Çıkışların ok gibi, dönüşlerin jilet gibi olsun!',
+  'Yeni yaşında her antrenman bir keyfe, her yarış bir bayrama dönüşsün.',
+  'Kulvarın hep açık, nefesin hep güçlü olsun!',
+  'Küçük adımlarla başlayan büyük hikâyenin en güzel sayfası bu yaş olsun.',
+  'Disiplininle parladığın bu yeni yaşta hayallerine dokun!',
+  'Kulaçların ritmini bulsun, özgüvenin hiç eksilmesin.',
+  'Yeni yaşında rekorlar kadar dostluklar da biriktir!',
+  'Suyla kurduğun bu güzel bağ seni çok daha uzaklara taşısın.',
+  'Her sabah havuza gülümseyerek girdiğin harika bir yıl dilerim.',
+  'Emeklerinin karşılığını madalyalar ve gülümsemelerle alacağın bir yaş olsun!',
+  'Yeni yaşın cesaret, hız ve bolca mutluluk getirsin.',
+  'Zorlandığın anlarda bile pes etmeyen yüreğinle gurur duyuyoruz.',
+  'Suyun sakinliği ruhuna, hızı kulvarına yansısın.',
+  'Bu sezon senin sezonun olsun; nice mutlu yaşlara!',
+  'Yeni yaşında her kulaçta kendi sınırlarını aş!',
+  'Sağlıklı, mutlu ve kupalarla dolu bir yeni yaş dilerim!'
+];
+
+export const SEASON_GOALS = [
+  'İlk 50m Serbest ölçümü', 'İlk 100m Serbest ölçümü', 'İlk 50m Sırtüstü ölçümü',
+  'İlk 100m Sırtüstü ölçümü', 'İlk 50m Kurbağalama ölçümü', '50m Serbest baraj (Yeşil) hedefi',
+  '100m Serbest baraj (Yeşil) hedefi', '50m Sırtüstü baraj (Yeşil) hedefi',
+  '100m Sırtüstü baraj (Yeşil) hedefi', '50m Kurbağalama baraj (Yeşil) hedefi',
+  'Dönüş ve çıkış tekniğini oturtma', 'Su altı süzülme ve vuruş senkronu',
+  'Nefes ritmi ve dayanıklılık artışı', 'İlk resmi kulvar yarışı deneyimi',
+  'Tüm 5 branşta kayıtlı PB tamamlama'
+];
+
+export const EVENT_META = [
+  ['50ser', '50Serb', 0, 1],
+  ['100ser', '100Serb', 2, 3],
+  ['50sirt', '50Sırt', 4, 5],
+  ['100sirt', '100Sırt', 6, 7],
+  ['50kur', '50Kur', 8, 9]
+];
+
+export function escapeHtml(val) {
+  return String(val || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+export function normalizeNewlines(val) {
+  return String(val || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+export function csvEscape(val) {
+  const s = String(val ?? '');
+  return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+export function triggerDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function getBasePath() {
+  const p = location.pathname;
+  if (p.indexOf('/yuzme-takip') !== -1) return '/yuzme-takip';
+  const parts = p.split('/').filter(Boolean);
+  if (parts.length && PATH_TABS[parts[parts.length - 1].toLowerCase()]) parts.pop();
+  return parts.length ? '/' + parts.join('/') : '';
+}
+export function normalizeEventLabel(lbl) {
+  const s = String(lbl || '').trim();
+  const map = {
+    '50ser': '50Serb', '50s': '50Serb', '100ser': '100Serb', '100s': '100Serb',
+    '200ser': '200Serb', '200s': '200Serb', '400ser': '400Serb', '400s': '400Serb',
+    '50sirt': '50Sırt', '100sirt': '100Sırt', '50kur': '50Kur'
+  };
+  return map[s.toLowerCase()] || s;
+}
+export async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try { return await fetch(url, { ...options, redirect: 'follow', signal: controller.signal }); }
+  finally { clearTimeout(timer); }
+}
+export async function postJson(payload) {
+  const res = await fetchWithTimeout(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+  const text = await res.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch (e) { throw new Error('API JSON yanıtı vermedi'); }
+  if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
+  return data;
+}
