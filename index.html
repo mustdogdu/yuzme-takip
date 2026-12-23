@@ -203,6 +203,7 @@
           <div id="athleteGrid" class="grid"></div>
         </div>
         <div id="focusView" class="focus-wrap hidden"></div>
+        <div id="lifeguardAttendanceMount" class="hidden" style="margin-top:12px;"></div>
       </div>
     </section>
     <section id="tab-coach" class="card hidden">
@@ -214,7 +215,7 @@
         <div class="row"><span class="pill coach">Antrenör Modu</span><button id="logoutBtn" type="button">Çıkış</button></div>
 
         <!-- 1) Toplu Yoklama (Taslak + Sheets Kayıt/Güncelleme + CSV) -->
-        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
+        <div id="attendanceCard" class="card" style="display:grid;gap:8px;background:var(--card2);">
           <div class="row">
             <strong>Toplu Yoklama</strong>
             <span id="attDraftSummary" class="pill">Taslak</span>
@@ -417,7 +418,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-21';
+    const SW_VERSION = '2026-12-23-22';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
     const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
@@ -579,6 +580,9 @@
     }
     function isLifeguardSession() {
       return state.mode !== 'coach' && hasAthleteOrStaffSession() && state.athleteAuth.role === 'lifeguard';
+    }
+    function canTakeAttendance() {
+      return state.mode === 'coach' || isLifeguardSession();
     }
     function canSeeBirthdayDetails() {
       return state.mode === 'coach' || hasAthleteOrStaffSession();
@@ -1108,6 +1112,19 @@
     async function postCoach(payload) {
       return postJson({ pin: state.pin, ...payload });
     }
+    async function postAttendance(payload) {
+      if (state.mode === 'coach' && state.pin) {
+        return postJson({ pin: state.pin, ...payload });
+      }
+      if (isLifeguardSession()) {
+        return postJson({
+          staffCode: state.athleteAuth.accessCode,
+          staffHash: state.athleteAuth.staffHash || '',
+          ...payload
+        });
+      }
+      throw new Error('Yoklama kaydı için yetkili oturum bulunamadı.');
+    }
     async function postPublicAuth(payload) {
       return postJson(payload);
     }
@@ -1178,7 +1195,12 @@
     async function loadData(pin='') {
       state.pin = pin;
       const cacheBust = `&_t=${Date.now()}`;
-      const url = pin ? `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}${cacheBust}` : `${API_URL}?action=public${cacheBust}`;
+      let url = `${API_URL}?action=public${cacheBust}`;
+      if (pin) {
+        url = `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}${cacheBust}`;
+      } else if (isLifeguardSession() && state.athleteAuth && state.athleteAuth.staffHash) {
+        url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}${cacheBust}`;
+      }
       const res = await fetchWithTimeout(url, { cache: 'no-store' });
       const text = await res.text();
       let data = {};
@@ -1187,7 +1209,12 @@
       showApiNotice('');
       const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
       const prevAthletes = state.athletes || [];
-      const nextAthletes = (data.athletes && data.athletes.length) ? data.athletes : (isLifeguardSession() ? prevAthletes : data.athletes);
+      let nextAthletes = (data.athletes && data.athletes.length) ? data.athletes : (isLifeguardSession() ? prevAthletes : data.athletes);
+      if (!pin && hasAthleteOrStaffSession() && !isLifeguardSession()) {
+        const code = String(state.athleteAuth.accessCode || '').toUpperCase();
+        const own = (nextAthletes || []).filter(a => String(a.accessCode || '').toUpperCase() === code);
+        if (own.length) nextAthletes = own;
+      }
       state = {
         ...state,
         ...data,
@@ -1201,7 +1228,23 @@
       renderAll();
     }
 
+    function syncAttendanceMount() {
+      const card = document.getElementById('attendanceCard');
+      const mount = document.getElementById('lifeguardAttendanceMount');
+      const coachPanel = document.getElementById('coachPanel');
+      if (!card || !mount || !coachPanel) return;
+
+      if (isLifeguardSession()) {
+        if (card.parentElement !== mount) mount.appendChild(card);
+        mount.classList.remove('hidden');
+      } else {
+        if (card.parentElement !== coachPanel) coachPanel.prepend(card);
+        mount.classList.add('hidden');
+      }
+    }
+
     function renderCoachAttendanceDraft(athletes) {
+      syncAttendanceMount();
       const dateInput = document.getElementById('attDateInput');
       if (!dateInput.value) dateInput.value = todayIso();
       const dateStr = dateInput.value;
@@ -1232,35 +1275,25 @@
             return `<div class="att-row">
               <div><strong>${escapeHtml(a.name)}</strong> <span class="hint">(${a.birthYear} · ${escapeHtml(a.accessCode || '-')})</span></div>
               <div class="att-seg">
-                ${statuses.map(st => `<button type="button" class="mini ${cur===st?'active':''}" onclick="window.setAttendanceStatus(${JSON.stringify(key)}, ${JSON.stringify(st)})">${st}</button>`).join('')}
+                ${statuses.map(st => `<button type="button" class="mini ${cur===st?'active':''}" data-att-key="${escapeHtml(key)}" data-att-status="${st}">${st}</button>`).join('')}
               </div>
             </div>`;
           }).join('')
         : '<span class="hint">Sporcu bulunamadı.</span>';
     }
-    function setAttendanceStatus(key, status) {
+
+    document.getElementById('attDraftList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-att-key][data-att-status]');
+      if (!btn) return;
+      const key = btn.getAttribute('data-att-key');
+      const status = btn.getAttribute('data-att-status');
       const dateStr = document.getElementById('attDateInput').value || todayIso();
       const drafts = getAttendanceDrafts();
       const dayDraft = { ...((drafts[dateStr] && drafts[dateStr].records) || {}) };
-      dayDraft[String(key)] = status;
+      dayDraft[key] = status;
       saveAttendanceDraft(dateStr, dayDraft);
       renderCoachAttendanceDraft(state.athletes || []);
-    }
-    window.setAttendanceStatus = setAttendanceStatus;
-
-    function buildAttendancePayload(dateStr) {
-      const drafts = getAttendanceDrafts();
-      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
-      return (state.athletes || []).map(a => {
-        const key = String(a.accessCode || a.name);
-        return {
-          accessCode: a.accessCode || key,
-          name: a.name,
-          birthYear: a.birthYear || '',
-          status: dayDraft[key] || 'Var'
-        };
-      });
-    }
+    });
 
     function renderCoachAuthTable(athletes) {
       const q = (document.getElementById('authSearchInput').value || '').trim().toLowerCase();
@@ -1491,7 +1524,7 @@
           document.getElementById('activeAthleteSession').textContent = isCoach
             ? 'Antrenör Görünümü (Tüm Sporcular)'
             : isLifeguard
-              ? `Cankurtaran (${state.athleteAuth.accessCode}) · Salt Okunur`
+              ? `Cankurtaran (${state.athleteAuth.accessCode}) · Yoklama Yetkili`
               : `Veli Hesabı: ${state.athleteAuth.accessCode}`;
 
           const years = [...new Set(visibleAthletes.map(a => a.birthYear).filter(Boolean))].sort((a,b)=>b-a);
@@ -1505,7 +1538,7 @@
           const listView = document.getElementById('listView'); const focusView = document.getElementById('focusView');
           if (focusAthlete && !isCoach) {
             listView.classList.add('hidden'); focusView.classList.remove('hidden');
-            const backBtn = isLifeguard ? `<div class="row"><button type="button" onclick="closeAthleteFocus()">← Tüm Sporculara Dön</button><span class="pill staff">Salt Okunur</span></div>` : '';
+            const backBtn = isLifeguard ? `<div class="row"><button type="button" onclick="closeAthleteFocus()">← Tüm Sporculara Dön</button><span class="pill staff">Yoklama Yetkili</span></div>` : '';
             focusView.innerHTML = backBtn + renderAthleteCardHtml(focusAthlete, false, true);
           } else if (focusAthlete) {
             listView.classList.add('hidden'); focusView.classList.remove('hidden');
@@ -1513,6 +1546,12 @@
           } else {
             focusView.classList.add('hidden'); listView.classList.remove('hidden');
             document.getElementById('athleteGrid').innerHTML = filtered.map(a => renderAthleteCardHtml(a, isCoach, false)).join('');
+          }
+
+          if (isLifeguard) {
+            renderCoachAttendanceDraft(athletes);
+          } else {
+            syncAttendanceMount();
           }
         }
       }
@@ -1558,11 +1597,17 @@
       renderCoachAttendanceDraft(state.athletes || []);
     });
     document.getElementById('attLoadDateBtn').addEventListener('click', async () => {
+      if (!canTakeAttendance()) return alert('Yoklama yüklemek için yetkili oturum gerekli.');
       const dateStr = document.getElementById('attDateInput').value || todayIso();
       const btn = document.getElementById('attLoadDateBtn');
       btn.disabled = true;
       try {
-        const url = `${API_URL}?action=attendance&date=${encodeURIComponent(dateStr)}&pin=${encodeURIComponent(state.pin)}&_t=${Date.now()}`;
+        let url = `${API_URL}?action=attendance&date=${encodeURIComponent(dateStr)}&_t=${Date.now()}`;
+        if (state.mode === 'coach' && state.pin) {
+          url += `&pin=${encodeURIComponent(state.pin)}`;
+        } else if (isLifeguardSession()) {
+          url += `&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash || '')}`;
+        }
         const res = await fetchWithTimeout(url, { cache: 'no-store' });
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.records) && data.records.length) {
@@ -1595,6 +1640,7 @@
       alert(`${dateStr} yoklama taslağı cihazda kaydedildi.`);
     });
     document.getElementById('attSaveSheetsBtn').addEventListener('click', async () => {
+      if (!canTakeAttendance()) return alert('Yoklama kaydetmek için Antrenör veya Cankurtaran girişi gerekli.');
       const dateStr = document.getElementById('attDateInput').value || todayIso();
       const drafts = getAttendanceDrafts();
       const dayDraft = { ...((drafts[dateStr] && drafts[dateStr].records) || {}) };
@@ -1614,7 +1660,7 @@
       const btn = document.getElementById('attSaveSheetsBtn');
       btn.disabled = true;
       try {
-        const res = await postCoach({ action: 'bulk_attendance', date: dateStr, records });
+        const res = await postAttendance({ action: 'bulk_attendance', date: dateStr, records });
         alert(`${dateStr} yoklaması Google Sheets'e kaydedildi/güncellendi (${res.savedCount || records.length} sporcu).`);
         await loadData(state.pin);
       } catch (err) {
@@ -1639,6 +1685,7 @@
         sessionStorage.removeItem(ATH_AUTH_KEY);
         state.athleteAuth = null;
         state.selectedAthlete = '';
+        syncAttendanceMount();
         if (state.activeTab === 'athletes') activateTab('', { scroll:false });
         renderAll();
         return;
@@ -1657,6 +1704,7 @@
       try {
         let role = 'athlete';
         let staffAthletes = null;
+        let staffHash = '';
         if (gateMode === 'activate') {
           if (password.length < 6) return showGateError('Şifre en az 6 karakter olmalı.');
           if (password !== confirmPass) return showGateError('Şifreler eşleşmiyor.');
@@ -1665,8 +1713,9 @@
         }
         const verRes = await postPublicAuth({ action:'verify_athlete_auth', accessCode, password });
         role = verRes.role || role;
+        staffHash = String(verRes.staffHash || '');
         if (Array.isArray(verRes.athletes) && verRes.athletes.length) staffAthletes = verRes.athletes;
-        const session = { accessCode, role, verified:true };
+        const session = { accessCode, role, staffHash, verified:true };
         sessionStorage.setItem(ATH_AUTH_KEY, JSON.stringify(session));
         state.athleteAuth = session;
         if (staffAthletes) state.athletes = staffAthletes;
@@ -1684,6 +1733,7 @@
       sessionStorage.removeItem(ATH_AUTH_KEY);
       state.athleteAuth = null;
       state.selectedAthlete = '';
+      syncAttendanceMount();
       if (state.mode !== 'coach') activateTab('', { updateHash:true, scroll:false });
       renderAll();
     });
