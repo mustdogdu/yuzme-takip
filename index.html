@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yüzme Takip · Performans Paneli</title>
   <base href="/yuzme-takip/" />
-  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="manifest" href="./manifest.webmanifest?v=2026-12-24-05" />
   <meta name="theme-color" content="#0ea5e9" />
-  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="stylesheet" href="./css/app.css?v=2026-12-24-05" />
 </head>
 <body>
-  <header>
+  <header class="app-header">
     <a id="brandHomeLink" class="brand-link" href="./" title="Anasayfaya dön / Panel bağlantısı">
-      <strong>🏊 Yüzme Takip · Performans &amp; Baraj Paneli</strong>
+      <span class="brand-mark" aria-hidden="true">🏊</span>
+      <span class="brand-text">
+        <strong>Yüzme Takip</strong>
+        <small>Performans &amp; Baraj Paneli</small>
+      </span>
     </a>
-    <div style="display:flex;gap:8px;align-items:center;">
+    <div class="header-actions">
       <span id="modeBadge" class="pill">Veli</span>
       <button id="headerAuthBtn" type="button" class="primary">Giriş</button>
     </div>
