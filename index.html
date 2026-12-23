@@ -47,6 +47,18 @@
     .ann-meta { display:grid; gap:4px; flex:1; min-width:220px; }
     .ann-detail-preview { font-size:12px; color:var(--muted); white-space:pre-line; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     .ann-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .coach-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid rgba(255,255,255,.08); border-radius:12px; background:rgba(11,18,32,.55); }
+    .coach-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .coach-table th, .coach-table td { padding:8px 8px; border-bottom:1px solid rgba(255,255,255,.06); text-align:left; white-space:nowrap; }
+    .coach-table th { color:#94a3b8; font-weight:700; background:rgba(25,38,66,.75); }
+    .status-pill { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; display:inline-block; }
+    .status-active { background:rgba(16,185,129,.2); color:#6ee7b7; }
+    .status-pending { background:rgba(245,158,11,.2); color:#fcd34d; }
+    .status-reset { background:rgba(56,189,248,.2); color:#7dd3fc; }
+    .att-row-list { display:grid; gap:6px; max-height:360px; overflow-y:auto; padding-right:2px; }
+    .att-row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:8px 10px; }
+    .att-seg { display:inline-flex; gap:4px; flex-wrap:wrap; }
+    .att-seg button.active { background:var(--accent); color:#061018; border-color:var(--accent); }
     .name-link { background:none; border:none; padding:0; color:var(--text); font-size:15px; font-weight:700; text-align:left; cursor:pointer; }
     .name-link:hover { color:#38bdf8; text-decoration:underline; }
     .focus-wrap { display:grid; gap:12px; }
@@ -200,14 +212,51 @@
       </div>
       <div id="coachPanel" class="hidden" style="display:grid;gap:12px;">
         <div class="row"><span class="pill coach">Antrenör Modu</span><button id="logoutBtn" type="button">Çıkış</button></div>
+
+        <!-- 1) Toplu Yoklama (Yerel Taslak + CSV/JSON) -->
         <div class="card" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Sporcu / Cankurtaran Şifre Sıfırlama</strong>
+          <div class="row">
+            <strong>Toplu Yoklama (Cihaz Taslağı)</strong>
+            <span id="attDraftSummary" class="pill">Taslak</span>
+          </div>
+          <div class="row">
+            <input id="attDateInput" type="date" style="width:160px;" />
+            <select id="attYearFilter"><option value="">Tüm Yıllar</option></select>
+            <button id="attMarkAllPresentBtn" type="button" class="mini success">Tümünü Var Yap</button>
+            <button id="attSaveDraftBtn" type="button" class="mini primary">Taslağı Kaydet</button>
+            <button id="attExportCsvBtn" type="button" class="mini">Yoklama CSV</button>
+          </div>
+          <div id="attDraftList" class="att-row-list"></div>
+          <div class="hint">Apps Script'e dokunmadan cihazda taslak olarak saklanır; CSV ile arşivleyebilirsin.</div>
+        </div>
+
+        <!-- 2) Erişim Kodu Durum Tablosu & Şifre Sıfırlama -->
+        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Sporcu / Cankurtaran Şifre Sıfırlama &amp; Durum Tablosu</strong>
           <div class="row">
             <input id="resetCodeInput" placeholder="Erişim kodu (örn. MESİAL2017 veya CK-01)" style="flex:1;min-width:180px;" />
             <button id="resetAuthBtn" type="button" class="mini primary">Şifreyi Sıfırla</button>
           </div>
           <div id="coachAuthSummary" class="hint"></div>
+          <div class="row">
+            <input id="authSearchInput" placeholder="Kod veya ad ara..." style="flex:1;min-width:160px;" />
+            <select id="authStatusFilter">
+              <option value="">Tüm Durumlar</option>
+              <option value="Kurulum Bekliyor">Kurulum Bekliyor</option>
+              <option value="Sıfırlandı">Sıfırlandı</option>
+              <option value="Aktif">Aktif</option>
+            </select>
+          </div>
+          <div class="coach-table-wrap">
+            <table class="coach-table">
+              <thead>
+                <tr><th>Sporcu</th><th>Yıl</th><th>Kod</th><th>Durum</th><th>İşlem</th></tr>
+              </thead>
+              <tbody id="authStatusTableBody"></tbody>
+            </table>
+          </div>
         </div>
+
         <form id="upsertForm" class="card" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Sporcu Ekle / PB Güncelle (sn)</strong>
           <div class="row">
@@ -231,6 +280,7 @@
             <button class="primary" type="submit">Kaydet</button>
           </div>
         </form>
+
         <form id="annForm" class="card" style="display:grid;gap:10px;background:var(--card2);">
           <div class="row">
             <strong>Yeni Duyuru</strong>
@@ -242,9 +292,20 @@
             <button class="primary" type="submit">Yayınla</button>
           </div>
         </form>
+
         <div class="card" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Mevcut Duyurular</strong>
           <div id="coachAnnList" class="ann-list"></div>
+        </div>
+
+        <!-- 3) Yedek / CSV & JSON Dışa Aktarım -->
+        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Yedek / Dışa Aktarım</strong>
+          <div class="row">
+            <button id="exportCsvBtn" type="button" class="primary">Sporcu Yedek CSV İndir</button>
+            <button id="exportJsonBtn" type="button">Tam JSON Yedek İndir</button>
+          </div>
+          <div class="hint">Sezon sonu veya veli toplantısı öncesi sporcu listesi, PB süreleri, bölgeler, yıldız ve katılım oranlarını tek dosyada alır.</div>
         </div>
       </div>
     </section>
@@ -354,9 +415,11 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-19';
+    const SW_VERSION = '2026-12-23-20';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
+    const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
+    const ATT_DRAFT_KEY = 'yt_attendance_draft_v1';
     const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
     const PATH_TABS = { barajlar: 'overview', sporcular: 'athletes', antrenor: 'coach', 'antrenör': 'coach' };
     const BIRTHDAY_WINDOW_DAYS = 10;
@@ -417,6 +480,48 @@
     }
     function normalizeNewlines(val) {
       return String(val || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    }
+    function csvEscape(val) {
+      const s = String(val ?? '');
+      return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getResetLog() {
+      try { return JSON.parse(localStorage.getItem(AUTH_RESET_LOG_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function markResetLocal(code) {
+      const log = getResetLog();
+      log[String(code || '').toUpperCase()] = new Date().toISOString();
+      localStorage.setItem(AUTH_RESET_LOG_KEY, JSON.stringify(log));
+    }
+    function getEffectiveAuthStatus(athlete) {
+      const code = String((athlete && athlete.accessCode) || '').toUpperCase();
+      const resetLog = getResetLog();
+      if (athlete && athlete.authStatus) return athlete.authStatus;
+      if (code && resetLog[code]) return 'Sıfırlandı';
+      return 'Aktif';
+    }
+    function getAttendanceDrafts() {
+      try { return JSON.parse(localStorage.getItem(ATT_DRAFT_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function saveAttendanceDraft(dateStr, records) {
+      const drafts = getAttendanceDrafts();
+      drafts[dateStr] = { updatedAt: new Date().toISOString(), records };
+      localStorage.setItem(ATT_DRAFT_KEY, JSON.stringify(drafts));
     }
     function getBasePath() {
       const p = location.pathname;
@@ -930,7 +1035,6 @@
       ctx.textAlign = 'left'; ctx.fillStyle = '#f1f5f9'; ctx.font = '800 48px sans-serif'; ctx.fillText(athlete.name, 236, 184);
       ctx.fillStyle = '#94a3b8'; ctx.font = '600 25px sans-serif'; ctx.fillText(`Doğum Yılı: ${athlete.birthYear} • Katılım: ${attInfo.badge} (%${attInfo.pct})`, 236, 230);
 
-      // 5 Yıldızlı gizemli şerit
       drawRoundRect(ctx, 92, 264, 896, 54, 12);
       ctx.fillStyle = 'rgba(251,191,36,0.12)';
       ctx.fill();
@@ -1094,6 +1198,145 @@
       };
       renderAll();
     }
+
+    function renderCoachAttendanceDraft(athletes) {
+      const dateInput = document.getElementById('attDateInput');
+      if (!dateInput.value) dateInput.value = todayIso();
+      const dateStr = dateInput.value;
+
+      const yearSel = document.getElementById('attYearFilter');
+      const curYear = yearSel.value;
+      const years = [...new Set(athletes.map(a => a.birthYear).filter(Boolean))].sort((a,b) => b - a);
+      yearSel.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y)===curYear?'selected':''}>${y}</option>`).join('');
+
+      const drafts = getAttendanceDrafts();
+      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+
+      const filtered = athletes.filter(a => !curYear || String(a.birthYear) === curYear);
+      const statuses = ['Var', 'Geç', 'Yok', 'İzinli'];
+
+      let presentCount = 0;
+      filtered.forEach(a => {
+        const key = String(a.accessCode || a.name);
+        const st = dayDraft[key] || 'Var';
+        if (st === 'Var' || st === 'Geç') presentCount++;
+      });
+      document.getElementById('attDraftSummary').textContent = `${presentCount}/${filtered.length} Katılım`;
+
+      document.getElementById('attDraftList').innerHTML = filtered.length
+        ? filtered.map(a => {
+            const key = String(a.accessCode || a.name);
+            const cur = dayDraft[key] || 'Var';
+            return `<div class="att-row">
+              <div><strong>${escapeHtml(a.name)}</strong> <span class="hint">(${a.birthYear} · ${escapeHtml(a.accessCode || '-')})</span></div>
+              <div class="att-seg">
+                ${statuses.map(st => `<button type="button" class="mini ${cur===st?'active':''}" onclick="setAttendanceStatus(${JSON.stringify(key)}, ${JSON.stringify(st)})">${st}</button>`).join('')}
+              </div>
+            </div>`;
+          }).join('')
+        : '<span class="hint">Sporcu bulunamadı.</span>';
+    }
+    function setAttendanceStatus(key, status) {
+      const dateStr = document.getElementById('attDateInput').value || todayIso();
+      const drafts = getAttendanceDrafts();
+      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+      dayDraft[key] = status;
+      saveAttendanceDraft(dateStr, dayDraft);
+      renderCoachAttendanceDraft(state.athletes || []);
+    }
+
+    function renderCoachAuthTable(athletes) {
+      const q = (document.getElementById('authSearchInput').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('authStatusFilter').value || '';
+
+      const rows = athletes.filter(a => {
+        const st = getEffectiveAuthStatus(a);
+        const matchQ = !q || String(a.name || '').toLowerCase().includes(q) || String(a.accessCode || '').toLowerCase().includes(q);
+        const matchS = !statusFilter || st === statusFilter;
+        return matchQ && matchS;
+      });
+
+      const pendingCount = athletes.filter(a => getEffectiveAuthStatus(a) === 'Kurulum Bekliyor').length;
+      const resetCount = athletes.filter(a => getEffectiveAuthStatus(a) === 'Sıfırlandı').length;
+      document.getElementById('coachAuthSummary').textContent =
+        `Toplam: ${athletes.length} · Kurulum Bekliyor: ${pendingCount} · Sıfırlandı: ${resetCount}`;
+
+      document.getElementById('authStatusTableBody').innerHTML = rows.length
+        ? rows.map(a => {
+            const st = getEffectiveAuthStatus(a);
+            const cls = st === 'Kurulum Bekliyor' ? 'status-pending' : st === 'Sıfırlandı' ? 'status-reset' : 'status-active';
+            const code = String(a.accessCode || '');
+            return `<tr>
+              <td>${escapeHtml(a.name)}</td>
+              <td>${a.birthYear || '-'}</td>
+              <td><code>${escapeHtml(code || '-')}</code></td>
+              <td><span class="status-pill ${cls}">${escapeHtml(st)}</span></td>
+              <td style="display:flex;gap:4px;">
+                <button type="button" class="mini success" onclick='shareAccessCodeWhatsApp(${JSON.stringify(a.name)})'>WP</button>
+                <button type="button" class="mini" onclick='quickResetCode(${JSON.stringify(code)})'>Sıfırla</button>
+              </td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="5" class="hint">Kayıt bulunamadı.</td></tr>';
+    }
+    async function quickResetCode(code) {
+      if (!code) return;
+      document.getElementById('resetCodeInput').value = code;
+      if (!confirm(`${code} erişim kodunun şifresi sıfırlansın mı?`)) return;
+      try {
+        await postCoach({ action:'reset_athlete_auth', accessCode: code });
+        markResetLocal(code);
+        alert(`${code} için şifre sıfırlandı.`);
+        await loadData(state.pin);
+      } catch (err) { alert(err.message); }
+    }
+
+    function exportAthletesCsv() {
+      const athletes = state.athletes || [];
+      const headers = [
+        'Ad Soyad', 'Erişim Kodu', 'Doğum Yılı', 'Doğum Tarihi', 'Durum', 'Auth Durumu',
+        'Katılım %', 'Katılım Rozeti', 'Yıldız (0-5)', 'Odak Notu',
+        '50Serb PB', '100Serb PB', '50Sırt PB', '100Sırt PB', '50Kur PB',
+        '50Serb Bölge', '100Serb Bölge', '50Sırt Bölge', '100Sırt Bölge', '50Kur Bölge'
+      ];
+      const lines = [headers.map(csvEscape).join(';')];
+      athletes.forEach(a => {
+        const att = getAttendanceInfo(a.attendance);
+        const stars = calcStarSystem(a).stars;
+        const pbs = a.pbs || {};
+        const zones = a.zones || {};
+        lines.push([
+          a.name, a.accessCode || '', a.birthYear || '', a.birthDate || '', a.status || 'Aktif', getEffectiveAuthStatus(a),
+          att.pct, att.badge, stars, getFocusNote(a),
+          cleanTime(pbs['50ser']), cleanTime(pbs['100ser']), cleanTime(pbs['50sirt']), cleanTime(pbs['100sirt']), cleanTime(pbs['50kur']),
+          zones['50ser'] || '', zones['100ser'] || '', zones['50sirt'] || '', zones['100sirt'] || '', zones['50kur'] || ''
+        ].map(csvEscape).join(';'));
+      });
+      triggerDownload(`yuzme-takip-yedek-${todayIso()}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
+    }
+    function exportFullJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        athletes: state.athletes || [],
+        announcements: state.announcements || [],
+        benchmarks: state.benchmarks || [],
+        attendanceDrafts: getAttendanceDrafts(),
+        resetLog: getResetLog()
+      };
+      triggerDownload(`yuzme-takip-yedek-${todayIso()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;');
+    }
+    function exportAttendanceDraftCsv() {
+      const dateStr = document.getElementById('attDateInput').value || todayIso();
+      const drafts = getAttendanceDrafts();
+      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+      const lines = [['Tarih', 'Ad Soyad', 'Doğum Yılı', 'Erişim Kodu', 'Durum'].map(csvEscape).join(';')];
+      (state.athletes || []).forEach(a => {
+        const key = String(a.accessCode || a.name);
+        lines.push([dateStr, a.name, a.birthYear || '', a.accessCode || '', dayDraft[key] || 'Var'].map(csvEscape).join(';'));
+      });
+      triggerDownload(`yuzme-yoklama-${dateStr}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
+    }
+
     function renderAthleteCardHtml(a, isCoach, isFocus) {
       const entries = Object.entries(a.zones || {});
       const attInfo = getAttendanceInfo(a.attendance);
@@ -1258,9 +1501,8 @@
       }
 
       if (isCoach && state.activeTab === 'coach') {
-        const pendingCount = athletes.filter(a => a.authStatus === 'Kurulum Bekliyor').length;
-        document.getElementById('coachAuthSummary').textContent =
-          `Toplam sporcu: ${athletes.length} · Kurulum bekleyen hesap: ${pendingCount}`;
+        renderCoachAttendanceDraft(athletes);
+        renderCoachAuthTable(athletes);
 
         const list = state.announcements || [];
         document.getElementById('coachAnnList').innerHTML = list.length
@@ -1283,6 +1525,33 @@
           : '<span style="font-size:12px;color:var(--muted);">Kayıtlı duyuru yok.</span>';
       }
     }
+
+    document.getElementById('attDateInput').addEventListener('change', () => renderCoachAttendanceDraft(state.athletes || []));
+    document.getElementById('attYearFilter').addEventListener('change', () => renderCoachAttendanceDraft(state.athletes || []));
+    document.getElementById('attMarkAllPresentBtn').addEventListener('click', () => {
+      const dateStr = document.getElementById('attDateInput').value || todayIso();
+      const curYear = document.getElementById('attYearFilter').value;
+      const drafts = getAttendanceDrafts();
+      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+      (state.athletes || []).forEach(a => {
+        if (curYear && String(a.birthYear) !== curYear) return;
+        dayDraft[String(a.accessCode || a.name)] = 'Var';
+      });
+      saveAttendanceDraft(dateStr, dayDraft);
+      renderCoachAttendanceDraft(state.athletes || []);
+    });
+    document.getElementById('attSaveDraftBtn').addEventListener('click', () => {
+      const dateStr = document.getElementById('attDateInput').value || todayIso();
+      const drafts = getAttendanceDrafts();
+      const dayDraft = (drafts[dateStr] && drafts[dateStr].records) || {};
+      saveAttendanceDraft(dateStr, dayDraft);
+      alert(`${dateStr} yoklama taslağı cihazda kaydedildi.`);
+    });
+    document.getElementById('attExportCsvBtn').addEventListener('click', exportAttendanceDraftCsv);
+    document.getElementById('authSearchInput').addEventListener('input', () => renderCoachAuthTable(state.athletes || []));
+    document.getElementById('authStatusFilter').addEventListener('change', () => renderCoachAuthTable(state.athletes || []));
+    document.getElementById('exportCsvBtn').addEventListener('click', exportAthletesCsv);
+    document.getElementById('exportJsonBtn').addEventListener('click', exportFullJson);
 
     document.getElementById('headerAuthBtn').addEventListener('click', () => {
       if (state.mode === 'coach') {
@@ -1347,6 +1616,7 @@
       if (!accessCode) return alert('Erişim kodu girin.');
       try {
         await postCoach({ action:'reset_athlete_auth', accessCode });
+        markResetLocal(accessCode);
         alert(`${accessCode} için şifre sıfırlandı; tekrar aktifleştirilebilir.`);
         await loadData(state.pin);
       } catch (err) { alert(err.message); }
