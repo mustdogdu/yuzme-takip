@@ -38,22 +38,10 @@
     .att-stars-mid { color:#fcd34d; font-size:12px; font-weight:800; }
     .att-low-text { color:#fca5a5; font-size:12px; font-weight:700; }
     .ann-list { display:grid; gap:8px; }
-    .ann-item { background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-    .ann-meta { display:grid; gap:3px; flex:1; min-width:200px; }
+    .ann-item { background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
+    .ann-meta { display:grid; gap:4px; flex:1; min-width:220px; }
+    .ann-detail-preview { font-size:12px; color:var(--muted); white-space:pre-line; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     .ann-actions { display:flex; gap:6px; flex-wrap:wrap; }
-    .ticker-panel { background:var(--card); border:1px solid rgba(14,165,233,.32); border-radius:14px; padding:12px 14px; display:grid; gap:8px; }
-    .ticker-cards { display:grid; gap:8px; }
-    .ticker-card { background:rgba(14,165,233,.11); border:1px solid rgba(14,165,233,.28); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:pointer; text-align:left; width:100%; }
-    .ticker-card:hover { background:rgba(14,165,233,.19); border-color:rgba(56,189,248,.55); }
-    .ticker-card-body { display:grid; gap:3px; min-width:0; flex:1; }
-    .ticker-card-title { font-size:13px; font-weight:700; color:var(--text); }
-    .ticker-card-preview { font-size:12px; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .ticker-tag { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(14,165,233,.22); color:#7dd3fc; white-space:nowrap; }
-    .ann-modal-backdrop { position:fixed; inset:0; z-index:65; background:rgba(2,6,23,.8); display:flex; align-items:center; justify-content:center; padding:16px; }
-    .ann-modal { width:100%; max-width:520px; background:#131d33; border:1px solid rgba(56,189,248,.45); border-radius:18px; padding:18px; display:grid; gap:12px; box-shadow:0 24px 60px rgba(0,0,0,.55); }
-    .ann-modal-body { font-size:14px; line-height:1.55; color:#e2e8f0; white-space:pre-line; background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:12px; max-height:50vh; overflow-y:auto; }
-    .wa-btn { background:#16a34a; color:#fff; border-color:#16a34a; text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:10px; font-size:13px; font-weight:700; }
-    .wa-btn:hover { background:#15803d; }
     .name-link { background:none; border:none; padding:0; color:var(--text); font-size:15px; font-weight:700; text-align:left; cursor:pointer; }
     .name-link:hover { color:#38bdf8; text-decoration:underline; }
     .focus-wrap { display:grid; gap:12px; }
@@ -72,10 +60,13 @@
     .bday-names { display:flex; flex-wrap:wrap; gap:5px; }
     .bday-chip { font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.06); color:#e2e8f0; border:none; cursor:pointer; }
     .bday-chip:hover { background:rgba(14,165,233,.25); }
-    .bday-modal-backdrop { position:fixed; inset:0; z-index:60; background:rgba(2,6,23,.78); display:flex; align-items:center; justify-content:center; padding:16px; }
-    .bday-modal { width:100%; max-width:480px; background:#131d33; border:1px solid rgba(251,191,36,.45); border-radius:18px; padding:18px; display:grid; gap:12px; box-shadow:0 24px 60px rgba(0,0,0,.55); }
-    .bday-modal label { display:grid; gap:5px; font-size:12px; color:#cbd5e1; font-weight:700; }
-    .bday-modal input, .bday-modal select { width:100%; background:#0b1220; }
+    .modal-backdrop, .bday-modal-backdrop { position:fixed; inset:0; z-index:60; background:rgba(2,6,23,.82); display:flex; align-items:center; justify-content:center; padding:14px; overflow-y:auto; }
+    .modal-card, .bday-modal { width:100%; max-width:620px; max-height:90dvh; overflow-y:auto; background:#131d33; border:1px solid rgba(56,189,248,.4); border-radius:18px; padding:18px; display:grid; gap:12px; box-shadow:0 24px 60px rgba(0,0,0,.58); }
+    .bday-modal { max-width:480px; border-color:rgba(251,191,36,.45); }
+    .modal-card label, .bday-modal label { display:grid; gap:5px; font-size:12px; color:#cbd5e1; font-weight:700; }
+    .modal-card input, .modal-card select, .modal-card textarea, .bday-modal input, .bday-modal select { width:100%; background:#0b1220; }
+    textarea { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:11px 12px; font-size:13px; line-height:1.58; resize:vertical; font-family:inherit; }
+    .ann-view-body { background:#0b1220; border:1px solid rgba(255,255,255,.1); border-radius:14px; padding:14px; font-size:14px; line-height:1.65; color:#e2e8f0; white-space:pre-wrap; word-break:break-word; max-height:52dvh; overflow-y:auto; }
     :root { --bg:#0b1220; --card:#131d33; --card2:#192642; --text:#f1f5f9; --muted:#94a3b8; --accent:#0ea5e9; --header-h:62px; --top-nav-h:52px; --nav-h:84px; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     html, body { max-width:100%; overflow-x:hidden; }
@@ -92,7 +83,8 @@
     nav.top-nav button.active { color:var(--text); background:var(--card2); border-color:rgba(14,165,233,.45); }
     .pill { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--card2); color:var(--muted); }
     .pill.coach { background:rgba(16,185,129,.2); color:#6ee7b7; }
-    main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; width:100%; min-width:0; }
+    main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; max-width:100%; min-width:0; }
+    .ticker { background:rgba(14,165,233,.15); border:1px solid rgba(14,165,233,.35); border-radius:12px; padding:10px 14px; font-size:13px; cursor:pointer; }
     .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
     .kpi { background:var(--card); border-radius:14px; padding:12px; }
     .kpi b { font-size:20px; display:block; margin-top:4px; }
@@ -110,6 +102,7 @@
     input,select,button { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:8px 11px; font-size:13px; }
     button { cursor:pointer; font-weight:600; }
     button.primary { background:var(--accent); color:#061018; border-color:var(--accent); }
+    button.success { background:#16a34a; color:#f8fafc; border-color:#16a34a; }
     button.danger { background:rgba(239,68,68,.18); color:#fca5a5; border-color:rgba(239,68,68,.35); }
     button.mini { padding:5px 9px; font-size:11px; border-radius:8px; }
     table { width:100%; border-collapse:collapse; font-size:clamp(10.5px,2.7vw,12.5px); table-layout:auto; }
@@ -155,13 +148,7 @@
     </div>
   </nav>
   <main>
-    <section id="ticker" class="ticker-panel" aria-label="Duyurular">
-      <div class="row">
-        <strong>📢 Duyurular</strong>
-        <span id="tickerCount" class="pill">Yükleniyor...</span>
-      </div>
-      <div id="tickerCards" class="ticker-cards">Duyurular yükleniyor...</div>
-    </section>
+    <div id="ticker" class="ticker" title="Detayını görmek için tıkla">Duyurular yükleniyor...</div>
     <section id="birthdayPanel" class="bday-panel hidden"></section>
     <section class="kpis">
       <div class="kpi"><span>Sporcu</span><b id="kpiTotal">-</b></div>
@@ -215,12 +202,14 @@
             <button class="primary" type="submit">Kaydet</button>
           </div>
         </form>
-        <form id="annForm" class="card" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Yeni Duyuru</strong>
+        <form id="annForm" class="card" style="display:grid;gap:10px;background:var(--card2);">
           <div class="row">
+            <strong>Yeni Duyuru</strong>
             <select id="annType"><option>Yarış</option><option>Ölçüm</option><option>Tatil</option><option>Duyuru</option></select>
-            <input id="annTitle" placeholder="Başlık" required style="flex:1;" />
-            <input id="annDetail" placeholder="Detay" style="flex:1.5;" />
+          </div>
+          <input id="annTitle" placeholder="Başlık" required />
+          <textarea id="annDetail" rows="6" placeholder="Detay metni (Enter ile alt satıra geçebilirsin, satır sonları korunur)..." style="width:100%;min-height:140px;"></textarea>
+          <div class="row" style="justify-content:flex-end;">
             <button class="primary" type="submit">Yayınla</button>
           </div>
         </form>
@@ -231,20 +220,56 @@
       </div>
     </section>
   </main>
-  <div id="annModalBackdrop" class="ann-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="annModalTitle">
-    <div class="ann-modal">
+
+  <!-- Duyuru Düzenle Modalı -->
+  <div id="annModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="annModalTitle">
+    <div class="modal-card">
       <div class="row">
-        <span id="annModalType" class="ticker-tag">Duyuru</span>
+        <strong id="annModalTitle" style="color:#38bdf8;">Duyuru Düzenle</strong>
         <button id="annModalClose" type="button" class="mini">✕</button>
       </div>
-      <strong id="annModalTitle" style="font-size:18px;color:#f8fafc;"></strong>
-      <div id="annModalBody" class="ann-modal-body"></div>
-      <div class="row" style="justify-content:space-between;padding-top:4px;">
-        <button id="annModalCopy" type="button">Metni Kopyala</button>
-        <a id="annModalWa" class="wa-btn" href="#" target="_blank" rel="noopener noreferrer">💬 WhatsApp'ta Paylaş</a>
+      <div class="row">
+        <label style="flex:1;min-width:150px;">
+          Tür
+          <select id="annEditType">
+            <option value="Yarış">Yarış</option>
+            <option value="Ölçüm">Ölçüm</option>
+            <option value="Tatil">Tatil</option>
+            <option value="Duyuru">Duyuru</option>
+          </select>
+        </label>
+        <label style="flex:2;min-width:200px;">
+          Başlık
+          <input id="annEditTitle" type="text" required />
+        </label>
+      </div>
+      <label>
+        Detay Metni (Satır geçişleri ve madde işaretleri korunur)
+        <textarea id="annEditDetail" rows="10" style="min-height:220px;"></textarea>
+      </label>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="annModalCancel" type="button">İptal</button>
+        <button id="annModalSave" type="button" class="primary">Kaydet</button>
       </div>
     </div>
   </div>
+
+  <!-- Duyuru Okuma / Paylaşım Modalı -->
+  <div id="annViewBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="annViewTitle">
+    <div class="modal-card">
+      <div class="row">
+        <span id="annViewType" class="pill coach">Duyuru</span>
+        <button id="annViewClose" type="button" class="mini">✕</button>
+      </div>
+      <strong id="annViewTitle" style="font-size:18px;"></strong>
+      <div id="annViewBody" class="ann-view-body"></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="annViewCopy" type="button">Metni Kopyala</button>
+        <button id="annViewWhatsApp" type="button" class="success">WhatsApp'ta Paylaş</button>
+      </div>
+    </div>
+  </div>
+
   <div id="bdayModalBackdrop" class="bday-modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="bday-modal">
       <div class="row">
@@ -253,11 +278,11 @@
       </div>
       <div id="bdayModalAthlete" style="font-size:13px;color:#94a3b8;"></div>
       <label>
-1. En Güçlü Kulaç (Elle düzenleyebilirsin)
+        1. En Güçlü Kulaç (Elle düzenleyebilirsin)
         <input id="bdayStrokeInput" type="text" placeholder="Örn. 50m Serbest & Sırtüstü Yıldızı" />
       </label>
       <label>
-2. Yeni Sezon Dileği (20 seçenekten seç)
+        2. Yeni Sezon Dileği (20 seçenekten seç)
         <select id="bdayWishSelect"></select>
       </label>
       <div class="row" style="font-size:12px;color:#94a3b8;">
@@ -279,18 +304,8 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
     const SW_VERSION = '2026-12-23-12';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
-    const HOME_URL = 'https://mustdogdu.github.io/yuzme-takip/';
-    const TAB_PATHS = {
-      overview: 'Barajlar',
-      athletes: 'Sporcular',
-      coach: 'Antrenor'
-    };
-    const PATH_TABS = {
-      barajlar: 'overview',
-      sporcular: 'athletes',
-      antrenor: 'coach',
-      'antrenör': 'coach'
-    };
+    const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
+    const PATH_TABS = { barajlar: 'overview', sporcular: 'athletes', antrenor: 'coach', 'antrenör': 'coach' };
     const BIRTHDAY_WINDOW_DAYS = 10;
     const BIRTHDAY_WISHES = [
       'Yeni yaşında kulaçların daha akıcı, hedeflerin daha yakın olsun!',
@@ -315,20 +330,12 @@
       'Sağlıklı, mutlu ve kupalarla dolu bir yeni yaş dilerim!'
     ];
     const SEASON_GOALS = [
-      'İlk 50m Serbest ölçümü',
-      'İlk 100m Serbest ölçümü',
-      'İlk 50m Sırtüstü ölçümü',
-      'İlk 100m Sırtüstü ölçümü',
-      'İlk 50m Kurbağalama ölçümü',
-      '50m Serbest baraj (Yeşil) hedefi',
-      '100m Serbest baraj (Yeşil) hedefi',
-      '50m Sırtüstü baraj (Yeşil) hedefi',
-      '100m Sırtüstü baraj (Yeşil) hedefi',
-      '50m Kurbağalama baraj (Yeşil) hedefi',
-      'Dönüş ve çıkış tekniğini oturtma',
-      'Su altı süzülme ve vuruş senkronu',
-      'Nefes ritmi ve dayanıklılık artışı',
-      'İlk resmi kulvar yarışı deneyimi',
+      'İlk 50m Serbest ölçümü', 'İlk 100m Serbest ölçümü', 'İlk 50m Sırtüstü ölçümü',
+      'İlk 100m Sırtüstü ölçümü', 'İlk 50m Kurbağalama ölçümü', '50m Serbest baraj (Yeşil) hedefi',
+      '100m Serbest baraj (Yeşil) hedefi', '50m Sırtüstü baraj (Yeşil) hedefi',
+      '100m Sırtüstü baraj (Yeşil) hedefi', '50m Kurbağalama baraj (Yeşil) hedefi',
+      'Dönüş ve çıkış tekniğini oturtma', 'Su altı süzülme ve vuruş senkronu',
+      'Nefes ritmi ve dayanıklılık artışı', 'İlk resmi kulvar yarışı deneyimi',
       'Tüm 5 branşta kayıtlı PB tamamlama'
     ];
     document.getElementById('seasonGoalsList').innerHTML =
@@ -336,8 +343,9 @@
 
     let state = { pin:'', mode:'public', activeTab:'', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{} };
     let pendingBirthdayAthlete = null;
-    let activeAnnouncementsCache = [];
-    let currentModalAnnouncementText = '';
+    let editingAnnouncementItem = null;
+    let viewingAnnouncementItem = null;
+
     const EVENT_META = [
       ['50ser', '50Serb', 0, 1],
       ['100ser', '100Serb', 2, 3],
@@ -345,46 +353,22 @@
       ['100sirt', '100Sırt', 6, 7],
       ['50kur', '50Kur', 8, 9]
     ];
-    function escapeHtml(str) {
-      return String(str || '')
+
+    function escapeHtml(val) {
+      return String(val || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/"/g, '&quot;');
     }
-    function buildAnnouncementShareText(item) {
-      const type = String(item.type || 'Duyuru').trim();
-      const title = String(item.title || '').trim();
-      const detail = String(item.detail || '').trim();
-      const lines = [`🏊 *Yüzme Takip · ${type}*`, `*${title}*`];
-      if (detail) lines.push('', detail);
-      lines.push('', `Panel: ${HOME_URL}`);
-      return lines.join('\n');
-    }
-    function openAnnouncementModal(index) {
-      const item = activeAnnouncementsCache[index];
-      if (!item) return;
-      document.getElementById('annModalType').textContent = item.type || 'Duyuru';
-      document.getElementById('annModalTitle').textContent = item.title || 'Duyuru';
-      const detailText = String(item.detail || '').trim() || 'Bu duyuru için ek detay girilmemiş.';
-      document.getElementById('annModalBody').textContent = detailText;
-      currentModalAnnouncementText = buildAnnouncementShareText(item);
-      const waLink = document.getElementById('annModalWa');
-      waLink.href = `https://wa.me/?text=${encodeURIComponent(currentModalAnnouncementText)}`;
-      document.getElementById('annModalBackdrop').classList.remove('hidden');
-    }
-    function closeAnnouncementModal() {
-      document.getElementById('annModalBackdrop').classList.add('hidden');
+    function normalizeNewlines(val) {
+      return String(val || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     }
     function getBasePath() {
       const p = location.pathname;
-      const idx = p.indexOf('/yuzme-takip');
-      if (idx !== -1) return '/yuzme-takip';
+      if (p.indexOf('/yuzme-takip') !== -1) return '/yuzme-takip';
       const parts = p.split('/').filter(Boolean);
-      if (parts.length && PATH_TABS[parts[parts.length - 1].toLowerCase()]) {
-        parts.pop();
-      }
+      if (parts.length && PATH_TABS[parts[parts.length - 1].toLowerCase()]) parts.pop();
       return parts.length ? '/' + parts.join('/') : '';
     }
     function parseTabFromLocation() {
@@ -409,13 +393,11 @@
       const targetTab = valid.includes(tabName) ? tabName : '';
       state.activeTab = targetTab;
       document.body.classList.toggle('subtab-active', Boolean(targetTab));
-
       document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(b => {
         const active = Boolean(targetTab) && b.dataset.tab === targetTab;
         b.classList.toggle('active', active);
         b.setAttribute('aria-current', active ? 'page' : 'false');
       });
-
       valid.forEach(id => {
         const sec = document.getElementById('tab-' + id);
         if (!sec) return;
@@ -423,39 +405,30 @@
         sec.classList.toggle('hidden', !isTarget);
         if (isTarget) sec.hidden = false;
       });
-
       if (targetTab === 'coach') {
         const isCoach = state.mode === 'coach';
         const pinPanel = document.getElementById('pinPanel');
         const coachPanel = document.getElementById('coachPanel');
-        if (pinPanel) {
-          pinPanel.classList.toggle('hidden', isCoach);
-          if (!isCoach) pinPanel.hidden = false;
-        }
+        if (pinPanel) { pinPanel.classList.toggle('hidden', isCoach); if (!isCoach) pinPanel.hidden = false; }
         if (coachPanel) coachPanel.classList.toggle('hidden', !isCoach);
       }
-
       if (options.updateHash !== false) {
         const base = getBasePath() || '/yuzme-takip';
         const seg = targetTab ? TAB_PATHS[targetTab] : '';
         const desiredPath = seg ? `${base}/${seg}` : `${base}/`;
-        const currentPath = location.pathname;
-        if (currentPath !== desiredPath || location.hash) {
+        if (location.pathname !== desiredPath || location.hash) {
           history.replaceState(null, '', desiredPath + (location.search || ''));
         }
       }
-
       if (options.scroll && targetTab) {
         requestAnimationFrame(() => {
-          const targetEl =
-            targetTab === 'coach' && state.mode !== 'coach'
-              ? document.getElementById('pinPanel') || document.getElementById('tab-coach')
-              : document.getElementById('tab-' + targetTab);
+          const targetEl = targetTab === 'coach' && state.mode !== 'coach'
+            ? document.getElementById('pinPanel') || document.getElementById('tab-coach')
+            : document.getElementById('tab-' + targetTab);
           if (!targetEl) return;
           const headerH = (document.querySelector('header')?.offsetHeight || 62) + (document.querySelector('nav.top-nav')?.offsetHeight || 52) + 12;
-          const top = targetEl.getBoundingClientRect().top + window.scrollY - headerH;
           window.scrollTo({
-            top: Math.max(0, top),
+            top: Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - headerH),
             behavior: window.matchMedia('(max-width: 768px)').matches ? 'auto' : 'smooth'
           });
         });
@@ -469,9 +442,7 @@
     function getAvatarUrl(a) {
       const raw = String((a && (a.photoUrl || a.avatarUrl || a.photo)) || '').trim();
       if (raw) return raw;
-      const code = String((a && a.accessCode) || '')
-        .trim()
-        .toLowerCase()
+      const code = String((a && a.accessCode) || '').trim().toLowerCase()
         .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
         .replace(/[^a-z0-9]+/g,'');
       return code ? `./assets/avatars/${code}.jpeg` : '';
@@ -480,7 +451,7 @@
       const initials = getInitials(a && a.name);
       const url = getAvatarUrl(a);
       if (!url) return `<span class="avatar">${initials}</span>`;
-      return `<img class="avatar" src="${url}" alt="${a.name || ''}" onerror="this.outerHTML='<span class=\\'avatar\\'>${initials}</span>'" />`;
+      return `<img class="avatar" src="${url}" alt="${escapeHtml(a.name || '')}" onerror="this.outerHTML='<span class=\\'avatar\\'>${initials}</span>'" />`;
     }
     function parseBirthDate(val) {
       if (!val) return null;
@@ -534,7 +505,7 @@
             return `<div class="bday-group">
               <div class="bday-date"><span>${g.label} (${g.athletes.length})</span><span>${tag}</span></div>
               <div class="bday-names">
-                ${g.athletes.map(item => `<button type="button" class="bday-chip" onclick='openAthleteFocus(${JSON.stringify(item.name)})'>${item.name} · ${item.turningAge}</button>`).join('')}
+                ${g.athletes.map(item => `<button type="button" class="bday-chip" onclick='openAthleteFocus(${JSON.stringify(item.name)})'>${escapeHtml(item.name)} · ${item.turningAge}</button>`).join('')}
               </div>
             </div>`;
           }).join('')}
@@ -586,14 +557,12 @@
       EVENT_META.forEach(([key]) => {
         if (cleanTime(pbs[key]) !== '—') pbCount++;
         const cls = zoneKind(zones[key]).cls;
-        if (cls === 'YESIL') green++;
-        else if (cls === 'SARI') yellow++;
+        if (cls === 'YESIL') green++; else if (cls === 'SARI') yellow++;
       });
       const parts = [];
       if (green) parts.push(`${green} Yeşil`);
       if (yellow) parts.push(`${yellow} Sarı`);
-      if (parts.length) return parts.join(' · ');
-      return `${pbCount}/${EVENT_META.length} Branşta Derece Var`;
+      return parts.length ? parts.join(' · ') : `${pbCount}/${EVENT_META.length} Branşta Derece Var`;
     }
     function getAttendanceInfo(att) {
       const a = att || {};
@@ -604,11 +573,7 @@
       if (rate > 1.5) rate = rate / 100;
       const pct = Math.round(rate * 100);
       let badge = String(a.badge || '').trim();
-      if (!badge) {
-        if (pct >= 90) badge = 'Yüksek Katılım';
-        else if (pct >= 70) badge = 'Düzenli';
-        else badge = 'Devamlılık Desteklenmeli';
-      }
+      if (!badge) badge = pct >= 90 ? 'Yüksek Katılım' : pct >= 70 ? 'Düzenli' : 'Devamlılık Desteklenmeli';
       let cls = 'att-mid';
       if (/yüksek/i.test(badge) || pct >= 90) cls = 'att-high';
       else if (/takip|destek/i.test(badge) || pct < 70) cls = 'att-low';
@@ -675,53 +640,28 @@
       });
     }
     function drawRoundAvatar(ctx, img, name, cx, cy, radius) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
       if (img) {
         const size = radius * 2;
         const scale = Math.max(size / img.width, size / img.height);
-        const w = img.width * scale;
-        const h = img.height * scale;
-        ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+        ctx.drawImage(img, cx - (img.width * scale) / 2, cy - (img.height * scale) / 2, img.width * scale, img.height * scale);
       } else {
-        ctx.fillStyle = '#192642';
-        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-        ctx.fillStyle = '#f1f5f9';
-        ctx.font = `800 ${Math.round(radius * 0.72)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(getInitials(name), cx, cy + 2);
+        ctx.fillStyle = '#192642'; ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        ctx.fillStyle = '#f1f5f9'; ctx.font = `800 ${Math.round(radius * 0.72)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(getInitials(name), cx, cy + 2);
       }
       ctx.restore();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
     }
     function getBestStrokeLabel(athlete) {
       const zones = athlete.zones || {};
-      const greens = [];
-      const yellows = [];
-      const defs = [
-        ['50ser',   '50m Serbest'],
-        ['50sirt',  '50m Sırtüstü'],
-        ['50kur',   '50m Kurbağalama'],
-        ['100ser',  '100m Serbest'],
-        ['100sirt', '100m Sırtüstü']
-      ];
-      defs.forEach(([key, label]) => {
+      const greens = [], yellows = [];
+      [['50ser','50m Serbest'],['50sirt','50m Sırtüstü'],['50kur','50m Kurbağalama'],['100ser','100m Serbest'],['100sirt','100m Sırtüstü']].forEach(([key, label]) => {
         const cls = zoneKind(zones[key]).cls;
-        if (cls === 'YESIL') greens.push(label);
-        else if (cls === 'SARI') yellows.push(label);
+        if (cls === 'YESIL') greens.push(label); else if (cls === 'SARI') yellows.push(label);
       });
-      if (greens.length >= 2) {
-        const shortB = greens[1].replace(/^\d+m\s+/, '');
-        return `${greens[0]} & ${shortB} Yıldızı`;
-      }
+      if (greens.length >= 2) return `${greens[0]} & ${greens[1].replace(/^\d+m\s+/, '')} Yıldızı`;
       if (greens.length === 1) return `${greens[0]} Yıldızı`;
       if (yellows.length >= 1) return `${yellows[0]} Adayı`;
       return 'Havuzun Enerjisi';
@@ -734,29 +674,21 @@
       return focusNote ? `🎯 Yeni Yaş Hedefi: ${focusNote}` : `${attInfo.badge}${code ? ` · ${code}` : ''}`;
     }
     function openBirthdayModal(name) {
-      const a = (state.athletes || []).find(item => item.name === name);
-      if (!a) return;
+      const a = (state.athletes || []).find(item => item.name === name); if (!a) return;
       pendingBirthdayAthlete = a;
       const attInfo = getAttendanceInfo(a.attendance);
       document.getElementById('bdayModalAthlete').textContent = `${a.name} (${a.accessCode || ''})`;
       document.getElementById('bdayStrokeInput').value = getBestStrokeLabel(a);
       const sel = document.getElementById('bdayWishSelect');
-      sel.innerHTML = BIRTHDAY_WISHES.map((w, i) => `<option value="${w.replace(/"/g, '&quot;')}">${i + 1}. ${w}</option>`).join('');
+      sel.innerHTML = BIRTHDAY_WISHES.map((w, i) => `<option value="${escapeHtml(w)}">${i + 1}. ${escapeHtml(w)}</option>`).join('');
       document.getElementById('bdayTeamPreview').textContent = getTeamBadgeText(a, attInfo);
       document.getElementById('bdayModalBackdrop').classList.remove('hidden');
     }
-    function closeBirthdayModal() {
-      pendingBirthdayAthlete = null;
-      document.getElementById('bdayModalBackdrop').classList.add('hidden');
-    }
+    function closeBirthdayModal() { pendingBirthdayAthlete = null; document.getElementById('bdayModalBackdrop').classList.add('hidden'); }
     function drawRoundRect(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     }
     async function buildShareCanvas(athlete, options = {}) {
       const isBirthdayCard = Boolean(options.birthday);
@@ -766,168 +698,61 @@
       const ctx = canvas.getContext('2d');
       const attInfo = getAttendanceInfo(athlete.attendance);
       const focusNote = getFocusNote(athlete);
-
       const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1080);
-      if (isBirthdayCard) {
-        bgGrad.addColorStop(0, '#09152b');
-        bgGrad.addColorStop(0.55, '#132347');
-        bgGrad.addColorStop(1, '#261d38');
-      } else {
-        bgGrad.addColorStop(0, '#0b1220');
-        bgGrad.addColorStop(1, '#131d33');
-      }
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, 1080, 1080);
-
-      drawRoundRect(ctx, 44, 44, 992, 992, 28);
-      ctx.fillStyle = 'rgba(19,29,51,0.9)';
-      ctx.fill();
-
+      if (isBirthdayCard) { bgGrad.addColorStop(0, '#09152b'); bgGrad.addColorStop(0.55, '#132347'); bgGrad.addColorStop(1, '#261d38'); }
+      else { bgGrad.addColorStop(0, '#0b1220'); bgGrad.addColorStop(1, '#131d33'); }
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, 1080, 1080);
+      drawRoundRect(ctx, 44, 44, 992, 992, 28); ctx.fillStyle = 'rgba(19,29,51,0.9)'; ctx.fill();
       const topGrad = ctx.createLinearGradient(44, 44, 1036, 44);
-      if (isBirthdayCard) {
-        topGrad.addColorStop(0, '#f59e0b');
-        topGrad.addColorStop(0.5, '#fbbf24');
-        topGrad.addColorStop(1, '#ea580c');
-      } else {
-        topGrad.addColorStop(0, '#0ea5e9');
-        topGrad.addColorStop(1, '#38bdf8');
-      }
-      ctx.fillStyle = topGrad;
-      ctx.fillRect(44, 44, 992, 16);
+      if (isBirthdayCard) { topGrad.addColorStop(0, '#f59e0b'); topGrad.addColorStop(0.5, '#fbbf24'); topGrad.addColorStop(1, '#ea580c'); }
+      else { topGrad.addColorStop(0, '#0ea5e9'); topGrad.addColorStop(1, '#38bdf8'); }
+      ctx.fillStyle = topGrad; ctx.fillRect(44, 44, 992, 16);
 
       if (isBirthdayCard) {
-        drawRoundRect(ctx, 210, 82, 660, 56, 28);
-        ctx.fillStyle = 'rgba(245,158,11,0.16)';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(251,191,36,0.55)';
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fcd34d';
-        ctx.font = '800 25px sans-serif';
+        drawRoundRect(ctx, 210, 82, 660, 56, 28); ctx.fillStyle = 'rgba(245,158,11,0.16)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#fcd34d'; ctx.font = '800 25px sans-serif';
         ctx.fillText('🎂 DOĞUM GÜNÜ KUTLAMASI 🎂', 540, 118);
-
-        const confetti = [
-          [125, 195, '#fbbf24', 9], [955, 200, '#38bdf8', 9], [185, 315, '#fb7185', 7],
-          [895, 325, '#34d399', 7], [140, 535, '#a78bfa', 8], [940, 545, '#fbbf24', 8],
-          [235, 165, '#f472b6', 6], [845, 170, '#f59e0b', 6], [115, 765, '#38bdf8', 7],
-          [965, 775, '#fb7185', 7]
-        ];
-        confetti.forEach(([x, y, color, r]) => {
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
         const cx = 540, cy = 296, radius = 128;
-        const halo = ctx.createRadialGradient(cx, cy, radius * 0.6, cx, cy, radius + 54);
-        halo.addColorStop(0, 'rgba(251,191,36,0.28)');
-        halo.addColorStop(0.6, 'rgba(14,165,233,0.14)');
-        halo.addColorStop(1, 'rgba(14,165,233,0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius + 54, 0, Math.PI * 2);
-        ctx.fill();
-
         drawRoundAvatar(ctx, img, athlete.name, cx, cy, radius);
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fde68a';
-        ctx.font = '900 68px sans-serif';
-        ctx.fillText('Mutlu Yıllar!', 540, 506);
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '800 42px sans-serif';
-        ctx.fillText('Doğum Günün Kutlu Olsun', 540, 562);
-
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = '800 36px sans-serif';
-        ctx.fillText(athlete.name, 540, 622);
-
+        ctx.lineWidth = 8; ctx.strokeStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fde68a'; ctx.font = '900 68px sans-serif'; ctx.fillText('Mutlu Yıllar!', 540, 506);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '800 42px sans-serif'; ctx.fillText('Doğum Günün Kutlu Olsun', 540, 562);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '800 36px sans-serif'; ctx.fillText(athlete.name, 540, 622);
         const badgeText = bdayInfo ? `${bdayInfo.turningAge}. Yaşına Giriyor` : `${athlete.birthYear} Doğumlu`;
-        drawRoundRect(ctx, 340, 642, 400, 40, 20);
-        ctx.fillStyle = 'rgba(251,191,36,0.16)';
-        ctx.fill();
-        ctx.fillStyle = '#fcd34d';
-        ctx.font = '700 22px sans-serif';
-        ctx.fillText(badgeText, 540, 669);
-
-        const strokeText = options.customStroke || getBestStrokeLabel(athlete);
-        const wishText = options.customWish
-          ? `✨ ${options.customWish}`
-          : (focusNote || `✨ ${BIRTHDAY_WISHES[0]}`);
+        drawRoundRect(ctx, 340, 642, 400, 40, 20); ctx.fillStyle = 'rgba(251,191,36,0.16)'; ctx.fill();
+        ctx.fillStyle = '#fcd34d'; ctx.font = '700 22px sans-serif'; ctx.fillText(badgeText, 540, 669);
         const badges = [
-          ['1. En Güçlü Kulaç', `🏊 ${strokeText}`],
-          ['2. Yeni Sezon Dileği', wishText],
+          ['1. En Güçlü Kulaç', `🏊 ${options.customStroke || getBestStrokeLabel(athlete)}`],
+          ['2. Yeni Sezon Dileği', options.customWish ? `✨ ${options.customWish}` : (focusNote || `✨ ${BIRTHDAY_WISHES[0]}`)],
           ['3. Takım Rozeti', getTeamBadgeText(athlete, attInfo)]
         ];
         let y = 708;
         badges.forEach(([label, value]) => {
-          drawRoundRect(ctx, 96, y, 888, 78, 16);
-          ctx.fillStyle = 'rgba(25,38,66,0.92)';
-          ctx.fill();
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = 'rgba(251,191,36,0.22)';
-          ctx.stroke();
-
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#fbbf24';
-          ctx.font = '700 18px sans-serif';
-          ctx.fillText(label, 124, y + 28);
-
-          ctx.fillStyle = '#f8fafc';
-          ctx.font = '700 24px sans-serif';
-          ctx.fillText(String(value).slice(0, 62), 124, y + 60);
+          drawRoundRect(ctx, 96, y, 888, 78, 16); ctx.fillStyle = 'rgba(25,38,66,0.92)'; ctx.fill();
+          ctx.textAlign = 'left'; ctx.fillStyle = '#fbbf24'; ctx.font = '700 18px sans-serif'; ctx.fillText(label, 124, y + 28);
+          ctx.fillStyle = '#f8fafc'; ctx.font = '700 24px sans-serif'; ctx.fillText(String(value).slice(0, 62), 124, y + 60);
           y += 90;
         });
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '600 23px sans-serif';
+        ctx.textAlign = 'center'; ctx.fillStyle = '#cbd5e1'; ctx.font = '600 23px sans-serif';
         ctx.fillText('Antrenör Mustafa Doğdu • Performans Takip Sistemi', 540, 1004);
         return canvas;
       }
 
-      const gaps = getGapEntries(athlete);
-      const zones = athlete.zones || {};
-      const pbs = athlete.pbs || {};
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = '700 26px sans-serif';
-      ctx.fillText('YÜZME TAKİP • SPORCU KARTI', 92, 122);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 24px sans-serif';
-      ctx.fillText(new Date().toLocaleDateString('tr-TR'), 988, 122);
-
+      const gaps = getGapEntries(athlete), zones = athlete.zones || {}, pbs = athlete.pbs || {};
+      ctx.textAlign = 'left'; ctx.fillStyle = '#38bdf8'; ctx.font = '700 26px sans-serif'; ctx.fillText('YÜZME TAKİP • SPORCU KARTI', 92, 122);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#94a3b8'; ctx.font = '600 24px sans-serif'; ctx.fillText(new Date().toLocaleDateString('tr-TR'), 988, 122);
       drawRoundAvatar(ctx, img, athlete.name, 146, 186, 68);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#f1f5f9'; ctx.font = '800 48px sans-serif';
-      ctx.fillText(athlete.name, 236, 184);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '600 25px sans-serif';
-      ctx.fillText(`Doğum Yılı: ${athlete.birthYear} • Katılım: ${attInfo.badge} (%${attInfo.pct})`, 236, 230);
-
+      ctx.textAlign = 'left'; ctx.fillStyle = '#f1f5f9'; ctx.font = '800 48px sans-serif'; ctx.fillText(athlete.name, 236, 184);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '600 25px sans-serif'; ctx.fillText(`Doğum Yılı: ${athlete.birthYear} • Katılım: ${attInfo.badge} (%${attInfo.pct})`, 236, 230);
       let y = focusNote ? 352 : 316;
       if (focusNote) {
-        ctx.fillStyle = 'rgba(245,158,11,0.16)';
-        ctx.fillRect(92, 272, 896, 54);
-        ctx.fillStyle = '#fcd34d'; ctx.font = '700 24px sans-serif';
-        ctx.fillText(`Odak: ${focusNote}`, 116, 308);
+        ctx.fillStyle = 'rgba(245,158,11,0.16)'; ctx.fillRect(92, 272, 896, 54);
+        ctx.fillStyle = '#fcd34d'; ctx.font = '700 24px sans-serif'; ctx.fillText(`Odak: ${focusNote}`, 116, 308);
       }
-      const rowH = focusNote ? 98 : 108;
-      const gapY = focusNote ? 114 : 126;
+      const rowH = focusNote ? 98 : 108, gapY = focusNote ? 114 : 126;
       EVENT_META.forEach(([key, rawLbl], idx) => {
-        const lbl = normalizeEventLabel(rawLbl);
-        const zk = zoneKind(zones[key]);
-        const gap = gaps[idx] || { text: '—', cls: '' };
-        const pbVal = cleanTime(pbs[key]);
+        const lbl = normalizeEventLabel(rawLbl), zk = zoneKind(zones[key]), gap = gaps[idx] || { text:'—', cls:'' };
         ctx.fillStyle = '#192642'; ctx.fillRect(92, y, 896, rowH);
         ctx.fillStyle = '#f1f5f9'; ctx.font = '700 30px sans-serif'; ctx.fillText(lbl, 124, y + 60);
         ctx.fillStyle = zk.cls === 'YESIL' ? '#6ee7b7' : zk.cls === 'SARI' ? '#fcd34d' : zk.cls === 'KIRMIZI' ? '#fca5a5' : '#94a3b8';
@@ -935,19 +760,17 @@
         ctx.fillStyle = gap.cls === 'ok' ? '#6ee7b7' : gap.cls === 'warn' ? '#fcd34d' : '#cbd5e1';
         ctx.font = '700 25px sans-serif'; ctx.fillText(gap.text, 540, y + 59);
         if (state.mode === 'coach' && athlete.pbs) {
-          ctx.fillStyle = '#e2e8f0'; ctx.font = '700 26px sans-serif'; ctx.fillText(`PB: ${pbVal}`, 805, y + 59);
+          ctx.fillStyle = '#e2e8f0'; ctx.font = '700 26px sans-serif'; ctx.fillText(`PB: ${cleanTime(pbs[key])}`, 805, y + 59);
         }
         y += gapY;
       });
-      ctx.fillStyle = '#64748b'; ctx.font = '500 22px sans-serif';
-      ctx.fillText('Antrenör Mustafa Doğdu • Performans Takip Sistemi', 92, 992);
+      ctx.fillStyle = '#64748b'; ctx.font = '500 22px sans-serif'; ctx.fillText('Antrenör Mustafa Doğdu • Performans Takip Sistemi', 92, 992);
       return canvas;
     }
     async function downloadSharePng(name, options = {}) {
       const a = (state.athletes || []).find(item => item.name === name); if (!a) return;
       const canvas = await buildShareCanvas(a, options); const link = document.createElement('a');
-      const suffix = options.birthday ? 'dogum-gunu' : 'kart';
-      link.download = `${name.toLowerCase().replace(/[^a-z0-9ğüşöçı]+/gi, '-')}-${suffix}.png`;
+      link.download = `${name.toLowerCase().replace(/[^a-z0-9ğüşöçı]+/gi, '-')}-${options.birthday ? 'dogum-gunu' : 'kart'}.png`;
       link.href = canvas.toDataURL('image/png'); link.click();
     }
     async function copySharePng(name, options = {}) {
@@ -963,17 +786,41 @@
       const res = await fetch(API_URL, { method:'POST', body:JSON.stringify({ pin:state.pin, ...payload }) });
       const data = await res.json(); if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
     }
-    async function editAnnouncement(rowIndex) {
-      const item = (state.announcements || []).find(a => Number(a.rowIndex) === Number(rowIndex)); if (!item) return;
-      const type = prompt('Tür (Yarış / Ölçüm / Tatil / Duyuru):', item.type || 'Duyuru'); if (type === null) return;
-      const title = prompt('Başlık:', item.title || ''); if (title === null || !title.trim()) return;
-      const detail = prompt('Detay:', item.detail || ''); if (detail === null) return;
-      await postCoach({ action:'update_announcement', rowIndex:item.rowIndex, type:type.trim(), title:title.trim(), detail:detail.trim(), active:item.active });
-      await loadData(state.pin);
+
+    function openAnnouncementView(item) {
+      if (!item) return;
+      viewingAnnouncementItem = item;
+      document.getElementById('annViewType').textContent = item.type || 'Duyuru';
+      document.getElementById('annViewTitle').textContent = item.title || '';
+      document.getElementById('annViewBody').textContent = normalizeNewlines(item.detail || '');
+      document.getElementById('annViewBackdrop').classList.remove('hidden');
+    }
+    function closeAnnouncementView() {
+      viewingAnnouncementItem = null;
+      document.getElementById('annViewBackdrop').classList.add('hidden');
+    }
+    function getAnnouncementShareText(item) {
+      const detail = normalizeNewlines(item.detail || '').trim();
+      return `[${item.type || 'Duyuru'}] ${item.title || ''}${detail ? `\n\n${detail}` : ''}`;
+    }
+
+    function editAnnouncement(rowIndex) {
+      const item = (state.announcements || []).find(a => Number(a.rowIndex) === Number(rowIndex));
+      if (!item) return;
+      editingAnnouncementItem = item;
+      document.getElementById('annEditType').value = item.type || 'Duyuru';
+      document.getElementById('annEditTitle').value = item.title || '';
+      document.getElementById('annEditDetail').value = normalizeNewlines(item.detail || '');
+      document.getElementById('annModalBackdrop').classList.remove('hidden');
+      document.getElementById('annEditDetail').focus();
+    }
+    function closeAnnouncementModal() {
+      editingAnnouncementItem = null;
+      document.getElementById('annModalBackdrop').classList.add('hidden');
     }
     async function toggleAnnouncement(rowIndex) {
       const item = (state.announcements || []).find(a => Number(a.rowIndex) === Number(rowIndex)); if (!item) return;
-      await postCoach({ action:'update_announcement', rowIndex:item.rowIndex, type:item.type, title:item.title, detail:item.detail, active:!item.active });
+      await postCoach({ action:'update_announcement', rowIndex:item.rowIndex, type:item.type, title:item.title, detail:normalizeNewlines(item.detail), active:!item.active });
       await loadData(state.pin);
     }
     async function deleteAnnouncement(rowIndex) {
@@ -996,10 +843,10 @@
       const focusNote = getFocusNote(a);
       const lowLabel = (attInfo.badge && !/takip gerekli/i.test(attInfo.badge)) ? attInfo.badge : 'Devamlılık Desteklenmeli';
       const attHtml = attInfo.cls === 'att-high'
-        ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="att-stars-high">★★★</span><span class="att-badge att-high">${attInfo.badge}</span></span>`
+        ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="att-stars-high">★★★</span><span class="att-badge att-high">${escapeHtml(attInfo.badge)}</span></span>`
         : attInfo.cls === 'att-mid'
-          ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="att-stars-mid">★</span><span class="att-badge att-mid">${attInfo.badge}</span></span>`
-          : `<span class="att-low-text">${lowLabel}</span>`;
+          ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="att-stars-mid">★</span><span class="att-badge att-mid">${escapeHtml(attInfo.badge)}</span></span>`
+          : `<span class="att-low-text">${escapeHtml(lowLabel)}</span>`;
       const pbHtml = (isCoach && a.pbs)
         ? `<div class="pb-grid">${EVENT_META.map(([k, rawLbl]) => {
             const lbl = normalizeEventLabel(rawLbl); const val = cleanTime(a.pbs[k]); const isEmpty = val === '—';
@@ -1008,27 +855,25 @@
           }).join('')}</div>`
         : '';
       const nameEl = isFocus
-        ? `<strong style="font-size:20px;">${a.name}</strong>`
-        : `<button type="button" class="name-link" onclick='openAthleteFocus(${JSON.stringify(a.name)})'>${a.name}</button>`;
+        ? `<strong style="font-size:20px;">${escapeHtml(a.name)}</strong>`
+        : `<button type="button" class="name-link" onclick='openAthleteFocus(${JSON.stringify(a.name)})'>${escapeHtml(a.name)}</button>`;
       const actionBtn = isCoach
         ? `<button type="button" class="mini primary" onclick='fillCoachForm(${JSON.stringify(a.name)})'>PB Düzenle</button>`
-        : `<span class="pill">${a.accessCode || ''}</span>`;
+        : `<span class="pill">${escapeHtml(a.accessCode || '')}</span>`;
       const pbSummary = getPbZoneSummary(a);
       const bdayLine = bdayInfo
-        ? (bdayInfo.diffDays === 0
-            ? `🎂 ${bdayInfo.label} (${bdayInfo.turningAge} yaş) · Bugün`
-            : bdayInfo.isUpcoming
-              ? `🎂 ${bdayInfo.label} (${bdayInfo.turningAge} yaş) · ${bdayInfo.diffDays} gün kaldı`
-              : `⏳ Doğum gününe ${bdayInfo.diffDays} gün`)
+        ? (bdayInfo.diffDays === 0 ? `🎂 ${bdayInfo.label} (${bdayInfo.turningAge} yaş) · Bugün`
+          : bdayInfo.isUpcoming ? `🎂 ${bdayInfo.label} (${bdayInfo.turningAge} yaş) · ${bdayInfo.diffDays} gün kaldı`
+          : `⏳ Doğum gününe ${bdayInfo.diffDays} gün`)
         : '⏳ Doğum tarihi girilmemiş';
       const goalLine = focusNote ? `Hedef: ${focusNote}` : '';
       const summaryHtml = isFocus
         ? `<div class="focus-summary">
-             <div class="summary-box"><b>Devamlılık Özeti</b><span>${lowLabel} (%${attInfo.pct}${attInfo.total ? ` · ${attInfo.attended}/${attInfo.total}` : ''})</span><span style="color:var(--muted);">Son kayıt: ${attInfo.lastDate || 'Güncel'}</span></div>
-             <div class="summary-box"><b>Son Yarış / Doğum Günü</b><span>${pbSummary}</span><span>${bdayLine}</span><span style="color:var(--muted);">Kod: ${a.accessCode || '—'}${a.birthDate ? ` · ${a.birthDate}` : ''}${goalLine ? ` · ${goalLine}` : ''}</span></div>
+             <div class="summary-box"><b>Devamlılık Özeti</b><span>${escapeHtml(lowLabel)} (%${attInfo.pct}${attInfo.total ? ` · ${attInfo.attended}/${attInfo.total}` : ''})</span><span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Güncel')}</span></div>
+             <div class="summary-box"><b>Son Yarış / Doğum Günü</b><span>${escapeHtml(pbSummary)}</span><span>${escapeHtml(bdayLine)}</span><span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}${a.birthDate ? ` · ${escapeHtml(a.birthDate)}` : ''}${goalLine ? ` · ${escapeHtml(goalLine)}` : ''}</span></div>
            </div>`
         : '';
-      const noteHtml = focusNote ? `<div class="focus-note">🎯 Odak: ${focusNote}</div>` : '';
+      const noteHtml = focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : '';
       const shareBox = (isCoach && isFocus)
         ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);">
              <button type="button" class="mini primary" onclick='downloadSharePng(${JSON.stringify(a.name)})'>PNG İndir</button>
@@ -1040,7 +885,7 @@
         <div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>
         ${noteHtml}
         ${summaryHtml}
-        <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);const lbl=normalizeEventLabel(k);return `<span class="z z-${zk.cls}">${lbl} ${zk.label}</span>`;}).join('')}</div>
+        <div class="zones">${entries.map(([k,v])=>{const zk=zoneKind(v);return `<span class="z z-${zk.cls}">${normalizeEventLabel(k)} ${zk.label}</span>`;}).join('')}</div>
         <div class="gap-box">${buildGapChips(a)}</div>
         <div class="row" style="font-size:12px;color:var(--muted);">${attHtml}${actionBtn}</div>
         ${pbHtml}
@@ -1058,29 +903,16 @@
       coachPanel.classList.toggle('hidden', !isCoach);
 
       const seenAnn = new Set();
-      activeAnnouncementsCache = (state.announcements || []).filter(a => {
+      const activeAnn = (state.announcements || []).filter(a => {
         if (!a.active) return false;
         const k = `${String(a.type||'').trim().toLowerCase()}|${String(a.title||'').trim().toLowerCase()}`;
         if (seenAnn.has(k)) return false; seenAnn.add(k); return true;
       });
-      document.getElementById('tickerCount').textContent = activeAnnouncementsCache.length ? `${activeAnnouncementsCache.length} aktif` : 'Yok';
-      document.getElementById('tickerCards').innerHTML = activeAnnouncementsCache.length
-        ? activeAnnouncementsCache.map((a, idx) => {
-            const preview = String(a.detail || '').trim() || 'Detayları görmek için dokunun.';
-            const waText = encodeURIComponent(buildAnnouncementShareText(a));
-            return `<div class="ticker-card" role="button" tabindex="0" onclick="openAnnouncementModal(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAnnouncementModal(${idx});}">
-              <div class="ticker-card-body">
-                <div class="row">
-                  <span class="ticker-tag">${escapeHtml(a.type || 'Duyuru')}</span>
-                  <span style="font-size:11px;color:var(--muted);">Detay için dokun →</span>
-                </div>
-                <div class="ticker-card-title">${escapeHtml(a.title || '')}</div>
-                <div class="ticker-card-preview">${escapeHtml(preview)}</div>
-              </div>
-              <a class="wa-btn" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="WhatsApp veli grubunda paylaş">WhatsApp</a>
-            </div>`;
-          }).join('')
-        : '<span style="font-size:13px;color:var(--muted);">Aktif duyuru yok.</span>';
+      const tickerEl = document.getElementById('ticker');
+      tickerEl.innerHTML = activeAnn.length
+        ? activeAnn.slice(0,2).map(a => `<b>${escapeHtml(a.type)}:</b> ${escapeHtml(a.title)}`).join(' • ') + ' <span style="color:var(--muted);font-size:11px;">(Oku)</span>'
+        : 'Aktif duyuru yok.';
+      tickerEl.onclick = () => { if (activeAnn.length) openAnnouncementView(activeAnn[0]); };
 
       const athletes = state.athletes || [];
       renderBirthdayPanel(athletes);
@@ -1116,7 +948,6 @@
         yf.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y)===curY?'selected':''}>${y}</option>`).join('');
         const q = document.getElementById('searchInput').value.trim().toLowerCase();
         const filtered = athletes.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode||'').toLowerCase().includes(q)) && (!curY || String(a.birthYear)===curY));
-
         const focusAthlete = state.selectedAthlete ? athletes.find(a => a.name === state.selectedAthlete) : null;
         const listView = document.getElementById('listView'); const focusView = document.getElementById('focusView');
         if (focusAthlete) {
@@ -1131,29 +962,63 @@
       if (isCoach && state.activeTab === 'coach') {
         const list = state.announcements || [];
         document.getElementById('coachAnnList').innerHTML = list.length
-          ? list.map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><span style="font-size:12px;color:var(--muted);">${escapeHtml(item.detail || '')}</span></div><div class="ann-actions"><button type="button" class="mini" onclick="toggleAnnouncement(${item.rowIndex})">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" onclick="editAnnouncement(${item.rowIndex})">Düzenle</button><button type="button" class="mini danger" onclick="deleteAnnouncement(${item.rowIndex})">Sil</button></div></div>`).join('')
+          ? list.map(item => `
+            <div class="ann-item">
+              <div class="ann-meta">
+                <div class="row">
+                  <button type="button" class="name-link" onclick="openAnnouncementView((state.announcements||[]).find(x=>Number(x.rowIndex)===${Number(item.rowIndex)}))">[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</button>
+                  <span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span>
+                </div>
+                <div class="ann-detail-preview">${escapeHtml(normalizeNewlines(item.detail || ''))}</div>
+              </div>
+              <div class="ann-actions">
+                <button type="button" class="mini" onclick="openAnnouncementView((state.announcements||[]).find(x=>Number(x.rowIndex)===${Number(item.rowIndex)}))">Aç</button>
+                <button type="button" class="mini" onclick="toggleAnnouncement(${item.rowIndex})">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button>
+                <button type="button" class="mini primary" onclick="editAnnouncement(${item.rowIndex})">Düzenle</button>
+                <button type="button" class="mini danger" onclick="deleteAnnouncement(${item.rowIndex})">Sil</button>
+              </div>
+            </div>`).join('')
           : '<span style="font-size:12px;color:var(--muted);">Kayıtlı duyuru yok.</span>';
       }
     }
+
     document.getElementById('annModalClose').addEventListener('click', closeAnnouncementModal);
-    document.getElementById('annModalBackdrop').addEventListener('click', (e) => {
-      if (e.target.id === 'annModalBackdrop') closeAnnouncementModal();
-    });
-    document.getElementById('annModalCopy').addEventListener('click', async () => {
-      if (!currentModalAnnouncementText) return;
+    document.getElementById('annModalCancel').addEventListener('click', closeAnnouncementModal);
+    document.getElementById('annModalSave').addEventListener('click', async () => {
+      if (!editingAnnouncementItem) return;
+      const type = document.getElementById('annEditType').value.trim() || 'Duyuru';
+      const title = document.getElementById('annEditTitle').value.trim();
+      const detail = normalizeNewlines(document.getElementById('annEditDetail').value).trim();
+      if (!title) { alert('Başlık boş bırakılamaz.'); return; }
       try {
-        await navigator.clipboard.writeText(currentModalAnnouncementText);
-        alert('Duyuru metni panoya kopyalandı.');
-      } catch (e) {
-        alert('Kopyalama desteklenmedi; WhatsApp butonunu kullanabilirsin.');
-      }
+        await postCoach({
+          action: 'update_announcement',
+          rowIndex: editingAnnouncementItem.rowIndex,
+          type,
+          title,
+          detail,
+          active: editingAnnouncementItem.active
+        });
+        closeAnnouncementModal();
+        await loadData(state.pin);
+      } catch (err) { alert(err.message); }
     });
+
+    document.getElementById('annViewClose').addEventListener('click', closeAnnouncementView);
+    document.getElementById('annViewCopy').addEventListener('click', async () => {
+      if (!viewingAnnouncementItem) return;
+      const text = getAnnouncementShareText(viewingAnnouncementItem);
+      try { await navigator.clipboard.writeText(text); alert('Duyuru metni kopyalandı.'); }
+      catch (e) { prompt('Metni kopyala:', text); }
+    });
+    document.getElementById('annViewWhatsApp').addEventListener('click', () => {
+      if (!viewingAnnouncementItem) return;
+      const text = getAnnouncementShareText(viewingAnnouncementItem);
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    });
+
     document.getElementById('brandHomeLink').addEventListener('click', (e) => {
-      e.preventDefault();
-      state.selectedAthlete = '';
-      activateTab('', { updateHash: true, scroll: false });
-      renderAll();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      e.preventDefault(); state.selectedAthlete = ''; activateTab('', { updateHash: true, scroll: false }); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     document.getElementById('bdayModalClose').addEventListener('click', closeBirthdayModal);
     document.getElementById('bdayModalCancel').addEventListener('click', closeBirthdayModal);
@@ -1167,37 +1032,26 @@
     });
     document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => {
       const nextTab = state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab;
-      activateTab(nextTab, { scroll: Boolean(nextTab) });
-      renderAll();
+      activateTab(nextTab, { scroll: Boolean(nextTab) }); renderAll();
     }));
-    window.addEventListener('popstate', () => {
-      activateTab(parseTabFromLocation(), { updateHash: false, scroll: false });
-      renderAll();
-    });
+    window.addEventListener('popstate', () => { activateTab(parseTabFromLocation(), { updateHash: false, scroll: false }); renderAll(); });
     document.getElementById('loginBtn').addEventListener('click', async () => {
       try {
         const pin = document.getElementById('pinInput').value.trim();
         await loadData(pin);
-        if (state.mode === 'coach') {
-          sessionStorage.setItem(PIN_STORAGE_KEY, pin);
-          activateTab('coach', { scroll: false });
-        } else {
-          sessionStorage.removeItem(PIN_STORAGE_KEY);
-          activateTab('coach', { scroll: false });
-          alert('PIN hatalı');
-        }
+        if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach', { scroll: false }); }
+        else { sessionStorage.removeItem(PIN_STORAGE_KEY); activateTab('coach', { scroll: false }); alert('PIN hatalı'); }
       } catch(e){ alert(e.message); }
     });
     document.getElementById('logoutBtn').addEventListener('click', () => {
-      sessionStorage.removeItem(PIN_STORAGE_KEY);
-      loadData('').then(() => activateTab('coach', { scroll: true }));
+      sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('coach', { scroll: true }));
     });
     document.getElementById('refreshBtn').addEventListener('click', () => loadData(state.pin));
     document.getElementById('searchInput').addEventListener('input', () => {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       if (!state.selectedAthlete && q.length >= 5) {
         const exact = (state.athletes || []).find(a => String(a.accessCode || '').toLowerCase() === q);
-        if (exact) { state.selectedAthlete = exact.name; }
+        if (exact) state.selectedAthlete = exact.name;
       }
       renderAll();
     });
@@ -1205,21 +1059,14 @@
     document.getElementById('upsertForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        const nameVal = aName.value.trim();
-        const yearVal = Number(aYear.value);
-        const bdayVal = aBirthDate.value.trim();
-        const noteVal = aFocusNote.value.trim();
+        const nameVal = aName.value.trim(), yearVal = Number(aYear.value);
         await postCoach({
-          action:'upsert_athlete',
-          name:nameVal,
-          birthYear:yearVal,
-          birthDate:bdayVal,
-          focusNote:noteVal,
-          status:aStatus.value,
+          action:'upsert_athlete', name:nameVal, birthYear:yearVal, birthDate:aBirthDate.value.trim(),
+          focusNote:aFocusNote.value.trim(), status:aStatus.value,
           pbs:{'50ser':pb50ser.value,'100ser':pb100ser.value,'50sirt':pb50sirt.value,'100sirt':pb100sirt.value,'50kur':pb50kur.value}
         });
         const match = (state.athletes || []).find(x => x.name.toLowerCase() === nameVal.toLowerCase());
-        saveLocalNote(match || { name:nameVal, accessCode:makePreviewCode(nameVal, yearVal) }, noteVal);
+        saveLocalNote(match || { name:nameVal, accessCode:makePreviewCode(nameVal, yearVal) }, aFocusNote.value.trim());
         alert('Kaydedildi'); await loadData(state.pin);
       } catch(err) { alert(err.message); }
     });
@@ -1230,7 +1077,13 @@
     document.getElementById('annForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await postCoach({ action:'add_announcement', type:annType.value, title:annTitle.value.trim(), detail:annDetail.value.trim(), active:true });
+        await postCoach({
+          action:'add_announcement',
+          type:annType.value,
+          title:annTitle.value.trim(),
+          detail:normalizeNewlines(annDetail.value).trim(),
+          active:true
+        });
         annTitle.value=''; annDetail.value=''; alert('Duyuru yayınlandı'); await loadData(state.pin);
       } catch(err) { alert(err.message); }
     });
@@ -1250,20 +1103,12 @@
       });
     }
     let redirectedPath = '';
-    try {
-      redirectedPath = sessionStorage.getItem('yt_spa_redirect') || '';
-      if (redirectedPath) sessionStorage.removeItem('yt_spa_redirect');
-    } catch (e) {}
-    if (redirectedPath && redirectedPath.startsWith('/yuzme-takip')) {
-      history.replaceState(null, '', redirectedPath);
-    }
+    try { redirectedPath = sessionStorage.getItem('yt_spa_redirect') || ''; if (redirectedPath) sessionStorage.removeItem('yt_spa_redirect'); } catch (e) {}
+    if (redirectedPath && redirectedPath.startsWith('/yuzme-takip')) history.replaceState(null, '', redirectedPath);
     const initialTab = parseTabFromLocation();
     activateTab(initialTab, { updateHash: false, scroll: false });
     const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
-    loadData(savedPin).catch(() => {
-      sessionStorage.removeItem(PIN_STORAGE_KEY);
-      loadData('');
-    });
+    loadData(savedPin).catch(() => { sessionStorage.removeItem(PIN_STORAGE_KEY); loadData(''); });
   </script>
 </body>
 </html>
