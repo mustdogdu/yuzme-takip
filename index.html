@@ -41,6 +41,19 @@
     .ann-item { background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
     .ann-meta { display:grid; gap:3px; flex:1; min-width:200px; }
     .ann-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .ticker-panel { background:var(--card); border:1px solid rgba(14,165,233,.32); border-radius:14px; padding:12px 14px; display:grid; gap:8px; }
+    .ticker-cards { display:grid; gap:8px; }
+    .ticker-card { background:rgba(14,165,233,.11); border:1px solid rgba(14,165,233,.28); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:pointer; text-align:left; width:100%; }
+    .ticker-card:hover { background:rgba(14,165,233,.19); border-color:rgba(56,189,248,.55); }
+    .ticker-card-body { display:grid; gap:3px; min-width:0; flex:1; }
+    .ticker-card-title { font-size:13px; font-weight:700; color:var(--text); }
+    .ticker-card-preview { font-size:12px; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .ticker-tag { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(14,165,233,.22); color:#7dd3fc; white-space:nowrap; }
+    .ann-modal-backdrop { position:fixed; inset:0; z-index:65; background:rgba(2,6,23,.8); display:flex; align-items:center; justify-content:center; padding:16px; }
+    .ann-modal { width:100%; max-width:520px; background:#131d33; border:1px solid rgba(56,189,248,.45); border-radius:18px; padding:18px; display:grid; gap:12px; box-shadow:0 24px 60px rgba(0,0,0,.55); }
+    .ann-modal-body { font-size:14px; line-height:1.55; color:#e2e8f0; white-space:pre-line; background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:12px; max-height:50vh; overflow-y:auto; }
+    .wa-btn { background:#16a34a; color:#fff; border-color:#16a34a; text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:10px; font-size:13px; font-weight:700; }
+    .wa-btn:hover { background:#15803d; }
     .name-link { background:none; border:none; padding:0; color:var(--text); font-size:15px; font-weight:700; text-align:left; cursor:pointer; }
     .name-link:hover { color:#38bdf8; text-decoration:underline; }
     .focus-wrap { display:grid; gap:12px; }
@@ -79,8 +92,7 @@
     nav.top-nav button.active { color:var(--text); background:var(--card2); border-color:rgba(14,165,233,.45); }
     .pill { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--card2); color:var(--muted); }
     .pill.coach { background:rgba(16,185,129,.2); color:#6ee7b7; }
-    main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; max-width:100%; min-width:0; }
-    .ticker { background:rgba(14,165,233,.15); border:1px solid rgba(14,165,233,.35); border-radius:12px; padding:10px 14px; font-size:13px; }
+    main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; width:100%; min-width:0; }
     .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
     .kpi { background:var(--card); border-radius:14px; padding:12px; }
     .kpi b { font-size:20px; display:block; margin-top:4px; }
@@ -143,7 +155,13 @@
     </div>
   </nav>
   <main>
-    <div id="ticker" class="ticker">Duyurular yükleniyor...</div>
+    <section id="ticker" class="ticker-panel" aria-label="Duyurular">
+      <div class="row">
+        <strong>📢 Duyurular</strong>
+        <span id="tickerCount" class="pill">Yükleniyor...</span>
+      </div>
+      <div id="tickerCards" class="ticker-cards">Duyurular yükleniyor...</div>
+    </section>
     <section id="birthdayPanel" class="bday-panel hidden"></section>
     <section class="kpis">
       <div class="kpi"><span>Sporcu</span><b id="kpiTotal">-</b></div>
@@ -213,6 +231,20 @@
       </div>
     </section>
   </main>
+  <div id="annModalBackdrop" class="ann-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="annModalTitle">
+    <div class="ann-modal">
+      <div class="row">
+        <span id="annModalType" class="ticker-tag">Duyuru</span>
+        <button id="annModalClose" type="button" class="mini">✕</button>
+      </div>
+      <strong id="annModalTitle" style="font-size:18px;color:#f8fafc;"></strong>
+      <div id="annModalBody" class="ann-modal-body"></div>
+      <div class="row" style="justify-content:space-between;padding-top:4px;">
+        <button id="annModalCopy" type="button">Metni Kopyala</button>
+        <a id="annModalWa" class="wa-btn" href="#" target="_blank" rel="noopener noreferrer">💬 WhatsApp'ta Paylaş</a>
+      </div>
+    </div>
+  </div>
   <div id="bdayModalBackdrop" class="bday-modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="bday-modal">
       <div class="row">
@@ -245,7 +277,7 @@
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-11';
+    const SW_VERSION = '2026-12-23-12';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const HOME_URL = 'https://mustdogdu.github.io/yuzme-takip/';
     const TAB_PATHS = {
@@ -304,6 +336,8 @@
 
     let state = { pin:'', mode:'public', activeTab:'', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{} };
     let pendingBirthdayAthlete = null;
+    let activeAnnouncementsCache = [];
+    let currentModalAnnouncementText = '';
     const EVENT_META = [
       ['50ser', '50Serb', 0, 1],
       ['100ser', '100Serb', 2, 3],
@@ -311,6 +345,38 @@
       ['100sirt', '100Sırt', 6, 7],
       ['50kur', '50Kur', 8, 9]
     ];
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function buildAnnouncementShareText(item) {
+      const type = String(item.type || 'Duyuru').trim();
+      const title = String(item.title || '').trim();
+      const detail = String(item.detail || '').trim();
+      const lines = [`🏊 *Yüzme Takip · ${type}*`, `*${title}*`];
+      if (detail) lines.push('', detail);
+      lines.push('', `Panel: ${HOME_URL}`);
+      return lines.join('\n');
+    }
+    function openAnnouncementModal(index) {
+      const item = activeAnnouncementsCache[index];
+      if (!item) return;
+      document.getElementById('annModalType').textContent = item.type || 'Duyuru';
+      document.getElementById('annModalTitle').textContent = item.title || 'Duyuru';
+      const detailText = String(item.detail || '').trim() || 'Bu duyuru için ek detay girilmemiş.';
+      document.getElementById('annModalBody').textContent = detailText;
+      currentModalAnnouncementText = buildAnnouncementShareText(item);
+      const waLink = document.getElementById('annModalWa');
+      waLink.href = `https://wa.me/?text=${encodeURIComponent(currentModalAnnouncementText)}`;
+      document.getElementById('annModalBackdrop').classList.remove('hidden');
+    }
+    function closeAnnouncementModal() {
+      document.getElementById('annModalBackdrop').classList.add('hidden');
+    }
     function getBasePath() {
       const p = location.pathname;
       const idx = p.indexOf('/yuzme-takip');
@@ -992,13 +1058,29 @@
       coachPanel.classList.toggle('hidden', !isCoach);
 
       const seenAnn = new Set();
-      const activeAnn = (state.announcements || []).filter(a => {
+      activeAnnouncementsCache = (state.announcements || []).filter(a => {
         if (!a.active) return false;
         const k = `${String(a.type||'').trim().toLowerCase()}|${String(a.title||'').trim().toLowerCase()}`;
         if (seenAnn.has(k)) return false; seenAnn.add(k); return true;
       });
-      document.getElementById('ticker').innerHTML = activeAnn.length
-        ? activeAnn.slice(0,2).map(a => `<b>${a.type}:</b> ${a.title}`).join(' • ') : 'Aktif duyuru yok.';
+      document.getElementById('tickerCount').textContent = activeAnnouncementsCache.length ? `${activeAnnouncementsCache.length} aktif` : 'Yok';
+      document.getElementById('tickerCards').innerHTML = activeAnnouncementsCache.length
+        ? activeAnnouncementsCache.map((a, idx) => {
+            const preview = String(a.detail || '').trim() || 'Detayları görmek için dokunun.';
+            const waText = encodeURIComponent(buildAnnouncementShareText(a));
+            return `<div class="ticker-card" role="button" tabindex="0" onclick="openAnnouncementModal(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAnnouncementModal(${idx});}">
+              <div class="ticker-card-body">
+                <div class="row">
+                  <span class="ticker-tag">${escapeHtml(a.type || 'Duyuru')}</span>
+                  <span style="font-size:11px;color:var(--muted);">Detay için dokun →</span>
+                </div>
+                <div class="ticker-card-title">${escapeHtml(a.title || '')}</div>
+                <div class="ticker-card-preview">${escapeHtml(preview)}</div>
+              </div>
+              <a class="wa-btn" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="WhatsApp veli grubunda paylaş">WhatsApp</a>
+            </div>`;
+          }).join('')
+        : '<span style="font-size:13px;color:var(--muted);">Aktif duyuru yok.</span>';
 
       const athletes = state.athletes || [];
       renderBirthdayPanel(athletes);
@@ -1049,10 +1131,23 @@
       if (isCoach && state.activeTab === 'coach') {
         const list = state.announcements || [];
         document.getElementById('coachAnnList').innerHTML = list.length
-          ? list.map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${item.type}] ${item.title}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><span style="font-size:12px;color:var(--muted);">${item.detail || ''}</span></div><div class="ann-actions"><button type="button" class="mini" onclick="toggleAnnouncement(${item.rowIndex})">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" onclick="editAnnouncement(${item.rowIndex})">Düzenle</button><button type="button" class="mini danger" onclick="deleteAnnouncement(${item.rowIndex})">Sil</button></div></div>`).join('')
+          ? list.map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><span style="font-size:12px;color:var(--muted);">${escapeHtml(item.detail || '')}</span></div><div class="ann-actions"><button type="button" class="mini" onclick="toggleAnnouncement(${item.rowIndex})">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" onclick="editAnnouncement(${item.rowIndex})">Düzenle</button><button type="button" class="mini danger" onclick="deleteAnnouncement(${item.rowIndex})">Sil</button></div></div>`).join('')
           : '<span style="font-size:12px;color:var(--muted);">Kayıtlı duyuru yok.</span>';
       }
     }
+    document.getElementById('annModalClose').addEventListener('click', closeAnnouncementModal);
+    document.getElementById('annModalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'annModalBackdrop') closeAnnouncementModal();
+    });
+    document.getElementById('annModalCopy').addEventListener('click', async () => {
+      if (!currentModalAnnouncementText) return;
+      try {
+        await navigator.clipboard.writeText(currentModalAnnouncementText);
+        alert('Duyuru metni panoya kopyalandı.');
+      } catch (e) {
+        alert('Kopyalama desteklenmedi; WhatsApp butonunu kullanabilirsin.');
+      }
+    });
     document.getElementById('brandHomeLink').addEventListener('click', (e) => {
       e.preventDefault();
       state.selectedAthlete = '';
