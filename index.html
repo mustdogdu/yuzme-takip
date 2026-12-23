@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yüzme Takip · Performans Paneli</title>
   <base href="/yuzme-takip/" />
-  <link rel="manifest" href="./manifest.webmanifest?v=2026-12-24-05" />
+  <link rel="manifest" href="./manifest.webmanifest?v=2026-12-24-06" />
   <meta name="theme-color" content="#0ea5e9" />
-  <link rel="stylesheet" href="./css/app.css?v=2026-12-24-05" />
+  <link rel="stylesheet" href="./css/app.css?v=2026-12-24-06" />
 </head>
 <body>
   <header class="app-header">
@@ -68,7 +68,6 @@
           <div id="athleteGrid" class="grid"></div>
         </div>
         <div id="focusView" class="focus-wrap hidden"></div>
-        <div id="lifeguardAttendanceMount" class="hidden" style="margin-top:12px;"></div>
       </div>
     </section>
 
@@ -78,7 +77,15 @@
         <button id="loginBtn" class="primary" type="button">Giriş</button>
       </div>
       <div id="coachPanel" class="hidden" style="display:grid;gap:12px;">
-        <div class="row"><span class="pill coach">Antrenör Modu</span><button id="logoutBtn" type="button">Çıkış</button></div>
+        <div class="row coach-only">
+          <span class="pill coach">Antrenör Modu</span>
+          <button id="logoutBtn" type="button">Çıkış</button>
+        </div>
+
+        <div id="lifeguardHeaderBar" class="row hidden">
+          <span id="lifeguardModeBadge" class="pill staff">Cankurtaran Yoklama Modu</span>
+          <button id="lifeguardLogoutBtn" type="button" class="mini">Çıkış</button>
+        </div>
 
         <div id="attendanceCard" class="card" style="display:grid;gap:8px;background:var(--card2);">
           <div class="row">
@@ -98,33 +105,7 @@
           <div class="hint">İstediğin günün yoklamasını düzenleyip <b>Sheets'e Kaydet</b> dersen aynı Tarih + Kod satırı güncellenir (çoğalmaz).</div>
         </div>
 
-        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Sporcu / Cankurtaran Şifre Sıfırlama &amp; Durum Tablosu</strong>
-          <div class="row">
-            <input id="resetCodeInput" placeholder="Erişim kodu (örn. MESİAL2017 veya CK-01)" style="flex:1;min-width:180px;" />
-            <button id="resetAuthBtn" type="button" class="mini primary">Şifreyi Sıfırla</button>
-          </div>
-          <div id="coachAuthSummary" class="hint"></div>
-          <div class="row">
-            <input id="authSearchInput" placeholder="Kod veya ad ara..." style="flex:1;min-width:160px;" />
-            <select id="authStatusFilter">
-              <option value="">Tüm Durumlar</option>
-              <option value="Kurulum Bekliyor">Kurulum Bekliyor</option>
-              <option value="Sıfırlandı">Sıfırlandı</option>
-              <option value="Aktif">Aktif</option>
-            </select>
-          </div>
-          <div class="coach-table-wrap">
-            <table class="coach-table">
-              <thead>
-                <tr><th>Sporcu</th><th>Yıl</th><th>Kod</th><th>Durum</th><th>İşlem</th></tr>
-              </thead>
-              <tbody id="authStatusTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <form id="upsertForm" class="card" style="display:grid;gap:8px;background:var(--card2);">
+        <form id="upsertForm" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Sporcu Ekle / PB Güncelle (sn)</strong>
           <div class="row">
             <input id="aName" placeholder="Ad Soyad" required style="flex:1.4;min-width:160px;" />
@@ -148,7 +129,7 @@
           </div>
         </form>
 
-        <form id="annForm" class="card" style="display:grid;gap:10px;background:var(--card2);">
+        <form id="annForm" class="card coach-only" style="display:grid;gap:10px;background:var(--card2);">
           <div class="row">
             <strong>Yeni Duyuru</strong>
             <select id="annType"><option>Yarış</option><option>Ölçüm</option><option>Tatil</option><option>Duyuru</option></select>
@@ -160,18 +141,44 @@
           </div>
         </form>
 
-        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
+        <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Mevcut Duyurular</strong>
           <div id="coachAnnList" class="ann-list"></div>
         </div>
 
-        <div class="card" style="display:grid;gap:8px;background:var(--card2);">
+        <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Yedek / Dışa Aktarım</strong>
           <div class="row">
             <button id="exportCsvBtn" type="button" class="primary">Sporcu Yedek CSV İndir</button>
             <button id="exportJsonBtn" type="button">Tam JSON Yedek İndir</button>
           </div>
           <div class="hint">Sezon sonu veya veli toplantısı öncesi sporcu listesi, PB süreleri, bölgeler, yıldız ve katılım oranlarını tek dosyada alır.</div>
+        </div>
+
+        <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Sporcu / Cankurtaran Şifre Sıfırlama &amp; Durum Tablosu</strong>
+          <div class="row">
+            <input id="resetCodeInput" placeholder="Erişim kodu (örn. MESİAL2017 veya CK-01)" style="flex:1;min-width:180px;" />
+            <button id="resetAuthBtn" type="button" class="mini primary">Şifreyi Sıfırla</button>
+          </div>
+          <div id="coachAuthSummary" class="hint"></div>
+          <div class="row">
+            <input id="authSearchInput" placeholder="Kod veya ad ara..." style="flex:1;min-width:160px;" />
+            <select id="authStatusFilter">
+              <option value="">Tüm Durumlar</option>
+              <option value="Kurulum Bekliyor">Kurulum Bekliyor</option>
+              <option value="Sıfırlandı">Sıfırlandı</option>
+              <option value="Aktif">Aktif</option>
+            </select>
+          </div>
+          <div class="coach-table-wrap">
+            <table class="coach-table">
+              <thead>
+                <tr><th>Sporcu</th><th>Yıl</th><th>Kod</th><th>Durum</th><th>İşlem</th></tr>
+              </thead>
+              <tbody id="authStatusTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -254,11 +261,11 @@
       </div>
       <div id="bdayModalAthlete" style="font-size:13px;color:#94a3b8;"></div>
       <label>
-1. En Güçlü Kulaç (Elle düzenleyebilirsin)
+        1. En Güçlü Kulaç (Elle düzenleyebilirsin)
         <input id="bdayStrokeInput" type="text" placeholder="Örn. 50m Serbest & Sırtüstü Yıldızı" />
       </label>
       <label>
-2. Yeni Sezon Dileği (20 seçenekten seç)
+        2. Yeni Sezon Dileği (20 seçenekten seç)
         <select id="bdayWishSelect"></select>
       </label>
       <div class="row" style="font-size:12px;color:#94a3b8;">
@@ -278,6 +285,6 @@
     <button data-tab="coach" type="button">Antrenör</button>
   </nav>
 
-  <script type="module" src="./js/app.js?v=2026-12-24-05"></script>
+  <script type="module" src="./js/app.js?v=2026-12-24-06"></script>
 </body>
 </html>
