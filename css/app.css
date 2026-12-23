@@ -47,10 +47,10 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.att-c-var { color: #6ee7b7; }      /* Var: yeşil */
-.att-c-gec { color: #fcd34d; }      /* Geç: sarı */
-.att-c-izin { color: #fb923c; }     /* İzinli: turuncu */
-.att-c-yok { color: #fca5a5; }      /* Yok: kırmızı */
+.att-c-var { color: #6ee7b7; }
+.att-c-gec { color: #fcd34d; }
+.att-c-izin { color: #fb923c; }
+.att-c-yok { color: #fca5a5; }
 .bday-countdown {
   font-size: 11px;
   color: #fcd34d;
@@ -122,6 +122,13 @@ nav.top-nav button.active { color:var(--text); background:var(--card2); border-c
 .pill { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--card2); color:var(--muted); }
 .pill.coach { background:rgba(16,185,129,.2); color:#6ee7b7; }
 .pill.staff { background:rgba(14,165,233,.22); color:#7dd3fc; }
+.athlete .row > .pill,
+.focus-card .row > .pill {
+  background: #060a12;
+  color: #f8fafc;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
 main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; max-width:100%; min-width:0; }
 .ticker { background:rgba(14,165,233,.15); border:1px solid rgba(14,165,233,.35); border-radius:12px; padding:10px 14px; font-size:13px; cursor:pointer; }
 .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
