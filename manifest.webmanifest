@@ -1,7 +1,8 @@
 {
-  "name": "Yüzme Baraj & PB Takip",
+  "name": "🏊 Yüzme Takip · Performans & Baraj Paneli",
   "short_name": "Yüzme Takip",
-  "start_url": "./index.html",
+  "scope": "/yuzme-takip/",
+  "start_url": "/yuzme-takip/",
   "display": "standalone",
   "background_color": "#0b1220",
   "theme_color": "#0ea5e9",
