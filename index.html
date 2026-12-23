@@ -121,7 +121,7 @@
   <nav class="top-nav" aria-label="Ana menü">
     <div class="top-nav-inner">
       <button data-tab="overview" type="button">Barajlar</button>
-      <button data-tab="athletes" class="active" type="button">Sporcular</button>
+      <button data-tab="athletes" type="button">Sporcular</button>
       <button data-tab="coach" type="button">Antrenör</button>
     </div>
   </nav>
@@ -140,7 +140,7 @@
       <div class="table-wrap"><table id="benchTable"></table></div>
       <div class="bench-note">🟢 Yeşil: Hedef baraj · 🟡 Sarı: Koruma sınırı · ⬜ Gri: PB girilmemiş</div>
     </section>
-    <section id="tab-athletes" class="card">
+    <section id="tab-athletes" class="card hidden">
       <div id="listView">
         <div class="row" style="margin-bottom:10px;">
           <input id="searchInput" placeholder="Ad veya kod ara (örn. ÖİD2018)" style="flex:1;min-width:160px;" />
@@ -223,12 +223,12 @@
   </div>
   <nav class="bottom" aria-label="Alt menü">
     <button data-tab="overview" type="button">Barajlar</button>
-    <button data-tab="athletes" class="active" type="button">Sporcular</button>
+    <button data-tab="athletes" type="button">Sporcular</button>
     <button data-tab="coach" type="button">Antrenör</button>
   </nav>
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-    const SW_VERSION = '2026-12-23-6';
+    const SW_VERSION = '2026-12-23-7';
     const PIN_STORAGE_KEY = 'yt_coach_pin_session';
     const BIRTHDAY_WINDOW_DAYS = 10;
     const BIRTHDAY_WISHES = [
@@ -273,7 +273,7 @@
     document.getElementById('seasonGoalsList').innerHTML =
       SEASON_GOALS.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
 
-    let state = { pin:'', mode:'public', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{} };
+    let state = { pin:'', mode:'public', activeTab:'', athletes:[], announcements:[], benchmarks:[], selectedAthlete:'', notes:{} };
     let pendingBirthdayAthlete = null;
     const EVENT_META = [
       ['50ser', '50Serb', 0, 1],
@@ -293,12 +293,15 @@
     }
     function activateTab(tabName, options = {}) {
       const valid = ['overview', 'athletes', 'coach'];
-      const targetTab = valid.includes(tabName) ? tabName : 'athletes';
+      const targetTab = valid.includes(tabName) ? tabName : '';
+      state.activeTab = targetTab;
+
       document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(b => {
-        const active = b.dataset.tab === targetTab;
+        const active = Boolean(targetTab) && b.dataset.tab === targetTab;
         b.classList.toggle('active', active);
         b.setAttribute('aria-current', active ? 'page' : 'false');
       });
+
       valid.forEach(id => {
         const sec = document.getElementById('tab-' + id);
         if (!sec) return;
@@ -306,6 +309,7 @@
         sec.classList.toggle('hidden', !isTarget);
         if (isTarget) sec.hidden = false;
       });
+
       if (targetTab === 'coach') {
         const isCoach = state.mode === 'coach';
         const pinPanel = document.getElementById('pinPanel');
@@ -316,10 +320,15 @@
         }
         if (coachPanel) coachPanel.classList.toggle('hidden', !isCoach);
       }
-      if (options.updateHash !== false && location.hash !== `#${targetTab}`) {
-        history.replaceState(null, '', `#${targetTab}`);
+
+      if (options.updateHash !== false) {
+        const desiredHash = targetTab ? `#${targetTab}` : '';
+        if (location.hash !== desiredHash) {
+          history.replaceState(null, '', desiredHash || (location.pathname + location.search));
+        }
       }
-      if (options.scroll) {
+
+      if (options.scroll && targetTab) {
         requestAnimationFrame(() => {
           const targetEl =
             targetTab === 'coach' && state.mode !== 'coach'
@@ -519,7 +528,7 @@
       });
     }
     function buildGapChips(athlete) { return getGapEntries(athlete).map(g => `<span class="gap-chip ${g.cls}">${g.lbl}: ${g.text}</span>`).join(''); }
-    function openAthleteFocus(name) { state.selectedAthlete = name; activateTab('athletes', { updateHash:false, scroll:false }); renderAll(); window.scrollTo({ top:0, behavior:'smooth' }); }
+    function openAthleteFocus(name) { state.selectedAthlete = name; activateTab('athletes', { updateHash:true, scroll:false }); renderAll(); window.scrollTo({ top:0, behavior:'smooth' }); }
     function closeAthleteFocus() { state.selectedAthlete = ''; renderAll(); }
     function fillCoachForm(athleteName) {
       const a = (state.athletes || []).find(item => item.name === athleteName);
@@ -861,7 +870,7 @@
       const data = await (await fetch(url, { cache: 'no-store' })).json();
       if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
       const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
-      state = { ...state, ...data, pin, selectedAthlete:state.selectedAthlete, notes:savedNotes }; renderAll();
+      state = { ...state, ...data, pin, activeTab:state.activeTab, selectedAthlete:state.selectedAthlete, notes:savedNotes }; renderAll();
     }
     function renderAthleteCardHtml(a, isCoach, isFocus) {
       const entries = Object.entries(a.zones || {});
@@ -957,32 +966,36 @@
       document.getElementById('kpiRed').textContent = red;
       document.getElementById('kpiAtt').textContent = n ? `%${Math.round(sum/n)}` : '—';
 
-      const sortedBench = [...(state.benchmarks || [])].sort((a,b) => Number(b.year || 0) - Number(a.year || 0));
-      document.getElementById('benchTable').innerHTML =
-        '<tr><th>Yıl</th><th>Kats.</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr>' +
-        sortedBench.map(b => {
-          const v = (b.values || []).map(cleanTime);
-          const cell = (g,y) => `<span class="t-pair"><span class="t-g">🟢 ${g}</span><span class="t-y">🟡 ${y}</span></span>`;
-          return `<tr><td class="bench-year">${b.year}</td><td>${Number(b.coeff||1).toFixed(2)}</td><td>${cell(v[0],v[1])}</td><td>${cell(v[2],v[3])}</td><td>${cell(v[4],v[5])}</td><td>${cell(v[6],v[7])}</td><td>${cell(v[8],v[9])}</td></tr>`;
-        }).join('');
-
-      const years = [...new Set(athletes.map(a => a.birthYear).filter(Boolean))].sort((a,b)=>b-a);
-      const yf = document.getElementById('yearFilter'); const curY = yf.value;
-      yf.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y)===curY?'selected':''}>${y}</option>`).join('');
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const filtered = athletes.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode||'').toLowerCase().includes(q)) && (!curY || String(a.birthYear)===curY));
-
-      const focusAthlete = state.selectedAthlete ? athletes.find(a => a.name === state.selectedAthlete) : null;
-      const listView = document.getElementById('listView'); const focusView = document.getElementById('focusView');
-      if (focusAthlete) {
-        listView.classList.add('hidden'); focusView.classList.remove('hidden');
-        focusView.innerHTML = `<div class="row"><button type="button" onclick="closeAthleteFocus()">← Tüm Sporculara Dön</button><span class="pill">${isCoach ? 'Antrenör Görünümü' : 'Veli Görünümü'}</span></div>${renderAthleteCardHtml(focusAthlete, isCoach, true)}`;
-      } else {
-        focusView.classList.add('hidden'); listView.classList.remove('hidden');
-        document.getElementById('athleteGrid').innerHTML = filtered.map(a => renderAthleteCardHtml(a, isCoach, false)).join('');
+      if (state.activeTab === 'overview') {
+        const sortedBench = [...(state.benchmarks || [])].sort((a,b) => Number(b.year || 0) - Number(a.year || 0));
+        document.getElementById('benchTable').innerHTML =
+          '<tr><th>Yıl</th><th>Kats.</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr>' +
+          sortedBench.map(b => {
+            const v = (b.values || []).map(cleanTime);
+            const cell = (g,y) => `<span class="t-pair"><span class="t-g">🟢 ${g}</span><span class="t-y">🟡 ${y}</span></span>`;
+            return `<tr><td class="bench-year">${b.year}</td><td>${Number(b.coeff||1).toFixed(2)}</td><td>${cell(v[0],v[1])}</td><td>${cell(v[2],v[3])}</td><td>${cell(v[4],v[5])}</td><td>${cell(v[6],v[7])}</td><td>${cell(v[8],v[9])}</td></tr>`;
+          }).join('');
       }
 
-      if (isCoach) {
+      if (state.activeTab === 'athletes') {
+        const years = [...new Set(athletes.map(a => a.birthYear).filter(Boolean))].sort((a,b)=>b-a);
+        const yf = document.getElementById('yearFilter'); const curY = yf.value;
+        yf.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y)===curY?'selected':''}>${y}</option>`).join('');
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const filtered = athletes.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode||'').toLowerCase().includes(q)) && (!curY || String(a.birthYear)===curY));
+
+        const focusAthlete = state.selectedAthlete ? athletes.find(a => a.name === state.selectedAthlete) : null;
+        const listView = document.getElementById('listView'); const focusView = document.getElementById('focusView');
+        if (focusAthlete) {
+          listView.classList.add('hidden'); focusView.classList.remove('hidden');
+          focusView.innerHTML = `<div class="row"><button type="button" onclick="closeAthleteFocus()">← Tüm Sporculara Dön</button><span class="pill">${isCoach ? 'Antrenör Görünümü' : 'Veli Görünümü'}</span></div>${renderAthleteCardHtml(focusAthlete, isCoach, true)}`;
+        } else {
+          focusView.classList.add('hidden'); listView.classList.remove('hidden');
+          document.getElementById('athleteGrid').innerHTML = filtered.map(a => renderAthleteCardHtml(a, isCoach, false)).join('');
+        }
+      }
+
+      if (isCoach && state.activeTab === 'coach') {
         const list = state.announcements || [];
         document.getElementById('coachAnnList').innerHTML = list.length
           ? list.map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${item.type}] ${item.title}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><span style="font-size:12px;color:var(--muted);">${item.detail || ''}</span></div><div class="ann-actions"><button type="button" class="mini" onclick="toggleAnnouncement(${item.rowIndex})">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" onclick="editAnnouncement(${item.rowIndex})">Düzenle</button><button type="button" class="mini danger" onclick="deleteAnnouncement(${item.rowIndex})">Sil</button></div></div>`).join('')
@@ -1000,13 +1013,18 @@
       await downloadSharePng(name, { birthday: true, customStroke, customWish });
     });
     document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => {
-      activateTab(btn.dataset.tab, { scroll: true });
+      const nextTab = state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab;
+      activateTab(nextTab, { scroll: Boolean(nextTab) });
+      renderAll();
     }));
     window.addEventListener('hashchange', () => {
       const hashTab = location.hash.replace(/^#/, '');
       if (['overview', 'athletes', 'coach'].includes(hashTab)) {
         activateTab(hashTab, { updateHash: false, scroll: true });
+      } else {
+        activateTab('', { updateHash: false, scroll: false });
       }
+      renderAll();
     });
     document.getElementById('loginBtn').addEventListener('click', async () => {
       try {
@@ -1086,6 +1104,8 @@
     const initialHashTab = location.hash.replace(/^#/, '');
     if (['overview', 'athletes', 'coach'].includes(initialHashTab)) {
       activateTab(initialHashTab, { updateHash: false, scroll: false });
+    } else {
+      activateTab('', { updateHash: false, scroll: false });
     }
     const savedPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
     loadData(savedPin).catch(() => {
