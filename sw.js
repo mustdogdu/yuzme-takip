@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Çerkeş Yüzme • Mustafa Doğdu</title>
   <base href="/yuzme-takip/" />
-  <link rel="manifest" href="./manifest.json?v=2026-12-25-02" />
+  <link rel="manifest" href="./manifest.json?v=2026-12-25-03" />
   <meta name="theme-color" content="#0b1220" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
