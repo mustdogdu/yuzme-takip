@@ -465,13 +465,17 @@ body.subtab-active #dailyQuizMount { display:none !important; }
 /* Veli Takım Stil & Yıldız Listesi (tıklanamayan) */
 .parent-roster-card {
   margin-top: 14px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 .parent-roster-head,
 .parent-roster-row {
   display: grid;
-  grid-template-columns: minmax(170px, 1.35fr) minmax(260px, 3fr) 96px;
+  grid-template-columns: minmax(170px, 1.35fr) minmax(260px, 3fr) minmax(112px, auto);
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 .parent-roster-head {
   padding: 8px 10px;
@@ -511,22 +515,34 @@ body.subtab-active #dailyQuizMount { display:none !important; }
 .parent-roster-zones {
   margin: 0;
   flex-wrap: wrap;
+  min-width: 0;
 }
-.parent-roster-stars {
+.parent-roster-card .parent-roster-stars {
   text-align: right;
-  font-size: 15px;
-  letter-spacing: 1px;
+  font-size: 20px;
+  letter-spacing: 2px;
+  line-height: 1;
   color: #fbbf24;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 @media (max-width: 720px) {
+  .parent-roster-card {
+    padding: 12px 10px;
+  }
   .parent-roster-head {
     display: none;
   }
   .parent-roster-row {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px 6px;
   }
   .parent-roster-zones {
     grid-column: 1 / -1;
+  }
+  .parent-roster-card .parent-roster-stars {
+    font-size: 17px;
+    letter-spacing: 1px;
   }
 }
