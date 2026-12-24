@@ -92,6 +92,8 @@ export function renderCoachAuthTable(state, onReset) {
         </tr>`;
       }).join('')
     : '<tr><td colspan="5" class="hint">Kayıt bulunamadı.</td></tr>';
+  const authWrap = tbody.closest('.coach-table-wrap, .table-wrap');
+  if (authWrap) authWrap.classList.add('auth-table-scroll');
   tbody.onclick = (e) => {
     const wpBtn = e.target.closest('button[data-wp-name]');
     if (wpBtn) return shareAccessCodeWhatsApp(athletes, wpBtn.getAttribute('data-wp-name'));
