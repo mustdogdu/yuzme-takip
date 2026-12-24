@@ -1,7 +1,30 @@
 import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, closeAuthModal, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
-import { calcStarSystem, cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
+import { calcStarSystem, cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
+
+const STRONG_STROKE_OPTIONS = [
+  '50m Serbest Yıldızı',
+  '100m Serbest Yıldızı',
+  '50m Sırtüstü Yıldızı',
+  '100m Sırtüstü Yıldızı',
+  '50m Kurbağalama Yıldızı',
+  'Serbest & Sırtüstü Yıldızı',
+  'Kulaç Tekniği Ustası',
+  'Çıkış & Dönüş Uzmanı',
+  'Suyun Ritmi',
+  'Kulvar Hakimiyeti',
+  'Hız & Dayanıklılık Adayı',
+  'Minikler Baraj Avcısı',
+  'Yeni Sezon Sürprizi',
+  'Temiz Nefes & Duruş',
+  'Sprint Kraliçesi / Kralı',
+  'Mesafe Kontrolcüsü',
+  'Teknik Gelişim Yıldızı',
+  'Takım Ruhu Lideri',
+  'Azim & Disiplin Rozeti',
+  'Havuzun Enerjisi'
+];
 
 const goalsEl = document.getElementById('seasonGoalsList');
 if (goalsEl) {
@@ -216,8 +239,20 @@ document.addEventListener('click', async (e) => {
   if (bdayBtn) {
     pendingBirthdayAthlete = state.athletes.find(x => x.name === bdayBtn.getAttribute('data-bday-name'));
     if (!pendingBirthdayAthlete) return;
-    document.getElementById('bdayModalAthlete').textContent = pendingBirthdayAthlete.name;
-    document.getElementById('bdayWishSelect').innerHTML = BIRTHDAY_WISHES.map((w, i) => `<option value="${escapeHtml(w)}">${i + 1}. ${escapeHtml(w)}</option>`).join('');
+    const bday = getBirthdayInfo(pendingBirthdayAthlete);
+    document.getElementById('bdayModalAthlete').textContent =
+      `${pendingBirthdayAthlete.name}${bday ? ` · ${bday.label} (${bday.turningAge} yaş)` : ''}`;
+    const autoStroke = getDefaultStrongStroke(pendingBirthdayAthlete);
+    const strokeList = document.getElementById('bdayStrokeOptions');
+    if (strokeList) {
+      const merged = [autoStroke, ...STRONG_STROKE_OPTIONS.filter(x => x !== autoStroke)].slice(0, 20);
+      strokeList.innerHTML = merged.map(opt => `<option value="${escapeHtml(opt)}"></option>`).join('');
+    }
+    const strokeInput = document.getElementById('bdayStrokeInput');
+    if (strokeInput) strokeInput.value = autoStroke;
+    document.getElementById('bdayWishSelect').innerHTML = BIRTHDAY_WISHES
+      .map((w, i) => `<option value="${escapeHtml(w)}">${i + 1}. ${escapeHtml(w)}</option>`)
+      .join('');
     document.getElementById('bdayModalBackdrop').classList.remove('hidden');
     return;
   }
@@ -297,7 +332,11 @@ if (bdayModalClose && bdayModalCancel) {
 }
 document.getElementById('bdayModalDownload')?.addEventListener('click', async () => {
   if (!pendingBirthdayAthlete) return;
-  await downloadSharePng(state, pendingBirthdayAthlete.name, { birthday: true, customWish: document.getElementById('bdayWishSelect').value });
+  await downloadSharePng(state, pendingBirthdayAthlete.name, {
+    birthday: true,
+    customWish: document.getElementById('bdayWishSelect').value,
+    strongStroke: document.getElementById('bdayStrokeInput')?.value || ''
+  });
   document.getElementById('bdayModalBackdrop')?.classList.add('hidden');
 });
 document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
