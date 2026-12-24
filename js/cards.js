@@ -252,7 +252,14 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
   const list = Array.isArray(athletes) ? athletes : [];
   if (!list.length) return '';
 
-  const rows = list.map(a => {
+  const sortedList = [...list].sort((a, b) => {
+    const aOwn = ownCode && String(a.accessCode || '').trim().toUpperCase() === ownCode ? 0 : 1;
+    const bOwn = ownCode && String(b.accessCode || '').trim().toUpperCase() === ownCode ? 0 : 1;
+    if (aOwn !== bOwn) return aOwn - bOwn;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'tr', { sensitivity: 'base' });
+  });
+
+  const rows = sortedList.map(a => {
     const code = String(a.accessCode || '').trim().toUpperCase();
     const isOwn = Boolean(ownCode && code === ownCode);
     const star = calcStarSystem(state, a);
@@ -276,7 +283,7 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
     `<section class="card parent-roster-card" aria-label="Takım Stil ve Yıldız Listesi">` +
       `<div class="row">` +
         `<strong>Takım Stil &amp; Yıldız Listesi</strong>` +
-        `<span class="pill">${list.length} sporcu</span>` +
+        `<span class="pill">${sortedList.length} sporcu</span>` +
       `</div>` +
       `<div class="parent-roster-head">` +
         `<span>Adı Soyadı</span>` +
