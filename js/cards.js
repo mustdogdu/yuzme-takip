@@ -19,10 +19,10 @@ export function parseSec(val) {
 }
 export function zoneKind(z) {
   const s = String(z || '').toUpperCase();
-  if (s.includes('YEŞ') || s.includes('YES')) return { label: '🟢 Yeşil', cls: 'YESIL', score: 100 };
-  if (s.includes('SARI')) return { label: '🟡 Sarı', cls: 'SARI', score: 60 };
-  if (s.includes('KIRM')) return { label: '🔴 Kırmızı', cls: 'KIRMIZI', score: 25 };
-  return { label: '⬜ Boş', cls: 'BOS', score: 0 };
+  if (s.includes('YEŞ') || s.includes('YES')) return { label: '🟢', cls: 'YESIL', score: 100 };
+  if (s.includes('SARI')) return { label: '🟡', cls: 'SARI', score: 60 };
+  if (s.includes('KIRM')) return { label: '🔴', cls: 'KIRMIZI', score: 25 };
+  return { label: '⬜', cls: 'BOS', score: 0 };
 }
 export function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -259,7 +259,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     : `<span class="pill">${escapeHtml(a.accessCode || '')}</span>`;
   const gaps = getGapEntries(state, a);
   const gapMap = new Map(gaps.map(g => [normalizeEventLabel(g.lbl), g]));
-  const pbHtml = a.pbs
+  const pbHtml = (isFocus && a.pbs)
     ? `<div class="pb-grid">${EVENT_META.map(([k, rawLbl]) => {
         const lbl = normalizeEventLabel(rawLbl);
         const val = cleanTime(a.pbs[k]);
