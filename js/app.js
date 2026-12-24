@@ -72,6 +72,15 @@ function activateTab(tabName, options = {}) {
     if (location.pathname !== desired || location.hash) history.replaceState(null, '', desired + (location.search || ''));
   }
 }
+function moveQuizCardToCoachPanelBottom() {
+  const coachPanel = document.getElementById('coachPanel');
+  const quizBody = document.getElementById('coachQuizTableBody');
+  if (!coachPanel || !quizBody) return;
+  const quizCard = document.getElementById('coachQuizCard') || quizBody.closest('.card, section, [data-quiz-card]');
+  if (quizCard && quizCard.parentElement && coachPanel.contains(quizCard) && coachPanel.lastElementChild !== quizCard) {
+    coachPanel.appendChild(quizCard);
+  }
+}
 async function loadData(pin = '') {
   state.pin = pin;
   let url = `${API_URL}?action=public&_t=${Date.now()}`;
@@ -212,6 +221,7 @@ function renderAll() {
         await loadData(state.pin);
       });
       renderCoachQuizStatusTable(state);
+      moveQuizCardToCoachPanelBottom();
       const annListEl = document.getElementById('coachAnnList');
       if (annListEl) {
         annListEl.innerHTML = (state.announcements || []).map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><div class="ann-detail-preview">${escapeHtml(normalizeNewlines(item.detail || ''))}</div></div><div class="ann-actions"><button type="button" class="mini" data-ann-toggle="${item.rowIndex}">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" data-ann-edit="${item.rowIndex}">Düzenle</button><button type="button" class="mini danger" data-ann-del="${item.rowIndex}">Sil</button></div></div>`).join('') || '<span class="hint">Duyuru yok.</span>';
