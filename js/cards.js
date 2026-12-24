@@ -79,7 +79,7 @@ function calcUpperAgeBonus(state, athlete) {
   }
 
   const birthYear = Number(athlete && athlete.birthYear);
-  const pbs = athlete && athlete.pbs;
+  const pbs = athlete && (athlete.pbs || athlete.personalBests || athlete.pb);
   const benchmarks = state && state.benchmarks;
   if (birthYear && pbs && Array.isArray(benchmarks) && benchmarks.length) {
     const benchByYear = new Map(benchmarks.map(b => [Number(b.year), b.values]));
@@ -164,7 +164,7 @@ function renderColoredCountsHtml(attInfo) {
 export function getGapEntries(state, athlete) {
   if (Array.isArray(athlete.gaps) && athlete.gaps.length) return athlete.gaps.map(g => ({ lbl: normalizeEventLabel(g.lbl || g.key), text: g.text, cls: g.cls || '' }));
   const bench = (state.benchmarks || []).find(b => Number(b.year) === Number(athlete.birthYear));
-  const zones = athlete.zones || {}, pbs = athlete.pbs || {};
+  const zones = athlete.zones || {}, pbs = athlete.pbs || athlete.personalBests || athlete.pb || {};
   return EVENT_META.map(([key, rawLbl, gIdx, yIdx]) => {
     const lbl = normalizeEventLabel(rawLbl), zCls = zoneKind(zones[key]).cls, pbSec = parseSec(pbs[key]);
     if (pbSec === null) return { lbl, text: zCls === 'YESIL' ? 'Hedef' : zCls === 'SARI' ? 'Sarı' : zCls === 'KIRMIZI' ? 'Sınır dışı' : 'Eksik', cls: zCls === 'YESIL' ? 'ok' : zCls === 'SARI' ? 'warn' : 'miss' };
@@ -247,6 +247,46 @@ function renderParentScienceBoxHtml(sci) {
     (summary.measuredAt ? `<span style="color:var(--muted);">Ölçüm Tarihi: ${escapeHtml(summary.measuredAt)}</span>` : '') +
     `</div>`;
 }
+export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
+  const ownCode = String(ownAccessCode || '').trim().toUpperCase();
+  const list = Array.isArray(athletes) ? athletes : [];
+  if (!list.length) return '';
+
+  const rows = list.map(a => {
+    const code = String(a.accessCode || '').trim().toUpperCase();
+    const isOwn = Boolean(ownCode && code === ownCode);
+    const star = calcStarSystem(state, a);
+    const starsText = Array.from({ length: 5 }, (_, i) => (i < star.stars ? '★' : '☆')).join('');
+    const zonesHtml = EVENT_META.map(([key, rawLbl]) => {
+      const lbl = normalizeEventLabel(rawLbl);
+      const zk = zoneKind(a.zones && a.zones[key]);
+      return `<span class="z z-${zk.cls}">${lbl} ${zk.label}</span>`;
+    }).join('');
+
+    return (
+      `<div class="parent-roster-row${isOwn ? ' is-own' : ''}">` +
+        `<div class="parent-roster-person">${renderAvatarHtml(a)}<span class="parent-roster-name">${escapeHtml(a.name || '')}</span></div>` +
+        `<div class="zones parent-roster-zones">${zonesHtml}</div>` +
+        `<span class="parent-roster-stars" title="${escapeHtml(star.hint)}">${starsText}</span>` +
+      `</div>`
+    );
+  }).join('');
+
+  return (
+    `<section class="card parent-roster-card" aria-label="Takım Stil ve Yıldız Listesi">` +
+      `<div class="row">` +
+        `<strong>Takım Stil &amp; Yıldız Listesi</strong>` +
+        `<span class="pill">${list.length} sporcu</span>` +
+      `</div>` +
+      `<div class="parent-roster-head">` +
+        `<span>Adı Soyadı</span>` +
+        `<span>Stiller</span>` +
+        `<span>Yıldız</span>` +
+      `</div>` +
+      `<div class="parent-roster-body">${rows}</div>` +
+    `</section>`
+  );
+}
 export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const entries = Object.entries(a.zones || {});
   const attInfo = getAttendanceInfo(a.attendance);
@@ -259,10 +299,11 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     : `<span class="pill">${escapeHtml(a.accessCode || '')}</span>`;
   const gaps = getGapEntries(state, a);
   const gapMap = new Map(gaps.map(g => [normalizeEventLabel(g.lbl), g]));
-  const pbHtml = (isFocus && a.pbs)
+  const rawPbs = a.pbs || a.personalBests || a.pb || null;
+  const pbHtml = (isFocus && rawPbs)
     ? `<div class="pb-grid">${EVENT_META.map(([k, rawLbl]) => {
         const lbl = normalizeEventLabel(rawLbl);
-        const val = cleanTime(a.pbs[k]);
+        const val = cleanTime(rawPbs[k]);
         const cls = val === '—' ? 'empty' : (zoneKind(a.zones && a.zones[k]).cls ? 'z-' + zoneKind(a.zones && a.zones[k]).cls : '');
         const gap = gapMap.get(lbl);
         const gapText = gap && gap.text ? gap.text : '';
@@ -624,11 +665,12 @@ export async function downloadSharePng(state, name, options = {}) {
       ctx.font = `600 21px ${font}`;
       ctx.fillText(gap.text, 435, y + 49);
 
-      if (a.pbs) {
+      const pbs = a.pbs || a.personalBests || a.pb;
+      if (pbs) {
         ctx.fillStyle = '#7dd3fc';
         ctx.textAlign = 'right';
         ctx.font = `700 22px ${font}`;
-        ctx.fillText(`PB: ${cleanTime(a.pbs[key])}`, 972, y + 49);
+        ctx.fillText(`PB: ${cleanTime(pbs[key])}`, 972, y + 49);
         ctx.textAlign = 'left';
       }
     });
