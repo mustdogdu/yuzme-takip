@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yuzme-takip-v2026-12-24-10';
+const CACHE_NAME = 'yuzme-takip-v2026-12-24-11';
 const APP_SHELL = [
   './',
   './index.html',
