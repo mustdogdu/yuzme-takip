@@ -2,6 +2,7 @@ import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AU
 import { bindAuthEvents, closeAuthModal, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { calcStarSystem, cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
+import { bindDailyQuizEvents, renderDailyQuiz } from './quiz.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 
@@ -158,6 +159,7 @@ function renderAll() {
   const kpiYellow = document.getElementById('kpiYellow'); if (kpiYellow) kpiYellow.textContent = y;
   const kpiRed = document.getElementById('kpiRed'); if (kpiRed) kpiRed.textContent = r;
   const kpiAtt = document.getElementById('kpiAtt'); if (kpiAtt) kpiAtt.textContent = n ? `%${Math.round(sum / n)}` : '—';
+  renderDailyQuiz(state, isLifeguard);
 
   if (state.activeTab === 'overview') {
     const benchTable = document.getElementById('benchTable');
@@ -299,6 +301,7 @@ bindAuthEvents(state, {
   onReloadCoach: () => loadData(state.pin)
 });
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
+bindDailyQuizEvents(state, isLifeguardSession);
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
