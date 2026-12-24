@@ -196,10 +196,10 @@ function getAthleteScience(athlete) {
 function renderScienceBadgesHtml(sci) {
   const chips = [];
   if (sci.swolf !== null) {
-    chips.push(`<span class="sci-chip sci-orange">SWOLF ${sci.swolf}</span>`);
+    chips.push(`<span class="sci-chip sci-info">SWOLF ${sci.swolf}</span>`);
   }
   if (sci.projStrokes50 !== null && sci.projStrokes100 !== null) {
-    chips.push(`<span class="sci-chip sci-orange">50/100m Tahmin ${sci.projStrokes50}/${sci.projStrokes100}</span>`);
+    chips.push(`<span class="sci-chip sci-info">50/100m Tahmin ${sci.projStrokes50}/${sci.projStrokes100}</span>`);
   }
   if (sci.restHr !== null) {
     const ctxLbl = getHrContextLabel(sci.hrContext);
@@ -243,7 +243,7 @@ function renderParentScienceBoxHtml(sci) {
   return `<div class="summary-box sci-parent-box">` +
     `<b class="sci-label-bordo">Bilimsel Durum Özeti</b>` +
     `<span>${escapeHtml(summary.lead)}</span>` +
-    (summary.chips.length ? `<div class="sci-badges">${summary.chips.map(c => `<span class="sci-chip sci-orange">${escapeHtml(c)}</span>`).join('')}</div>` : '') +
+    (summary.chips.length ? `<div class="sci-badges">${summary.chips.map(c => `<span class="sci-chip sci-info">${escapeHtml(c)}</span>`).join('')}</div>` : '') +
     (summary.measuredAt ? `<span style="color:var(--muted);">Ölçüm Tarihi: ${escapeHtml(summary.measuredAt)}</span>` : '') +
     `</div>`;
 }
