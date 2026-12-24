@@ -32,8 +32,9 @@ export function parseScienceJson(raw) {
   return {};
 }
 
-export function computeScienceMetrics(raw = {}, nowIso = new Date().toISOString()) {
+export function computeScienceMetrics(raw = {}, nowIso = null) {
   const base = parseScienceJson(raw);
+  const effectiveNow = nowIso || new Date().toISOString();
 
   const stroke = String(base.stroke || 'Serbest').trim() || 'Serbest';
   const pushType = base.pushType === 'blok' ? 'blok' : 'duvar';
@@ -59,6 +60,7 @@ export function computeScienceMetrics(raw = {}, nowIso = new Date().toISOString(
 
   const measuredAt = String(base.measuredAt || '').trim();
   const splitFatigueNote = String(base.splitFatigueNote || '').trim();
+  const updatedAt = String(base.updatedAt || '').trim() || effectiveNow;
 
   return {
     stroke,
@@ -77,11 +79,11 @@ export function computeScienceMetrics(raw = {}, nowIso = new Date().toISOString(
     hrDelta1m,
     hrAnomaly,
     measuredAt,
-    updatedAt: base.updatedAt || nowIso
+    updatedAt
   };
 }
 
-export function serializeScienceJson(raw = {}, nowIso = new Date().toISOString()) {
+export function serializeScienceJson(raw = {}, nowIso = null) {
   return JSON.stringify(computeScienceMetrics(raw, nowIso));
 }
 
@@ -100,7 +102,7 @@ export function buildParentScienceSummary(scienceInput) {
   const chips = [];
   if (s.swolf !== null) chips.push(`SWOLF ${s.swolf}`);
   if (s.projStrokes50 !== null && s.projStrokes100 !== null) {
-    chips.push(`50m/100m Tahmin ${s.projStrokes50}/${s.projStrokes100}`);
+    chips.push(`50/100m Tahmin ${s.projStrokes50}/${s.projStrokes100}`);
   }
   if (s.restHr !== null) {
     chips.push(`${getHrContextLabel(s.hrContext)} Nabız ${s.restHr}`);
@@ -111,7 +113,11 @@ export function buildParentScienceSummary(scienceInput) {
 
   const leadParts = [`${s.stroke} (${getPushTypeLabel(s.pushType)})`];
   if (s.swolf !== null) leadParts.push('kulaç ekonomisi kayıtlı');
-  if (s.hrDelta1m !== null && !s.hrAnomaly) leadParts.push('1. dakika nabız düşüşü izleniyor');
+  if (s.hrDelta1m !== null && !s.hrAnomaly) {
+    leadParts.push('1. dakika nabız düşüşü izleniyor');
+  } else if (s.hrAnomaly) {
+    leadParts.push('1. dakika nabız toparlanması kontrol ediliyor');
+  }
 
   return {
     lead: `${leadParts.join(' · ')}.`,
