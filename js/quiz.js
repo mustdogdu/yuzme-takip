@@ -122,8 +122,9 @@ export function renderDailyQuiz(state, isLifeguard) {
   const sessionKey = `${dateStr}_${code}`;
   const store = loadStore();
   const profile = store[`profile_${code}`] || { totalCorrect: 0, totalAnswered: 0, lastDate: '' };
-  const session = store[sessionKey] || { answers: {}, counted: {} };
+  const session = store[sessionKey] || { answers: {}, counted: {}, replayMode: false };
   const savedAnswers = session.answers || {};
+  const isReplay = Boolean(session.replayMode);
 
   const questions = getDailyQuestions(code, dateStr);
   const answeredCount = questions.filter(q => savedAnswers[q.idx] !== undefined).length;
@@ -138,12 +139,12 @@ export function renderDailyQuiz(state, isLifeguard) {
     <div class="quiz-card">
       ${renderSwimTrackHtml(profile.totalCorrect || 0)}
       ${isDone ? `
-        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill coach">Tamamlandı</span></div>
-        <p class="quiz-done-text">Bugünkü ${questions.length} soruyu bitirdin (${correctToday}/${questions.length} doğru).</p>
+        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill coach">${isReplay ? 'Pratik Tamamlandı' : 'Tamamlandı'}</span></div>
+        <p class="quiz-done-text">${isReplay ? 'Bugünkü tekrar (pratik) turunu bitirdin' : `Bugünkü ${questions.length} soruyu bitirdin`} (${correctToday}/${questions.length} doğru).</p>
         <div class="quiz-note ok"><strong>Antrenör Notu:</strong> Harika ısındın; bugün suya girdiğinde temiz duruş ve nefesi hatırla.</div>
         <div class="row" style="justify-content:flex-end;"><button type="button" class="mini" data-quiz-reset="1">Bugünü Tekrar Çöz</button></div>
       ` : `
-        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill">${currentQ.type === 'ab' ? 'O mu, Bu mu?' : 'Senaryo'} · ${Math.min(questions.length, answeredCount + (showFeedback ? 0 : 1))}/${questions.length}</span></div>
+        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill">${isReplay ? 'Pratik Modu · ' : ''}${currentQ.type === 'ab' ? 'O mu, Bu mu?' : 'Senaryo'} · ${Math.min(questions.length, answeredCount + (showFeedback ? 0 : 1))}/${questions.length}</span></div>
         <div class="quiz-topic">${escapeHtml(currentQ.topic)}</div>
         <div class="quiz-question">${escapeHtml(currentQ.q)}</div>
         <div class="quiz-options">
@@ -178,7 +179,12 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
     const profile = store[profileKey] || { totalCorrect: 0, totalAnswered: 0, lastDate: '' };
 
     if (resetBtn) {
-      delete store[sessionKey];
+      const prevSession = store[sessionKey] || {};
+      store[sessionKey] = {
+        answers: {},
+        counted: prevSession.counted || {},
+        replayMode: true
+      };
       saveStore(store);
       renderDailyQuiz(state, isLifeguardFn(state));
       return;
@@ -189,21 +195,26 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
     const qObj = QUIZ_POOL[qIdx];
     if (!qObj) return;
 
-    if (!store[sessionKey]) store[sessionKey] = { answers: {}, counted: {} };
+    if (!store[sessionKey]) store[sessionKey] = { answers: {}, counted: {}, replayMode: false };
     const session = store[sessionKey];
     session.counted = session.counted || {};
 
     if (session.answers[qIdx] === undefined) {
       session.answers[qIdx] = chosen;
-      profile.totalAnswered = (profile.totalAnswered || 0) + 1;
-      if (chosen === qObj.correct && !session.counted[qIdx]) {
-        profile.totalCorrect = (profile.totalCorrect || 0) + 1;
-        session.counted[qIdx] = true;
+
+      if (!session.replayMode) {
+        profile.totalAnswered = (profile.totalAnswered || 0) + 1;
+        if (chosen === qObj.correct && !session.counted[qIdx]) {
+          profile.totalCorrect = (profile.totalCorrect || 0) + 1;
+          session.counted[qIdx] = true;
+        }
+        profile.lastDate = dateStr;
+        store[profileKey] = profile;
+        saveStore(store);
+        syncQuizProgressToSheets(athlete, code, dateStr, profile, session);
+      } else {
+        saveStore(store);
       }
-      profile.lastDate = dateStr;
-      store[profileKey] = profile;
-      saveStore(store);
-      syncQuizProgressToSheets(athlete, code, dateStr, profile, session);
     }
 
     renderDailyQuiz(state, isLifeguardFn(state));
