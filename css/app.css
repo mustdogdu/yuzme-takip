@@ -69,6 +69,26 @@
 .coach-table { width:100%; border-collapse:collapse; font-size:12px; }
 .coach-table th, .coach-table td { padding:8px 8px; border-bottom:1px solid rgba(255,255,255,.06); text-align:left; white-space:nowrap; }
 .coach-table th { color:#94a3b8; font-weight:700; background:rgba(25,38,66,.75); }
+
+/* Mini Kulvar Testi · Kim Çözdü? tablosunu ~4 sporcu görünecek yükseklikte kaydırılabilir yap */
+#coachQuizCard .coach-table-wrap,
+.quiz-status-wrap {
+  max-height: 196px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#coachQuizCard .coach-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#coachQuizCard .coach-table th,
+#coachQuizCard .coach-table td {
+  padding: 6px 8px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
 .status-pill { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; display:inline-block; }
 .status-active { background:rgba(16,185,129,.2); color:#6ee7b7; }
 .status-pending { background:rgba(245,158,11,.2); color:#fcd34d; }
@@ -240,13 +260,15 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   transition: width 0.35s ease;
 }
 .quiz-swimmer {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
   z-index: 2;
   font-size: 16px;
   line-height: 1;
   transition: left 0.35s ease;
-  transform: scaleX(-1);
+  scaleX(-1);
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 .quiz-flag {
