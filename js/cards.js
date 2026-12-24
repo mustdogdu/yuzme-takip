@@ -280,6 +280,7 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
   });
 
   const rows = enriched.map(({ athlete: a, isOwn, star }) => {
+    const ownBadgeHtml = isOwn ? `<span class="own-roster-tag">Senin Sporcun</span>` : '';
     const starsHtml = Array.from({ length: 5 }, (_, i) =>
       `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`
     ).join('');
@@ -291,7 +292,7 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
 
     return (
       `<div class="parent-roster-row${isOwn ? ' is-own' : ''}">` +
-        `<div class="parent-roster-person">${renderAvatarHtml(a)}<span class="parent-roster-name">${escapeHtml(a.name || '')}</span></div>` +
+        `<div class="parent-roster-person">${renderAvatarHtml(a)}<span class="parent-roster-name">${escapeHtml(a.name || '')}</span>${ownBadgeHtml}</div>` +
         `<div class="zones parent-roster-zones">${zonesHtml}</div>` +
         `<span class="parent-roster-stars" title="${escapeHtml(star.hint)}">${starsHtml}</span>` +
       `</div>`
