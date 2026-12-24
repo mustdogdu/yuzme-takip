@@ -218,3 +218,39 @@ body.subtab-active #dailyQuizMount { display:none !important; }
 }
 .quiz-note.ok { border-color: rgba(16, 185, 129, 0.45); }
 .quiz-done-text { margin: 0; font-size: 13.5px; color: #cbd5e1; }
+.quiz-track-wrap { display: grid; gap: 6px; }
+.quiz-track-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+.quiz-track-meta b { color: var(--text); }
+.quiz-lane {
+  position: relative;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  padding: 0 26px 0 8px;
+}
+.quiz-lane-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.45), rgba(16, 185, 129, 0.55));
+  transition: width 0.35s ease;
+}
+.quiz-swimmer {
+  position: relative;
+  z-index: 2;
+  font-size: 16px;
+  line-height: 1;
+  transition: left 0.35s ease;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+.quiz-flag {
+  position: absolute;
+  right: 8px;
+  z-index: 1;
+  font-size: 14px;
+  line-height: 1;
+}
