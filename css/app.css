@@ -240,11 +240,13 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   transition: width 0.35s ease;
 }
 .quiz-swimmer {
+  display: inline-block;
   position: relative;
   z-index: 2;
   font-size: 16px;
   line-height: 1;
   transition: left 0.35s ease;
+  transform: scaleX(-1);
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 .quiz-flag {
