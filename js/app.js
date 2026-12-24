@@ -146,6 +146,13 @@ function clearAthleteSessionState() {
   state.editingScience = null;
   syncAttendanceMount(state);
 }
+function hasMeaningfulPbs(pbs) {
+  if (!pbs || typeof pbs !== 'object') return false;
+  return Object.values(pbs).some(v => {
+    const t = cleanTime(v);
+    return t && t !== '—';
+  });
+}
 async function loadData(pin = '') {
   state.pin = pin;
   let url = `${API_URL}?action=public&_t=${Date.now()}`;
@@ -156,10 +163,28 @@ async function loadData(pin = '') {
   if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
   showApiNotice('');
   const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
-  let nextAthletes = (data.athletes && data.athletes.length) ? data.athletes : (isLifeguardSession(state) ? state.athletes : data.athletes);
+  const prevByCode = new Map((state.athletes || []).map(x => [String(x.accessCode || '').toUpperCase(), x]));
+  const prevByName = new Map((state.athletes || []).map(x => [String(x.name || ''), x]));
+
+  const rawList = (data.athletes && data.athletes.length)
+    ? data.athletes
+    : (isLifeguardSession(state) ? state.athletes : (data.athletes || []));
+
+  let nextAthletes = (rawList || []).map(a => {
+    const prev = prevByCode.get(String(a.accessCode || '').toUpperCase()) || prevByName.get(String(a.name || ''));
+    const incomingPbs = a.pbs || a.personalBests || a.pb;
+    const prevPbs = prev && (prev.pbs || prev.personalBests || prev.pb);
+    const mergedPbs = hasMeaningfulPbs(incomingPbs) ? incomingPbs : (prevPbs || incomingPbs || {});
+    return { ...prev, ...a, pbs: mergedPbs };
+  });
+
   if (!pin && hasAthleteOrStaffSession() && !isLifeguardSession(state)) {
-    const own = (nextAthletes || []).filter(a => String(a.accessCode || '').toUpperCase() === String(state.athleteAuth.accessCode || '').toUpperCase());
-    if (own.length) nextAthletes = own;
+    const authCode = String(state.athleteAuth.accessCode || '').toUpperCase();
+    const own = nextAthletes.filter(a => String(a.accessCode || '').toUpperCase() === authCode);
+    if (own.length) {
+      const authPbs = state.athleteAuth.pbs || state.athleteAuth.athlete?.pbs || state.athleteAuth.athlete?.personalBests || state.athleteAuth.athlete?.pb;
+      nextAthletes = own.map(a => (hasMeaningfulPbs(a.pbs) ? a : { ...a, pbs: authPbs || a.pbs || {} }));
+    }
   }
   Object.assign(state, data, { athletes: nextAthletes, pin, notes: savedNotes });
   renderAll();
