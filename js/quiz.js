@@ -261,5 +261,9 @@ export function renderCoachQuizStatusTable(state) {
   }).join('');
 
   tbody.innerHTML = rowsHtml || '<tr><td colspan="5">Sporcu kaydı yok.</td></tr>';
+  const quizWrap = tbody.closest('.coach-table-wrap, .table-wrap, [data-quiz-wrap]') || tbody.parentElement;
+  if (quizWrap) quizWrap.classList.add('quiz-status-wrap');
+  const quizCard = tbody.closest('.card, section');
+  if (quizCard && !quizCard.id) quizCard.id = 'coachQuizCard';
   if (summary) summary.textContent = `Bugün (${today}): ${solvedToday} / ${athletes.length} sporcu tamamladı.`;
 }
