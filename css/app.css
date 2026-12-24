@@ -481,6 +481,7 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   align-items: center;
   gap: 10px;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 .parent-roster-head {
   padding: 8px 10px;
@@ -514,12 +515,19 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   flex-shrink: 0;
   font-size: 12px;
 }
+.parent-roster-person .parent-roster-name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .parent-roster-name {
   font-weight: 700;
   color: var(--text, #f8fafc);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.parent-roster-row.is-own .parent-roster-name {
+  color: #f8fafc;
 }
 .own-roster-tag {
   font-size: 10px;
@@ -559,6 +567,10 @@ body.subtab-active #dailyQuizMount { display:none !important; }
 .parent-roster-stars .star-off {
   color: rgba(148, 163, 184, 0.45);
   font-weight: 700;
+}
+.athlete,
+.focus-card {
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 720px) {
   .parent-roster-card {
