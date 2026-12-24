@@ -132,7 +132,10 @@
 .summary-box { background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px 12px; display:grid; gap:3px; font-size:12px; }
 .summary-box b { color:#38bdf8; font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
 .focus-note { font-size:12px; color:#fcd34d; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.28); border-radius:10px; padding:7px 10px; }
-.athlete-head { display:flex; align-items:center; gap:10px; min-width:0; }
+.athlete-head { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 auto; }
+.athlete-head .name-link,
+.athlete-head strong,
+.focus-card .athlete-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .avatar { width:40px; height:40px; border-radius:999px; object-fit:cover; border:2px solid rgba(56,189,248,.45); background:rgba(14,165,233,.18); color:#e2e8f0; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex:0 0 auto; }
 .focus-card .avatar { width:56px; height:56px; font-size:18px; }
 .bday-panel { background:var(--card); border:1px solid rgba(245,158,11,.28); border-radius:14px; padding:12px 14px; display:grid; gap:8px; }
@@ -174,6 +177,8 @@ nav.top-nav button.active { color:var(--text); background:var(--card2); border-c
 .pill { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--card2); color:var(--muted); }
 .pill.coach { background:rgba(16,185,129,.2); color:#6ee7b7; }
 .pill.staff { background:rgba(14,165,233,.22); color:#7dd3fc; }
+.athlete .row,
+.focus-card .row { flex-wrap:nowrap; align-items:center; }
 .athlete .row > .pill,
 .focus-card .row > .pill {
   background: #060a12;
@@ -183,6 +188,7 @@ nav.top-nav button.active { color:var(--text); background:var(--card2); border-c
   padding: 2px 8px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
+  white-space: nowrap;
 }
 main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; width:100%; min-width:0; }
 .ticker { background:rgba(14,165,233,.15); border:1px solid rgba(14,165,233,.35); border-radius:12px; padding:10px 14px; font-size:13px; cursor:pointer; }
@@ -229,6 +235,8 @@ nav.bottom button.active { color:var(--text); background:var(--card2); border-ra
   #benchTable th, #benchTable td { padding:clamp(5px,1.2vw,8px) clamp(3px,1vw,6px); }
   #benchTable th:first-child, #benchTable td:first-child { position:sticky; left:0; z-index:2; background:#131d33; box-shadow:2px 0 6px rgba(0,0,0,.35); }
   #benchTable th:first-child { z-index:3; background:#192642; }
+  .athlete-head .name-link,
+  .focus-card .athlete-name { font-size:13.5px; }
 }
 body.subtab-active #dailyQuizMount { display:none !important; }
 .quiz-card {
@@ -314,18 +322,22 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   margin-top: 6px;
 }
 
-.sci-chip {
+.sci-chip,
+.sci-badge,
+.swolf-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
+  gap: 5px;
+  padding: 4px 9px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(15, 23, 42, 0.65);
-  color: #e2e8f0;
+  border: 1px solid #fb923c;
+  background: #c2410c;
+  color: #ffffff;
 }
 
 .sci-chip.sci-ok {
@@ -347,21 +359,62 @@ body.subtab-active #dailyQuizMount { display:none !important; }
 }
 
 .sci-chip.sci-info {
-  color: #7dd3fc;
-  border-color: rgba(125, 211, 252, 0.35);
-  background: rgba(14, 165, 233, 0.12);
+  color: #ffffff;
+  border-color: #fb923c;
+  background: #c2410c;
 }
 
 .summary-box.sci-box {
-  border-color: rgba(56, 189, 248, 0.3);
+  border-color: rgba(159, 18, 57, 0.45);
 }
 
-.summary-box.sci-box > b {
-  color: #38bdf8;
+.summary-box.sci-box > b,
+.summary-box.sci-box .sci-label-bordo,
+.sci-label-bordo {
+  color: #9f1239;
+  font-weight: 800;
 }
 
 .summary-box.sci-parent-box {
   margin-top: 8px;
-  border-color: rgba(125, 211, 252, 0.25);
+  border-color: rgba(159, 18, 57, 0.35);
   gap: 6px;
+}
+
+/* PB sürelerinin altında baraj farkı (kaç saniye gerekli) */
+.pb-gap,
+.pb-diff,
+.gap-inline {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-gap.ok,
+.pb-diff.ok {
+  color: #6ee7b7;
+}
+
+.pb-gap.warn,
+.pb-diff.warn {
+  color: #fcd34d;
+}
+
+.pb-gap.miss,
+.pb-diff.miss {
+  color: #fca5a5;
+}
+
+/* Sürelerin üstündeki tekrar eden Yüksek Katılım rozetini kaldır (Devamlılık Özeti kalır) */
+.athlete .att-summary-badge,
+.athlete .pb-grid + .att-badge,
+.athlete .pb-grid + .att-summary-badge,
+.focus-card .pb-grid + .att-badge,
+.focus-card .pb-grid + .att-summary-badge,
+.card-att-footer,
+.pb-att-strip {
+  display: none !important;
 }
