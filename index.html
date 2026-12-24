@@ -83,7 +83,18 @@
           <span class="pill coach">Antrenör Modu</span>
           <button id="logoutBtn" type="button">Çıkış</button>
         </div>
-
+<div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+  <strong>Mini Kulvar Testi · Kim Çözdü?</strong>
+  <div id="coachQuizSummary" class="hint"></div>
+  <div class="coach-table-wrap">
+    <table class="coach-table">
+      <thead>
+        <tr><th>Sporcu</th><th>Kod</th><th>Bugün</th><th>Son Tarih</th><th>Toplam Doğru</th></tr>
+      </thead>
+      <tbody id="coachQuizTableBody"></tbody>
+    </table>
+  </div>
+</div>
         <div id="lifeguardHeaderBar" class="row hidden">
           <span id="lifeguardModeBadge" class="pill staff">Cankurtaran Yoklama Modu</span>
           <button id="lifeguardLogoutBtn" type="button" class="mini">Çıkış</button>
