@@ -247,23 +247,42 @@ function renderParentScienceBoxHtml(sci) {
     (summary.measuredAt ? `<span style="color:var(--muted);">Ölçüm Tarihi: ${escapeHtml(summary.measuredAt)}</span>` : '') +
     `</div>`;
 }
+function countRosterZoneKinds_(athlete) {
+  const zones = (athlete && athlete.zones) || {};
+  let green = 0;
+  let yellow = 0;
+  EVENT_META.forEach(([key]) => {
+    const cls = zoneKind(zones[key]).cls;
+    if (cls === 'YESIL') green++;
+    else if (cls === 'SARI') yellow++;
+  });
+  return { green, yellow };
+}
 export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
   const ownCode = String(ownAccessCode || '').trim().toUpperCase();
   const list = Array.isArray(athletes) ? athletes : [];
   if (!list.length) return '';
 
-  const sortedList = [...list].sort((a, b) => {
-    const aOwn = ownCode && String(a.accessCode || '').trim().toUpperCase() === ownCode ? 0 : 1;
-    const bOwn = ownCode && String(b.accessCode || '').trim().toUpperCase() === ownCode ? 0 : 1;
-    if (aOwn !== bOwn) return aOwn - bOwn;
-    return String(a.name || '').localeCompare(String(b.name || ''), 'tr', { sensitivity: 'base' });
-  });
-
-  const rows = sortedList.map(a => {
+  const enriched = list.map(a => {
     const code = String(a.accessCode || '').trim().toUpperCase();
     const isOwn = Boolean(ownCode && code === ownCode);
     const star = calcStarSystem(state, a);
-    const starsText = Array.from({ length: 5 }, (_, i) => (i < star.stars ? '★' : '☆')).join('');
+    const zoneCounts = countRosterZoneKinds_(a);
+    return { athlete: a, isOwn, star, zoneCounts };
+  });
+
+  enriched.sort((a, b) => {
+    if (a.isOwn !== b.isOwn) return a.isOwn ? -1 : 1;
+    if (b.star.stars !== a.star.stars) return b.star.stars - a.star.stars;
+    if (b.zoneCounts.green !== a.zoneCounts.green) return b.zoneCounts.green - a.zoneCounts.green;
+    if (b.zoneCounts.yellow !== a.zoneCounts.yellow) return b.zoneCounts.yellow - a.zoneCounts.yellow;
+    return String(a.athlete.name || '').localeCompare(String(b.athlete.name || ''), 'tr', { sensitivity: 'base' });
+  });
+
+  const rows = enriched.map(({ athlete: a, isOwn, star }) => {
+    const starsHtml = Array.from({ length: 5 }, (_, i) =>
+      `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`
+    ).join('');
     const zonesHtml = EVENT_META.map(([key, rawLbl]) => {
       const lbl = normalizeEventLabel(rawLbl);
       const zk = zoneKind(a.zones && a.zones[key]);
@@ -274,7 +293,7 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
       `<div class="parent-roster-row${isOwn ? ' is-own' : ''}">` +
         `<div class="parent-roster-person">${renderAvatarHtml(a)}<span class="parent-roster-name">${escapeHtml(a.name || '')}</span></div>` +
         `<div class="zones parent-roster-zones">${zonesHtml}</div>` +
-        `<span class="parent-roster-stars" title="${escapeHtml(star.hint)}">${starsText}</span>` +
+        `<span class="parent-roster-stars" title="${escapeHtml(star.hint)}">${starsHtml}</span>` +
       `</div>`
     );
   }).join('');
@@ -283,7 +302,7 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
     `<section class="card parent-roster-card" aria-label="Takım Stil ve Yıldız Listesi">` +
       `<div class="row">` +
         `<strong>Takım Stil &amp; Yıldız Listesi</strong>` +
-        `<span class="pill">${sortedList.length} sporcu</span>` +
+        `<span class="pill">${enriched.length} sporcu</span>` +
       `</div>` +
       `<div class="parent-roster-head">` +
         `<span>Adı Soyadı</span>` +
