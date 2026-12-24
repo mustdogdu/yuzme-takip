@@ -89,6 +89,28 @@
   line-height: 1.25;
 }
 
+/* Sporcu / Cankurtaran Şifre Sıfırlama & Durum Tablosu (~4 sporcu + kaydırma) */
+#coachAuthTableWrap,
+.auth-table-scroll {
+  max-height: 236px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#coachAuthTableWrap .coach-table th,
+.auth-table-scroll .coach-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#coachAuthTableWrap .coach-table th,
+#coachAuthTableWrap .coach-table td,
+.auth-table-scroll .coach-table th,
+.auth-table-scroll .coach-table td {
+  padding: 6px 8px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
 .status-pill { font-size:11px; padding:2px 8px; border-radius:999px; font-weight:700; display:inline-block; }
 .status-active { background:rgba(16,185,129,.2); color:#6ee7b7; }
 .status-pending { background:rgba(245,158,11,.2); color:#fcd34d; }
@@ -268,7 +290,7 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   font-size: 16px;
   line-height: 1;
   transition: left 0.35s ease;
-  transform: scaleX(-1);
+  transform: scaleX(-1)
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 .quiz-flag {
