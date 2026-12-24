@@ -3,6 +3,7 @@ import { bindAuthEvents, closeAuthModal, getEffectiveAuthStatus, markResetLocal,
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { calcStarSystem, cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
+import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, serializeScienceJson } from './science.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 
@@ -33,7 +34,7 @@ const goalsEl = document.getElementById('seasonGoalsList');
 if (goalsEl) {
   goalsEl.innerHTML = SEASON_GOALS.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
 }
-const state = { pin: '', mode: 'public', activeTab: '', athletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '' };
+const state = { pin: '', mode: 'public', activeTab: '', athletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
 
 function hasAthleteOrStaffSession() { return Boolean(state.athleteAuth && state.athleteAuth.verified); }
@@ -80,6 +81,57 @@ function moveQuizCardToCoachPanelBottom() {
   if (quizCard && quizCard.parentElement && coachPanel.contains(quizCard) && coachPanel.lastElementChild !== quizCard) {
     coachPanel.appendChild(quizCard);
   }
+}
+function readScienceFormInputs(fallback = null) {
+  const base = computeScienceMetrics(fallback || {});
+  const val = (id, def = '') => {
+    const el = document.getElementById(id);
+    return el ? el.value : def;
+  };
+  return computeScienceMetrics({
+    ...base,
+    stroke: val('sciStroke', base.stroke),
+    pushType: val('sciPushType', base.pushType),
+    pool25TimeSec: val('sciPool25Time', base.pool25TimeSec ?? ''),
+    strokes25: val('sciStrokes25', base.strokes25 ?? ''),
+    hrContext: val('sciHrContext', base.hrContext),
+    restHr: val('sciRestHr', base.restHr ?? ''),
+    maxHr200: val('sciMaxHr200', base.maxHr200 ?? ''),
+    recHr1m: val('sciRecHr1m', base.recHr1m ?? ''),
+    measuredAt: val('sciMeasuredAt', base.measuredAt || todayIso()),
+    splitFatigueNote: val('sciFatigueNote', base.splitFatigueNote || ''),
+    updatedAt: new Date().toISOString()
+  });
+}
+function populateScienceFormInputs(athlete) {
+  const sci = computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
+  state.editingScience = sci;
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  };
+  setVal('sciStroke', sci.stroke);
+  setVal('sciPushType', sci.pushType);
+  setVal('sciPool25Time', sci.pool25TimeSec ?? '');
+  setVal('sciStrokes25', sci.strokes25 ?? '');
+  setVal('sciHrContext', sci.hrContext);
+  setVal('sciRestHr', sci.restHr ?? '');
+  setVal('sciMaxHr200', sci.maxHr200 ?? '');
+  setVal('sciRecHr1m', sci.recHr1m ?? '');
+  setVal('sciMeasuredAt', sci.measuredAt || todayIso());
+  setVal('sciFatigueNote', sci.splitFatigueNote || '');
+  updateScienceLivePreview();
+}
+function updateScienceLivePreview() {
+  const preview = document.getElementById('sciLivePreview');
+  if (!preview) return;
+  const sci = readScienceFormInputs(state.editingScience);
+  const fmt = (v, suffix = '') => (v !== null && v !== undefined ? `${v}${suffix}` : '—');
+  const proj = sci.projStrokes50 !== null && sci.projStrokes100 !== null ? `${sci.projStrokes50}/${sci.projStrokes100}` : '—';
+  const warn = sci.hrAnomaly ? ' · ⚠️ 1.dk KAH > Max' : '';
+  preview.textContent =
+    `DPS: ${fmt(sci.dps, 'm')} · SWOLF: ${fmt(sci.swolf)} · 50/100m Tahmin: ${proj} · ` +
+    `${getHrContextLabel(sci.hrContext)} · ${getPushTypeLabel(sci.pushType)} · 1dk ↓KAH: ${fmt(sci.hrDelta1m)}${warn}`;
 }
 async function loadData(pin = '') {
   state.pin = pin;
@@ -238,12 +290,27 @@ document.addEventListener('click', async (e) => {
   if (editBtn) {
     const a = state.athletes.find(x => x.name === editBtn.getAttribute('data-edit-name'));
     if (!a) return;
-    activateTab('coach'); aName.value = a.name; aYear.value = a.birthYear || 2019; aBirthDate.value = a.birthDate || ''; aFocusNote.value = getFocusNote(state, a); aStatus.value = a.status || 'Aktif';
-    pb50ser.value = cleanTime(a.pbs?.['50ser']) === '—' ? '' : cleanTime(a.pbs?.['50ser']);
-    pb100ser.value = cleanTime(a.pbs?.['100ser']) === '—' ? '' : cleanTime(a.pbs?.['100ser']);
-    pb50sirt.value = cleanTime(a.pbs?.['50sirt']) === '—' ? '' : cleanTime(a.pbs?.['50sirt']);
-    pb100sirt.value = cleanTime(a.pbs?.['100sirt']) === '—' ? '' : cleanTime(a.pbs?.['100sirt']);
-    pb50kur.value = cleanTime(a.pbs?.['50kur']) === '—' ? '' : cleanTime(a.pbs?.['50kur']);
+    activateTab('coach');
+    const nameEl = document.getElementById('aName');
+    const yearEl = document.getElementById('aYear');
+    const bdateEl = document.getElementById('aBirthDate');
+    const focusEl = document.getElementById('aFocusNote');
+    const statusEl = document.getElementById('aStatus');
+    if (nameEl) nameEl.value = a.name;
+    if (yearEl) yearEl.value = a.birthYear || 2019;
+    if (bdateEl) bdateEl.value = a.birthDate || '';
+    if (focusEl) focusEl.value = getFocusNote(state, a);
+    if (statusEl) statusEl.value = a.status || 'Aktif';
+    const setPb = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.value = cleanTime(a.pbs?.[key]) === '—' ? '' : cleanTime(a.pbs?.[key]);
+    };
+    setPb('pb50ser', '50ser');
+    setPb('pb100ser', '100ser');
+    setPb('pb50sirt', '50sirt');
+    setPb('pb100sirt', '100sirt');
+    setPb('pb50kur', '50kur');
+    populateScienceFormInputs(a);
     return;
   }
   const pngBtn = e.target.closest('[data-png-name]');
@@ -333,6 +400,11 @@ document.getElementById('searchInput')?.addEventListener('input', renderAll);
 document.getElementById('yearFilter')?.addEventListener('change', renderAll);
 document.getElementById('authSearchInput')?.addEventListener('input', () => renderCoachAuthTable(state, () => {}));
 document.getElementById('authStatusFilter')?.addEventListener('change', () => renderCoachAuthTable(state, () => {}));
+['sciStroke', 'sciPushType', 'sciPool25Time', 'sciStrokes25', 'sciHrContext', 'sciRestHr', 'sciMaxHr200', 'sciRecHr1m', 'sciMeasuredAt', 'sciFatigueNote'].forEach(id => {
+  const el = document.getElementById(id);
+  el?.addEventListener('input', updateScienceLivePreview);
+  el?.addEventListener('change', updateScienceLivePreview);
+});
 const annModalClose = document.getElementById('annModalClose');
 const annModalCancel = document.getElementById('annModalCancel');
 if (annModalClose && annModalCancel) {
@@ -372,8 +444,25 @@ document.getElementById('bdayModalDownload')?.addEventListener('click', async ()
 });
 document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  await postJson({ pin: state.pin, action: 'upsert_athlete', name: aName.value.trim(), birthYear: Number(aYear.value), birthDate: aBirthDate.value.trim(), focusNote: aFocusNote.value.trim(), status: aStatus.value, pbs: { '50ser': pb50ser.value, '100ser': pb100ser.value, '50sirt': pb50sirt.value, '100sirt': pb100sirt.value, '50kur': pb50kur.value } });
-  e.target.reset(); alert('Kaydedildi'); await loadData(state.pin);
+  const scienceObj = readScienceFormInputs(state.editingScience);
+  const scienceJson = serializeScienceJson(scienceObj);
+  await postJson({
+    pin: state.pin,
+    action: 'upsert_athlete',
+    name: aName.value.trim(),
+    birthYear: Number(aYear.value),
+    birthDate: aBirthDate.value.trim(),
+    focusNote: aFocusNote.value.trim(),
+    status: aStatus.value,
+    pbs: { '50ser': pb50ser.value, '100ser': pb100ser.value, '50sirt': pb50sirt.value, '100sirt': pb100sirt.value, '50kur': pb50kur.value },
+    science: scienceObj,
+    science_json: scienceJson
+  });
+  state.editingScience = null;
+  e.target.reset();
+  updateScienceLivePreview();
+  alert('Kaydedildi');
+  await loadData(state.pin);
 });
 document.getElementById('annForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -381,8 +470,8 @@ document.getElementById('annForm')?.addEventListener('submit', async (e) => {
   e.target.reset(); alert('Duyuru yayınlandı'); await loadData(state.pin);
 });
 document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
-  const lines = [['Ad Soyad', 'Kod', 'Yıl', 'Durum'].map(csvEscape).join(';')];
-  state.athletes.forEach(a => lines.push([a.name, a.accessCode || '', a.birthYear || '', getEffectiveAuthStatus(a)].map(csvEscape).join(';')));
+  const lines = [['Ad Soyad', 'Kod', 'Yıl', 'Durum', 'science_json'].map(csvEscape).join(';')];
+  state.athletes.forEach(a => lines.push([a.name, a.accessCode || '', a.birthYear || '', getEffectiveAuthStatus(a), serializeScienceJson(a.science || a.science_json || {})].map(csvEscape).join(';')));
   triggerDownload(`yuzme-takip-yedek-${todayIso()}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
 });
 document.getElementById('exportJsonBtn')?.addEventListener('click', () => triggerDownload(`yuzme-takip-yedek-${todayIso()}.json`, JSON.stringify({ athletes: state.athletes, announcements: state.announcements, attendanceDrafts: getAttendanceDrafts() }, null, 2), 'application/json'));
