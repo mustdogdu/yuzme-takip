@@ -233,6 +233,14 @@ function renderAll() {
   const kpiYellow = document.getElementById('kpiYellow'); if (kpiYellow) kpiYellow.textContent = y;
   const kpiRed = document.getElementById('kpiRed'); if (kpiRed) kpiRed.textContent = r;
   const kpiAtt = document.getElementById('kpiAtt'); if (kpiAtt) kpiAtt.textContent = n ? `%${Math.round(sum / n)}` : '—';
+
+  const isStaffOrCoach = isCoach || isLifeguard;
+  const kpiGrid = document.getElementById('kpiGrid') || document.getElementById('kpiTotal')?.closest('.kpi-grid, .kpis, .grid');
+  if (kpiGrid) {
+    kpiGrid.classList.toggle('hidden', !isStaffOrCoach);
+    kpiGrid.classList.toggle('kpi-strip-compact', isStaffOrCoach);
+  }
+
   renderDailyQuiz(state, isLifeguard);
 
   if (state.activeTab === 'overview') {
