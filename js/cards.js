@@ -404,25 +404,30 @@ export async function downloadSharePng(state, name, options = {}) {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fef08a';
-    ctx.font = `900 44px ${font}`;
-    ctx.fillText('Mutlu Yıllar!', 540, 364);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = `600 24px ${font}`;
-    ctx.fillText('Doğum Günün Kutlu Olsun', 540, 402);
+    ctx.font = `900 46px ${font}`;
+    ctx.fillText('Mutlu Yıllar!', 540, 358);
+
+    const subGrad = ctx.createLinearGradient(300, 380, 780, 412);
+    subGrad.addColorStop(0, '#fbbf24');
+    subGrad.addColorStop(0.5, '#fb923c');
+    subGrad.addColorStop(1, '#f472b6');
+    ctx.fillStyle = subGrad;
+    ctx.font = `800 29px ${font}`;
+    ctx.fillText('Doğum Günün Kutlu Olsun!', 540, 404);
 
     ctx.fillStyle = '#f8fafc';
     ctx.font = `800 36px ${font}`;
-    ctx.fillText(String(a.name || ''), 540, 456);
+    ctx.fillText(String(a.name || ''), 540, 458);
 
     const bday = getBirthdayInfo(a);
     const ageBadgeText = bday ? `${bday.turningAge}. Yaşına Giriyor` : `${a.birthYear || '—'} Doğumlu`;
     ctx.font = `700 22px ${font}`;
     const ageW = ctx.measureText(ageBadgeText).width + 40;
-    roundRectPath_(ctx, 540 - ageW / 2, 476, ageW, 40, 20);
+    roundRectPath_(ctx, 540 - ageW / 2, 478, ageW, 40, 20);
     ctx.fillStyle = 'rgba(14, 165, 233, 0.2)';
     ctx.fill();
     ctx.fillStyle = '#7dd3fc';
-    ctx.fillText(ageBadgeText, 540, 503);
+    ctx.fillText(ageBadgeText, 540, 505);
     ctx.textAlign = 'left';
 
     const strongStroke = String(options.strongStroke || '').trim() || getDefaultStrongStroke(a);
@@ -431,12 +436,7 @@ export async function downloadSharePng(state, name, options = {}) {
     const wishLines = wrapLinesMax_(ctx, wishText, 820, 2);
 
     const att = getAttendanceInfo(a.attendance);
-    const code = a.accessCode || '—';
-    const teamBadge = att.cls === 'att-high'
-      ? `★★★ ${att.badge} · ${code}`
-      : att.cls === 'att-mid'
-        ? `★ ${att.badge} · ${code}`
-        : (focusNote ? `🎯 Yeni Yaş Hedefi: ${focusNote}` : `${att.badge} · ${code}`);
+    const badgeLabel = focusNote ? `${att.badge} · 🎯 ${focusNote}` : att.badge;
 
     roundRectPath_(ctx, 84, 542, 912, 108, 18);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
@@ -465,9 +465,13 @@ export async function downloadSharePng(state, name, options = {}) {
     ctx.fillStyle = '#6ee7b7';
     ctx.font = `700 18px ${font}`;
     ctx.fillText('3. TAKIM ROZETİ', 116, 854);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = `800 24px ${font}`;
+    ctx.fillText('★★★★★', 116, 892);
     ctx.fillStyle = '#e2e8f0';
-    ctx.font = `700 24px ${font}`;
-    ctx.fillText(wrapLinesMax_(ctx, teamBadge, 840, 1)[0] || teamBadge, 116, 892);
+    ctx.font = `700 23px ${font}`;
+    const labelText = wrapLinesMax_(ctx, badgeLabel, 660, 1)[0] || badgeLabel;
+    ctx.fillText(`· ${labelText}`, 262, 892);
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = `600 20px ${font}`;
