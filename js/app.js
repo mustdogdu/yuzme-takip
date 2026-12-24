@@ -1,7 +1,7 @@
 import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
-import { bindAuthEvents, closeAuthModal, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
+import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
-import { calcStarSystem, cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
+import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, serializeScienceJson } from './science.js';
 
@@ -32,7 +32,7 @@ const STRONG_STROKE_OPTIONS = [
 
 const goalsEl = document.getElementById('seasonGoalsList');
 if (goalsEl) {
-  goalsEl.innerHTML = SEASON_GOALS.map(g => `<option value="${g.replace(/"/g, '&quot;')}"></option>`).join('');
+  goalsEl.innerHTML = SEASON_GOALS.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
 }
 const state = { pin: '', mode: 'public', activeTab: '', athletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
@@ -132,6 +132,19 @@ function updateScienceLivePreview() {
   preview.textContent =
     `DPS: ${fmt(sci.dps, 'm')} · SWOLF: ${fmt(sci.swolf)} · 50/100m Tahmin: ${proj} · ` +
     `${getHrContextLabel(sci.hrContext)} · ${getPushTypeLabel(sci.pushType)} · 1dk ↓KAH: ${fmt(sci.hrDelta1m)}${warn}`;
+}
+async function handleResetAthleteAuth(code) {
+  if (!confirm(`${code} şifresi sıfırlansın mı?`)) return;
+  await postJson({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code });
+  markResetLocal(code);
+  await loadData(state.pin);
+}
+function clearAthleteSessionState() {
+  sessionStorage.removeItem(ATH_AUTH_KEY);
+  state.athleteAuth = null;
+  state.selectedAthlete = '';
+  state.editingScience = null;
+  syncAttendanceMount(state);
 }
 async function loadData(pin = '') {
   state.pin = pin;
@@ -266,12 +279,7 @@ function renderAll() {
   if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
     if (isCoach) {
-      renderCoachAuthTable(state, async (code) => {
-        if (!confirm(`${code} şifresi sıfırlansın mı?`)) return;
-        await postJson({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code });
-        markResetLocal(code);
-        await loadData(state.pin);
-      });
+      renderCoachAuthTable(state, handleResetAthleteAuth);
       renderCoachQuizStatusTable(state);
       moveQuizCardToCoachPanelBottom();
       const annListEl = document.getElementById('coachAnnList');
@@ -383,23 +391,23 @@ bindDailyQuizEvents(state, isLifeguardSession);
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
-  if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('')); }
-  else if (hasAthleteOrStaffSession()) { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); }
+  if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('')); }
+  else if (hasAthleteOrStaffSession()) { clearAthleteSessionState(); activateTab(''); renderAll(); }
   else openAuthModal(state, state.activeTab || 'athletes');
 });
-document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); });
-document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(ATH_AUTH_KEY); state.athleteAuth = null; syncAttendanceMount(state); activateTab(''); renderAll(); });
-document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); loadData('').then(() => activateTab('coach')); });
+document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
+document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
+document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('coach')); });
 document.getElementById('loginBtn')?.addEventListener('click', async () => {
-  const pin = document.getElementById('pinInput').value.trim();
+  const pin = document.getElementById('pinInput')?.value.trim() || '';
   await loadData(pin);
   if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach'); } else showApiNotice('PIN hatalı.');
 });
 document.getElementById('refreshBtn')?.addEventListener('click', () => loadData(state.pin));
 document.getElementById('searchInput')?.addEventListener('input', renderAll);
 document.getElementById('yearFilter')?.addEventListener('change', renderAll);
-document.getElementById('authSearchInput')?.addEventListener('input', () => renderCoachAuthTable(state, () => {}));
-document.getElementById('authStatusFilter')?.addEventListener('change', () => renderCoachAuthTable(state, () => {}));
+document.getElementById('authSearchInput')?.addEventListener('input', () => renderCoachAuthTable(state, handleResetAthleteAuth));
+document.getElementById('authStatusFilter')?.addEventListener('change', () => renderCoachAuthTable(state, handleResetAthleteAuth));
 ['sciStroke', 'sciPushType', 'sciPool25Time', 'sciStrokes25', 'sciHrContext', 'sciRestHr', 'sciMaxHr200', 'sciRecHr1m', 'sciMeasuredAt', 'sciFatigueNote'].forEach(id => {
   const el = document.getElementById(id);
   el?.addEventListener('input', updateScienceLivePreview);
@@ -412,14 +420,22 @@ if (annModalClose && annModalCancel) {
 }
 document.getElementById('annModalSave')?.addEventListener('click', async () => {
   if (!editingAnnouncementItem) return;
-  await postJson({ pin: state.pin, action: 'update_announcement', rowIndex: editingAnnouncementItem.rowIndex, type: document.getElementById('annEditType').value, title: document.getElementById('annEditTitle').value.trim(), detail: normalizeNewlines(document.getElementById('annEditDetail').value).trim(), active: editingAnnouncementItem.active });
+  await postJson({
+    pin: state.pin,
+    action: 'update_announcement',
+    rowIndex: editingAnnouncementItem.rowIndex,
+    type: document.getElementById('annEditType')?.value || 'Duyuru',
+    title: document.getElementById('annEditTitle')?.value.trim() || '',
+    detail: normalizeNewlines(document.getElementById('annEditDetail')?.value || '').trim(),
+    active: editingAnnouncementItem.active
+  });
   document.getElementById('annModalBackdrop')?.classList.add('hidden');
   await loadData(state.pin);
 });
 const annViewClose = document.getElementById('annViewClose');
 if (annViewClose) annViewClose.onclick = () => document.getElementById('annViewBackdrop')?.classList.add('hidden');
-document.getElementById('annViewCopy')?.addEventListener('click', () => navigator.clipboard?.writeText(viewingAnnouncementItem?.detail || ''));
-document.getElementById('annViewWhatsApp')?.addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(viewingAnnouncementItem?.detail || '')}`, '_blank', 'noopener'));
+document.getElementById('annViewCopy')?.addEventListener('click', () => navigator.clipboard?.writeText(normalizeNewlines(viewingAnnouncementItem?.detail || '')));
+document.getElementById('annViewWhatsApp')?.addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(normalizeNewlines(viewingAnnouncementItem?.detail || ''))}`, '_blank', 'noopener'));
 const bdayModalClose = document.getElementById('bdayModalClose');
 const bdayModalCancel = document.getElementById('bdayModalCancel');
 if (bdayModalClose && bdayModalCancel) {
@@ -437,7 +453,7 @@ document.getElementById('bdayModalDownload')?.addEventListener('click', async ()
   const strongStroke = selVal === CUSTOM_STROKE_VALUE ? customVal : (selVal || customVal);
   await downloadSharePng(state, pendingBirthdayAthlete.name, {
     birthday: true,
-    customWish: document.getElementById('bdayWishSelect').value,
+    customWish: document.getElementById('bdayWishSelect')?.value || '',
     strongStroke
   });
   document.getElementById('bdayModalBackdrop')?.classList.add('hidden');
@@ -446,15 +462,16 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const scienceObj = readScienceFormInputs(state.editingScience);
   const scienceJson = serializeScienceJson(scienceObj);
+  const getV = (id) => document.getElementById(id)?.value ?? '';
   await postJson({
     pin: state.pin,
     action: 'upsert_athlete',
-    name: aName.value.trim(),
-    birthYear: Number(aYear.value),
-    birthDate: aBirthDate.value.trim(),
-    focusNote: aFocusNote.value.trim(),
-    status: aStatus.value,
-    pbs: { '50ser': pb50ser.value, '100ser': pb100ser.value, '50sirt': pb50sirt.value, '100sirt': pb100sirt.value, '50kur': pb50kur.value },
+    name: getV('aName').trim(),
+    birthYear: Number(getV('aYear')),
+    birthDate: getV('aBirthDate').trim(),
+    focusNote: getV('aFocusNote').trim(),
+    status: getV('aStatus'),
+    pbs: { '50ser': getV('pb50ser'), '100ser': getV('pb100ser'), '50sirt': getV('pb50sirt'), '100sirt': getV('pb100sirt'), '50kur': getV('pb50kur') },
     science: scienceObj,
     science_json: scienceJson
   });
@@ -466,7 +483,8 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
 });
 document.getElementById('annForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  await postJson({ pin: state.pin, action: 'add_announcement', type: annType.value, title: annTitle.value.trim(), detail: normalizeNewlines(annDetail.value).trim(), active: true });
+  const getV = (id) => document.getElementById(id)?.value ?? '';
+  await postJson({ pin: state.pin, action: 'add_announcement', type: getV('annType'), title: getV('annTitle').trim(), detail: normalizeNewlines(getV('annDetail')).trim(), active: true });
   e.target.reset(); alert('Duyuru yayınlandı'); await loadData(state.pin);
 });
 document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
