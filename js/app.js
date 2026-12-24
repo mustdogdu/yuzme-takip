@@ -3,6 +3,8 @@ import { bindAuthEvents, closeAuthModal, getEffectiveAuthStatus, markResetLocal,
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { calcStarSystem, cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
 
+const CUSTOM_STROKE_VALUE = '__CUSTOM__';
+
 const STRONG_STROKE_OPTIONS = [
   '50m Serbest Yıldızı',
   '100m Serbest Yıldızı',
@@ -242,14 +244,21 @@ document.addEventListener('click', async (e) => {
     const bday = getBirthdayInfo(pendingBirthdayAthlete);
     document.getElementById('bdayModalAthlete').textContent =
       `${pendingBirthdayAthlete.name}${bday ? ` · ${bday.label} (${bday.turningAge} yaş)` : ''}`;
+
     const autoStroke = getDefaultStrongStroke(pendingBirthdayAthlete);
-    const strokeList = document.getElementById('bdayStrokeOptions');
-    if (strokeList) {
-      const merged = [autoStroke, ...STRONG_STROKE_OPTIONS.filter(x => x !== autoStroke)].slice(0, 20);
-      strokeList.innerHTML = merged.map(opt => `<option value="${escapeHtml(opt)}"></option>`).join('');
-    }
+    const strokeSelect = document.getElementById('bdayStrokeSelect');
+    const strokeCustomWrap = document.getElementById('bdayStrokeCustomWrap');
     const strokeInput = document.getElementById('bdayStrokeInput');
+    if (strokeSelect) {
+      const merged = [autoStroke, ...STRONG_STROKE_OPTIONS.filter(x => x !== autoStroke)].slice(0, 20);
+      strokeSelect.innerHTML =
+        merged.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('') +
+        `<option value="${CUSTOM_STROKE_VALUE}">Özel yaz...</option>`;
+      strokeSelect.value = autoStroke;
+    }
     if (strokeInput) strokeInput.value = autoStroke;
+    strokeCustomWrap?.classList.add('hidden');
+
     document.getElementById('bdayWishSelect').innerHTML = BIRTHDAY_WISHES
       .map((w, i) => `<option value="${escapeHtml(w)}">${i + 1}. ${escapeHtml(w)}</option>`)
       .join('');
@@ -330,12 +339,20 @@ const bdayModalCancel = document.getElementById('bdayModalCancel');
 if (bdayModalClose && bdayModalCancel) {
   bdayModalClose.onclick = bdayModalCancel.onclick = () => document.getElementById('bdayModalBackdrop')?.classList.add('hidden');
 }
+document.getElementById('bdayStrokeSelect')?.addEventListener('change', (e) => {
+  const isCustom = e.target.value === CUSTOM_STROKE_VALUE;
+  document.getElementById('bdayStrokeCustomWrap')?.classList.toggle('hidden', !isCustom);
+  if (isCustom) document.getElementById('bdayStrokeInput')?.focus();
+});
 document.getElementById('bdayModalDownload')?.addEventListener('click', async () => {
   if (!pendingBirthdayAthlete) return;
+  const selVal = document.getElementById('bdayStrokeSelect')?.value || '';
+  const customVal = document.getElementById('bdayStrokeInput')?.value || '';
+  const strongStroke = selVal === CUSTOM_STROKE_VALUE ? customVal : (selVal || customVal);
   await downloadSharePng(state, pendingBirthdayAthlete.name, {
     birthday: true,
     customWish: document.getElementById('bdayWishSelect').value,
-    strongStroke: document.getElementById('bdayStrokeInput')?.value || ''
+    strongStroke
   });
   document.getElementById('bdayModalBackdrop')?.classList.add('hidden');
 });
