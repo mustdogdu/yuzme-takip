@@ -196,6 +196,31 @@ main { max-width:960px; margin:0 auto; padding:14px; display:grid; gap:12px; wid
 .kpi { background:var(--card); border-radius:14px; padding:12px; }
 .kpi b { font-size:20px; display:block; margin-top:4px; }
 .kpi.kpi-red b { color:#fca5a5; }
+.kpis.kpi-strip-compact {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:6px;
+}
+.kpis.kpi-strip-compact .kpi {
+  padding:8px 6px;
+  border-radius:11px;
+  min-width:0;
+  text-align:center;
+}
+.kpis.kpi-strip-compact .kpi span,
+.kpis.kpi-strip-compact .kpi small {
+  display:block;
+  font-size:10px;
+  line-height:1.15;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.kpis.kpi-strip-compact .kpi b {
+  font-size:14.5px;
+  line-height:1.2;
+  margin-top:2px;
+}
 .card { background:var(--card); border-radius:16px; padding:14px; scroll-margin-top:calc(var(--header-h) + var(--top-nav-h) + 14px); max-width:100%; min-width:0; }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
 .athlete { background:var(--card2); border-radius:14px; padding:12px; display:grid; gap:8px; }
@@ -229,7 +254,12 @@ nav.bottom button.active { color:var(--text); background:var(--card2); border-ra
   .brand-text small { font-size:10.5px; }
   nav.top-nav { padding:6px 10px; }
   nav.top-nav button { padding:8px 6px; font-size:12px; }
-  .kpis { grid-template-columns:repeat(2,1fr); }
+  .kpis:not(.kpi-strip-compact) { grid-template-columns:repeat(2,1fr); }
+  .kpis.kpi-strip-compact { gap:4px; }
+  .kpis.kpi-strip-compact .kpi { padding:7px 4px; border-radius:10px; }
+  .kpis.kpi-strip-compact .kpi span,
+  .kpis.kpi-strip-compact .kpi small { font-size:9px; letter-spacing:-.02em; }
+  .kpis.kpi-strip-compact .kpi b { font-size:13px; }
   #pinPanel { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:12px; border-radius:14px; background:var(--card2); border:1px solid rgba(14,165,233,.32); }
   #pinPanel input { max-width:none !important; width:100%; min-width:0; }
   #benchTable th, #benchTable td { padding:clamp(5px,1.2vw,8px) clamp(3px,1vw,6px); }
