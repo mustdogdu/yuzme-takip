@@ -419,7 +419,6 @@ export async function downloadSharePng(state, name, options = {}) {
   if (!a) return;
 
   const isBirthday = Boolean(options.birthday);
-  const isCoachMode = state.mode === 'coach';
   const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -622,7 +621,7 @@ export async function downloadSharePng(state, name, options = {}) {
       ctx.font = `600 21px ${font}`;
       ctx.fillText(gap.text, 435, y + 49);
 
-      if (isCoachMode && a.pbs) {
+      if (a.pbs) {
         ctx.fillStyle = '#7dd3fc';
         ctx.textAlign = 'right';
         ctx.font = `700 22px ${font}`;
