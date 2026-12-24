@@ -469,29 +469,37 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   min-width: 0;
   overflow: hidden;
 }
+.parent-roster-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
 .parent-roster-head,
 .parent-roster-row {
   display: grid;
-  grid-template-columns: minmax(170px, 1.35fr) minmax(260px, 3fr) minmax(112px, auto);
+  grid-template-columns: minmax(170px, 1.35fr) minmax(260px, 3fr) minmax(122px, auto);
   align-items: center;
   gap: 10px;
   min-width: 0;
 }
 .parent-roster-head {
   padding: 8px 10px;
+  margin-top: 6px;
   font-size: 12px;
   color: var(--muted);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 .parent-roster-row {
-  padding: 9px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   user-select: none;
   cursor: default;
 }
 .parent-roster-row.is-own {
-  background: rgba(14, 165, 233, 0.12);
-  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(56, 189, 248, 0.42);
 }
 .parent-roster-person {
   display: flex;
@@ -500,8 +508,8 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   min-width: 0;
 }
 .parent-roster-person .avatar {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   font-size: 12px;
 }
@@ -515,16 +523,26 @@ body.subtab-active #dailyQuizMount { display:none !important; }
 .parent-roster-zones {
   margin: 0;
   flex-wrap: wrap;
+  gap: 5px;
   min-width: 0;
 }
 .parent-roster-card .parent-roster-stars {
-  text-align: right;
-  font-size: 20px;
-  letter-spacing: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  font-size: 21px;
   line-height: 1;
-  color: #fbbf24;
   white-space: nowrap;
   flex-shrink: 0;
+}
+.parent-roster-stars .star-on {
+  color: #fbbf24;
+  font-weight: 900;
+}
+.parent-roster-stars .star-off {
+  color: rgba(148, 163, 184, 0.45);
+  font-weight: 700;
 }
 @media (max-width: 720px) {
   .parent-roster-card {
@@ -533,16 +551,33 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   .parent-roster-head {
     display: none;
   }
+  .parent-roster-body {
+    gap: 8px;
+  }
   .parent-roster-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
-    padding: 10px 6px;
+    padding: 10px;
   }
   .parent-roster-zones {
     grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 4px;
+    padding-bottom: 2px;
+  }
+  .parent-roster-zones::-webkit-scrollbar {
+    display: none;
+  }
+  .parent-roster-zones .z {
+    font-size: 10px;
+    padding: 2px 6px;
+    flex-shrink: 0;
   }
   .parent-roster-card .parent-roster-stars {
-    font-size: 17px;
-    letter-spacing: 1px;
+    font-size: 19px;
+    gap: 1.5px;
   }
 }
