@@ -270,6 +270,9 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         return `<span class="pb-chip ${cls}"><b>${lbl}</b><span>${val}${gapText ? `<small class="pb-gap ${gapCls}">${escapeHtml(gapText)}</small>` : ''}</span></span>`;
       }).join('')}</div>`
     : '';
+  const zonesHtml = (!isFocus && entries.length)
+    ? `<div class="zones">${entries.map(([k, v]) => { const zk = zoneKind(v); return `<span class="z z-${zk.cls}">${normalizeEventLabel(k)} ${zk.label}</span>`; }).join('')}</div>`
+    : '';
   const nameEl = isFocus
     ? `<strong class="athlete-name" style="font-size:20px;">${escapeHtml(a.name)}</strong>`
     : `<button type="button" class="name-link athlete-name" data-focus-name="${escapeHtml(a.name)}">${escapeHtml(a.name)}</button>`;
@@ -303,8 +306,8 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const shareBox = (isCoach && isFocus)
     ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
     : '';
-  const scienceBadgesHtml = renderScienceBadgesHtml(sci);
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${summaryHtml}<div class="zones">${entries.map(([k, v]) => { const zk = zoneKind(v); return `<span class="z z-${zk.cls}">${normalizeEventLabel(k)} ${zk.label}</span>`; }).join('')}</div>${scienceBadgesHtml}${pbHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
+  const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${summaryHtml}${zonesHtml}${scienceBadgesHtml}${pbHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
 }
 
 function roundRectPath_(ctx, x, y, w, h, r) {
