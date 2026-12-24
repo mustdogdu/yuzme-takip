@@ -1,7 +1,7 @@
 import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
-import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, zoneKind } from './cards.js';
+import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderParentRosterHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, serializeScienceJson } from './science.js';
 
@@ -34,7 +34,7 @@ const goalsEl = document.getElementById('seasonGoalsList');
 if (goalsEl) {
   goalsEl.innerHTML = SEASON_GOALS.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
 }
-const state = { pin: '', mode: 'public', activeTab: '', athletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null };
+const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
 
 function hasAthleteOrStaffSession() { return Boolean(state.athleteAuth && state.athleteAuth.verified); }
@@ -153,6 +153,17 @@ function hasMeaningfulPbs(pbs) {
     return t && t !== '—';
   });
 }
+function mergeAthleteList_(rawList, prevAthletes) {
+  const prevByCode = new Map((prevAthletes || []).map(x => [String(x.accessCode || '').toUpperCase(), x]));
+  const prevByName = new Map((prevAthletes || []).map(x => [String(x.name || ''), x]));
+  return (rawList || []).map(a => {
+    const prev = prevByCode.get(String(a.accessCode || '').toUpperCase()) || prevByName.get(String(a.name || ''));
+    const incomingPbs = a.pbs || a.personalBests || a.pb;
+    const prevPbs = prev && (prev.pbs || prev.personalBests || prev.pb);
+    const mergedPbs = hasMeaningfulPbs(incomingPbs) ? incomingPbs : (prevPbs || incomingPbs || {});
+    return { ...prev, ...a, pbs: mergedPbs };
+  });
+}
 async function loadData(pin = '') {
   state.pin = pin;
   let url = `${API_URL}?action=public&_t=${Date.now()}`;
@@ -163,20 +174,14 @@ async function loadData(pin = '') {
   if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
   showApiNotice('');
   const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
-  const prevByCode = new Map((state.athletes || []).map(x => [String(x.accessCode || '').toUpperCase(), x]));
-  const prevByName = new Map((state.athletes || []).map(x => [String(x.name || ''), x]));
+  const prevPool = [...(state.rosterAthletes || []), ...(state.athletes || [])];
 
   const rawList = (data.athletes && data.athletes.length)
     ? data.athletes
     : (isLifeguardSession(state) ? state.athletes : (data.athletes || []));
 
-  let nextAthletes = (rawList || []).map(a => {
-    const prev = prevByCode.get(String(a.accessCode || '').toUpperCase()) || prevByName.get(String(a.name || ''));
-    const incomingPbs = a.pbs || a.personalBests || a.pb;
-    const prevPbs = prev && (prev.pbs || prev.personalBests || prev.pb);
-    const mergedPbs = hasMeaningfulPbs(incomingPbs) ? incomingPbs : (prevPbs || incomingPbs || {});
-    return { ...prev, ...a, pbs: mergedPbs };
-  });
+  let nextAthletes = mergeAthleteList_(rawList, prevPool);
+  let nextRoster = nextAthletes.length > 1 ? nextAthletes : mergeAthleteList_(state.rosterAthletes || [], nextAthletes);
 
   if (!pin && hasAthleteOrStaffSession() && !isLifeguardSession(state)) {
     const authCode = String(state.athleteAuth.accessCode || '').toUpperCase();
@@ -184,9 +189,10 @@ async function loadData(pin = '') {
     if (own.length) {
       const authPbs = state.athleteAuth.pbs || state.athleteAuth.athlete?.pbs || state.athleteAuth.athlete?.personalBests || state.athleteAuth.athlete?.pb;
       nextAthletes = own.map(a => (hasMeaningfulPbs(a.pbs) ? a : { ...a, pbs: authPbs || a.pbs || {} }));
+      if (!nextRoster.length) nextRoster = nextAthletes;
     }
   }
-  Object.assign(state, data, { athletes: nextAthletes, pin, notes: savedNotes });
+  Object.assign(state, data, { athletes: nextAthletes, rosterAthletes: nextRoster, pin, notes: savedNotes });
   renderAll();
 }
 function renderBirthdayPanel(athletes) {
@@ -301,7 +307,16 @@ function renderAll() {
       document.getElementById('focusView')?.classList.toggle('hidden', !focusA);
       if (focusA) {
         const fv = document.getElementById('focusView');
-        if (fv) fv.innerHTML = `<div class="row"><button type="button" id="backListBtn">← Tüm Sporculara Dön</button></div>` + renderAthleteCardHtml(state, focusA, isCoach, true);
+        const rosterSource = (state.rosterAthletes && state.rosterAthletes.length) ? state.rosterAthletes : athletes;
+        const rosterHtml = (!isCoach && !isLifeguard)
+          ? renderParentRosterHtml(state, rosterSource, state.athleteAuth?.accessCode || '')
+          : '';
+        if (fv) {
+          fv.innerHTML =
+            `<div class="row"><button type="button" id="backListBtn">← Tüm Sporculara Dön</button></div>` +
+            renderAthleteCardHtml(state, focusA, isCoach, true) +
+            rosterHtml;
+        }
       } else {
         const grid = document.getElementById('athleteGrid');
         if (grid) grid.innerHTML = filtered.map(a => renderAthleteCardHtml(state, a, isCoach, false)).join('');
