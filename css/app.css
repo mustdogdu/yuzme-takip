@@ -613,75 +613,8 @@ body.subtab-active #dailyQuizMount { display:none !important; }
     gap: 1.5px;
   }
 }
-#upsertForm,
-#upsertForm .card,
-#upsertForm .row {
-  min-width: 0;
-}
 
-#upsertForm > .row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 8px;
-  align-items: stretch;
-}
-
-#upsertForm > .row > input,
-#upsertForm > .row > select {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: none !important;
-}
-
-#upsertForm .card .row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 8px;
-  align-items: center;
-}
-
-#upsertForm .card .row > select,
-#upsertForm .card .row > input {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: none !important;
-}
-
-#aFocusGoalSelect,
-#aFocusNote {
-  width: 100% !important;
-  min-width: 0 !important;
-}
-
-#upsertForm .pb-fields {
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-}
-
-#upsertForm .pb-field {
-  min-width: 0;
-}
-
-#sciLivePreview {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.45;
-}
-
-@media (max-width: 640px) {
-  #upsertForm {
-    padding: 12px;
-    gap: 10px;
-  }
-
-  #upsertForm > .row,
-  #upsertForm .card .row {
-    grid-template-columns: 1fr;
-  }
-
-  #upsertForm .pb-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+/* Mobil Antrenör Formu (#upsertForm) Taşma & Kayma Düzeltmesi */
 #upsertForm,
 #upsertForm .card,
 #upsertForm .row,
@@ -717,13 +650,52 @@ body.subtab-active #dailyQuizMount { display:none !important; }
   min-width: 0 !important;
 }
 
+#aFocusGoalSelect,
+#aFocusNote {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
 #sciLivePreview {
   white-space: normal;
   overflow-wrap: anywhere;
   line-height: 1.45;
 }
 
+/* Bilimsel Dereceler başlık satırı ve tarih alanı mobil düzeltmesi */
+#upsertForm .card > .row:first-child {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#upsertForm .card > .row:first-child > strong {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+#upsertForm .card > .row:first-child > .pill {
+  flex: 0 0 auto;
+  width: auto !important;
+}
+
+#upsertForm .card .row > input[type="date"] {
+  grid-column: 1 / -1;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+}
+
 @media (max-width: 640px) {
+  #upsertForm {
+    padding: 12px;
+    gap: 10px;
+  }
+
   #upsertForm > .row:first-of-type {
     grid-template-columns: minmax(0, 1fr) 84px;
   }
