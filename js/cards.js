@@ -1,6 +1,6 @@
 import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normalizeEventLabel } from './config.js';
 import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
-import { renderBadgesBoxHtml } from './badges.js';
+import { computeAthleteBadges, renderBadgesBoxHtml } from './badges.js';
 
 const COACH_SIGNATURE = 'Antrenör Mustafa Doğdu • Performans Takip Sistemi';
 
@@ -875,6 +875,39 @@ export async function downloadSharePng(state, name, options = {}) {
         ctx.textAlign = 'left';
       }
     });
+
+    const star = calcStarSystem(state, a);
+    const badgeInfo = computeAthleteBadges(state, a, star, att);
+    const unlockedBadges = badgeInfo.badges.filter(b => b.unlocked);
+    const badgesY = nextY + EVENT_META.length * 96 + 4;
+
+    roundRectPath_(ctx, 80, badgesY, 920, 92, 16);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fcd34d';
+    ctx.font = `700 18px ${font}`;
+    ctx.fillText('🏅 BAŞARI DUVARI', 108, badgesY + 34);
+
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'right';
+    ctx.font = `700 18px ${font}`;
+    ctx.fillText(`Kazanılan: ${badgeInfo.unlockedCount} / ${badgeInfo.totalCount}`, 972, badgesY + 34);
+    ctx.textAlign = 'left';
+
+    if (unlockedBadges.length) {
+      const badgeLine = unlockedBadges.map(b => `${b.icon} ${b.title}`).join('  •  ');
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = `600 20px ${font}`;
+      ctx.fillText(wrapLinesMax_(ctx, badgeLine, 864, 1)[0] || badgeLine, 108, badgesY + 69);
+    } else {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `600 20px ${font}`;
+      ctx.fillText('İlk rozetini açmak için antrenman ve hedeflere devam!', 108, badgesY + 69);
+    }
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = `600 20px ${font}`;
