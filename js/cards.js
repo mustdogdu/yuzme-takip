@@ -114,7 +114,7 @@ export function calcStarSystem(state, athlete) {
   const hints = [
     'İlk yıldız için kulaçlarını ritme sok.',
     'Sönük yıldızlar üst yaş sularında saklı.',
-    'Bir sonraki mühür görünmeyen eşikte.',
+    'Bir sonraki yıldız görünmeyen eşikte.',
     'Son kademeler yalnızca en keskin serilerde açılır.',
     'Zirveye çok yakın; son yıldızın kilidi nadir çözülür.',
     'Tüm yıldızlar yanıyor.'
