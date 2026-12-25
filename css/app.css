@@ -166,7 +166,7 @@ header, .app-header { position:sticky; top:0; z-index:25; min-height:var(--heade
 .header-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
 .brand-link { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:inherit; min-width:0; border-radius:10px; }
 .brand-link:hover .brand-mark { transform:translateY(-1px); box-shadow:0 8px 22px rgba(14,165,233,.38); }
-.brand-mark { width:38px; height:38px; flex-shrink:0; border-radius:12px; display:grid; place-items:center; font-size:19px; background:linear-gradient(135deg,#0ea5e9,#0284c7); box-shadow:0 6px 18px rgba(14,165,233,.3); border:1px solid rgba(186,230,253,.25); transition:transform .16s ease, box-shadow .16s ease; }
+.brand-mark { width:38px; height:38px; flex-shrink:0; border-radius:12px; overflow:hidden; object-fit:cover; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#f8fafc; background:linear-gradient(135deg,#0ea5e9,#0284c7); box-shadow:0 6px 18px rgba(14,165,233,.3); border:1px solid rgba(186,230,253,.25); transition:transform .16s ease, box-shadow .16s ease; }
 .brand-text { display:flex; flex-direction:column; line-height:1.15; min-width:0; }
 .brand-text strong { font-size:15px; font-weight:800; letter-spacing:-.015em; background:linear-gradient(90deg,#f8fafc 0%,#7dd3fc 65%,#38bdf8 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .brand-text small { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -249,7 +249,7 @@ nav.bottom button.active { color:var(--text); background:var(--card2); border-ra
 @media (max-width:760px) {
   header, .app-header { padding:10px 12px; }
   .brand-link { min-width:0; flex:1; gap:8px; }
-  .brand-mark { width:34px; height:34px; border-radius:10px; font-size:17px; }
+  .brand-mark { width:34px; height:34px; border-radius:10px; font-size:12px; }
   .brand-text strong { font-size:13.5px; }
   .brand-text small { font-size:10.5px; }
   nav.top-nav { padding:6px 10px; }
