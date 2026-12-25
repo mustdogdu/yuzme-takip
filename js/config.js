@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-25-03';
+export const SW_VERSION = '2026-12-25-04';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
