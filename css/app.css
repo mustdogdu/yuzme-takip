@@ -804,3 +804,39 @@ nav.bottom button.active::before {
     padding: 9px 6px;
   }
 }
+/* Antrenör PIN Giriş Kartı — Ortalı & Bitişik Tasarım */
+#pinPanel {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+  margin: 18px auto;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(25, 38, 66, 0.92), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.42);
+}
+
+#pinPanel #pinInput {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: #0b1220;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+#pinPanel #pinInput:focus {
+  outline: none;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+#pinPanel #loginBtn {
+  padding: 10px 18px;
+  font-size: 14px;
+  white-space: nowrap;
+}
