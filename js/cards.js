@@ -3,6 +3,15 @@ import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, g
 
 const COACH_SIGNATURE = 'Antrenör Mustafa Doğdu • Performans Takip Sistemi';
 
+const CHART_METRICS = [
+  { key: '50ser', label: '50Serb', type: 'time' },
+  { key: '100ser', label: '100Serb', type: 'time' },
+  { key: '50sirt', label: '50Sırt', type: 'time' },
+  { key: '100sirt', label: '100Sırt', type: 'time' },
+  { key: '50kur', label: '50Kur', type: 'time' },
+  { key: 'heightCm', label: 'Boy', type: 'height' }
+];
+
 export function cleanTime(val) {
   const s = String(val || '').trim();
   if (!s || s === '-' || s === '—') return '—';
@@ -16,6 +25,19 @@ export function parseSec(val) {
   if (parts.length === 2) { const sec = Number(parts[0]) * 60 + Number(parts[1]); return Number.isFinite(sec) ? sec : null; }
   const sec = Number(t);
   return Number.isFinite(sec) ? sec : null;
+}
+function formatSecShort_(sec) {
+  if (!Number.isFinite(sec)) return '—';
+  const m = Math.floor(sec / 60);
+  const s = sec - m * 60;
+  if (m > 0) return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`;
+  return `${s.toFixed(2)}s`;
+}
+function formatShortDate_(iso) {
+  const s = String(iso || '').trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return s;
+  return `${m[3]}.${m[2]}`;
 }
 export function zoneKind(z) {
   const s = String(z || '').toUpperCase();
@@ -259,6 +281,139 @@ function renderAnthroBoxHtml(sci) {
     dateLine +
     `</div>`;
 }
+function getMetricPoints_(athlete, sci, metricDef) {
+  const history = Array.isArray(athlete.history) ? athlete.history : [];
+  const points = [];
+  history.forEach(h => {
+    if (!h || !h.date) return;
+    if (metricDef.type === 'height') {
+      const val = Number(h.anthro && h.anthro.heightCm);
+      if (Number.isFinite(val) && val > 0) {
+        points.push({ date: h.date, value: val, display: `${val} cm` });
+      }
+    } else {
+      const raw = h.pbs && h.pbs[metricDef.key];
+      const sec = parseSec(raw);
+      if (sec !== null) {
+        points.push({ date: h.date, value: sec, display: formatSecShort_(sec) });
+      }
+    }
+  });
+  if (!points.length) {
+    if (metricDef.type === 'height') {
+      const curH = sci && sci.anthro && sci.anthro.heightCm;
+      if (curH) {
+        points.push({ date: sci.anthro.measuredAt || 'Güncel', value: curH, display: `${curH} cm` });
+      }
+    } else {
+      const rawPbs = athlete.pbs || athlete.personalBests || athlete.pb || {};
+      const sec = parseSec(rawPbs[metricDef.key]);
+      if (sec !== null) {
+        points.push({ date: 'Güncel', value: sec, display: formatSecShort_(sec) });
+      }
+    }
+  }
+  return points;
+}
+function renderProgressChartBoxHtml(state, athlete, sci, isCoach) {
+  let activeKey = state.chartMetric || '';
+  if (!CHART_METRICS.some(m => m.key === activeKey)) {
+    const firstWithData = CHART_METRICS.find(m => getMetricPoints_(athlete, sci, m).length > 0);
+    activeKey = firstWithData ? firstWithData.key : '50ser';
+  }
+  const activeDef = CHART_METRICS.find(m => m.key === activeKey) || CHART_METRICS[0];
+  const points = getMetricPoints_(athlete, sci, activeDef);
+
+  let deltaHtml = '';
+  if (points.length >= 2) {
+    const first = points[0].value;
+    const last = points[points.length - 1].value;
+    const diff = last - first;
+    if (activeDef.type === 'time') {
+      if (diff < -0.005) {
+        deltaHtml = `<span class="chart-delta ok">${diff.toFixed(2)} sn gelişim</span>`;
+      } else if (diff > 0.005) {
+        deltaHtml = `<span class="chart-delta warn">+${diff.toFixed(2)} sn</span>`;
+      } else {
+        deltaHtml = `<span class="chart-delta">Sabit</span>`;
+      }
+    } else {
+      const sign = diff > 0 ? '+' : '';
+      deltaHtml = `<span class="chart-delta ${diff >= 0 ? 'ok' : 'warn'}">${sign}${diff.toFixed(1)} cm</span>`;
+    }
+  }
+
+  let bodyHtml = '';
+  if (points.length === 0) {
+    bodyHtml = `<div class="chart-empty">Bu branş için henüz kayıtlı ölçüm yok.</div>`;
+  } else if (points.length === 1) {
+    bodyHtml = `<div class="chart-empty">İlk ölçüm kayıtlı: <strong>${escapeHtml(points[0].display)}</strong> (${escapeHtml(formatShortDate_(points[0].date))}). İkinci ölçüm girildiğinde gelişim çizgisi oluşacak.</div>`;
+  } else {
+    const W = 520, H = 152, padL = 36, padR = 36, padT = 28, padB = 28;
+    const vals = points.map(p => p.value);
+    const minV = Math.min(...vals);
+    const maxV = Math.max(...vals);
+    const span = maxV - minV || 1;
+    const coords = points.map((p, idx) => {
+      const x = padL + (idx * (W - padL - padR)) / Math.max(1, points.length - 1);
+      const ratio = (p.value - minV) / span;
+      // Yüzme sürelerinde düşük süre daha iyi -> yukarıda görünsün
+      const y = activeDef.type === 'time'
+        ? padT + ratio * (H - padT - padB)
+        : (H - padB) - ratio * (H - padT - padB);
+      return { ...p, x, y };
+    });
+
+    const linePts = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const areaPts = `${coords[0].x.toFixed(1)},${H - padB} ${linePts} ${coords[coords.length - 1].x.toFixed(1)},${H - padB}`;
+    const strokeColor = activeDef.type === 'height' ? '#34d399' : '#38bdf8';
+
+    const nodesHtml = coords.map((c, idx) => {
+      const isEdge = idx === 0 || idx === coords.length - 1;
+      const showVal = points.length <= 6 || isEdge;
+      const showDate = points.length <= 6 || isEdge || idx === Math.floor(points.length / 2);
+      return (
+        `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isEdge ? 4.5 : 3.5}" fill="${strokeColor}" stroke="#0b1220" stroke-width="2" />` +
+        (showVal ? `<text x="${c.x.toFixed(1)}" y="${(c.y - 10).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">${escapeHtml(c.display)}</text>` : '') +
+        (showDate ? `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10">${escapeHtml(formatShortDate_(c.date))}</text>` : '')
+      );
+    }).join('');
+
+    bodyHtml =
+      `<div class="progress-svg-wrap">` +
+        `<svg viewBox="0 0 ${W} ${H}" class="progress-svg" role="img" aria-label="${escapeHtml(activeDef.label)} gelişim grafiği">` +
+          `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="rgba(148,163,184,0.22)" stroke-width="1" />` +
+          `<polygon points="${areaPts}" fill="${activeDef.type === 'height' ? 'rgba(52,211,153,0.14)' : 'rgba(56,189,248,0.14)'}" />` +
+          `<polyline points="${linePts}" fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` +
+          nodesHtml +
+        `</svg>` +
+      `</div>`;
+  }
+
+  const tabsHtml = CHART_METRICS.map(m =>
+    `<button type="button" class="chart-tab${m.key === activeDef.key ? ' active' : ''}" data-chart-metric="${m.key}">${m.label}</button>`
+  ).join('');
+
+  let sciInlineHtml = '';
+  if (!isCoach) {
+    const parentSci = buildParentScienceSummary(sci);
+    if (parentSci && parentSci.chips.length) {
+      sciInlineHtml = `<div class="chart-sci-footer"><span class="hint">Bilimsel Özet:</span><div class="sci-badges">${parentSci.chips.map(c => `<span class="sci-chip sci-info">${escapeHtml(c)}</span>`).join('')}</div></div>`;
+    }
+  }
+
+  return (
+    `<div class="summary-box progress-chart-box">` +
+      `<div class="chart-head">` +
+        `<b>📈 Sezon Gelişim Grafiği</b>` +
+        deltaHtml +
+      `</div>` +
+      `<div class="chart-tabs">${tabsHtml}</div>` +
+      bodyHtml +
+      sciInlineHtml +
+    `</div>`
+  );
+}
 function countRosterZoneKinds_(athlete) {
   const zones = (athlete && athlete.zones) || {};
   let green = 0;
@@ -366,6 +521,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     : '';
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
   const anthroHtml = renderAnthroBoxHtml(sci);
+  const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
         `<div class="summary-box">` +
@@ -381,8 +537,9 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
           `${bdayCountdownHtml}` +
           `<span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span>` +
         `</div>` +
-        (isCoach ? renderScienceFocusBoxHtml(sci) : renderParentScienceBoxHtml(sci)) +
+        (isCoach ? renderScienceFocusBoxHtml(sci) : '') +
         anthroHtml +
+        chartHtml +
       `</div>`
     : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
   const shareBox = (isCoach && isFocus)
