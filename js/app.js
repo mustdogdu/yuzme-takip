@@ -31,6 +31,14 @@ const STRONG_STROKE_OPTIONS = [
   'Havuzun Enerjisi'
 ];
 
+function getAnnTypeMeta(type) {
+  const t = String(type || '').toLocaleLowerCase('tr-TR');
+  if (t.includes('yarış') || t.includes('yaris')) return { cls: 'ann-type-yaris', icon: '🏆', label: 'Yarış' };
+  if (t.includes('ölçüm') || t.includes('olcum')) return { cls: 'ann-type-olcum', icon: '⏱️', label: 'Ölçüm' };
+  if (t.includes('tatil')) return { cls: 'ann-type-tatil', icon: '🗓️', label: 'Tatil' };
+  return { cls: 'ann-type-duyuru', icon: '📢', label: String(type || 'Duyuru') };
+}
+
 function initSeasonGoalsControl() {
   const goalsEl = document.getElementById('seasonGoalsList');
   if (goalsEl) {
@@ -308,18 +316,44 @@ function renderAll() {
   const activeAnn = (state.announcements || []).filter(a => a.active);
   const ticker = document.getElementById('ticker');
   if (ticker) {
-    ticker.innerHTML = activeAnn.length ? activeAnn.slice(0, 2).map(a => `<b>${escapeHtml(a.type)}:</b> ${escapeHtml(a.title)}`).join(' • ') + ' <span style="color:var(--muted);font-size:11px;">(Oku)</span>' : 'Aktif duyuru yok.';
-    ticker.onclick = () => {
-      if (!activeAnn.length) return;
-      viewingAnnouncementItem = activeAnn[0];
-      const annViewType = document.getElementById('annViewType');
-      const annViewTitle = document.getElementById('annViewTitle');
-      const annViewBody = document.getElementById('annViewBody');
-      if (annViewType) annViewType.textContent = activeAnn[0].type || 'Duyuru';
-      if (annViewTitle) annViewTitle.textContent = activeAnn[0].title || '';
-      if (annViewBody) annViewBody.textContent = normalizeNewlines(activeAnn[0].detail || '');
-      document.getElementById('annViewBackdrop')?.classList.remove('hidden');
-    };
+    ticker.classList.add('ann-feed');
+    ticker.removeAttribute('title');
+    if (!activeAnn.length) {
+      ticker.innerHTML = '<div class="ann-empty">Şu an aktif duyuru yok.</div>';
+      ticker.onclick = null;
+    } else {
+      ticker.innerHTML = activeAnn.map((a, idx) => {
+        const meta = getAnnTypeMeta(a.type);
+        const rawDetail = normalizeNewlines(a.detail || '').trim();
+        const previewHtml = rawDetail
+          ? `<p class="ann-card-preview">${escapeHtml(rawDetail)}</p>`
+          : '';
+        return `
+          <button type="button" class="ann-card ${meta.cls}" data-ann-view-idx="${idx}">
+            <div class="ann-card-top">
+              <span class="ann-type-badge">${meta.icon} ${escapeHtml(meta.label)}</span>
+              <span class="ann-card-cta">Detayını Oku →</span>
+            </div>
+            <strong class="ann-card-title">${escapeHtml(a.title || '')}</strong>
+            ${previewHtml}
+          </button>
+        `;
+      }).join('');
+      ticker.onclick = (e) => {
+        const card = e.target.closest('[data-ann-view-idx]');
+        if (!card) return;
+        const item = activeAnn[Number(card.getAttribute('data-ann-view-idx'))];
+        if (!item) return;
+        viewingAnnouncementItem = item;
+        const annViewType = document.getElementById('annViewType');
+        const annViewTitle = document.getElementById('annViewTitle');
+        const annViewBody = document.getElementById('annViewBody');
+        if (annViewType) annViewType.textContent = item.type || 'Duyuru';
+        if (annViewTitle) annViewTitle.textContent = item.title || '';
+        if (annViewBody) annViewBody.textContent = normalizeNewlines(item.detail || '');
+        document.getElementById('annViewBackdrop')?.classList.remove('hidden');
+      };
+    }
   }
 
   const athletes = state.athletes || [];
