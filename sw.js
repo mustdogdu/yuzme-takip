@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cerkes-yuzme-2026-12-25-04';
+const CACHE_NAME = 'cerkes-yuzme-2026-12-25-05';
 const SCOPE_PREFIX = '/yuzme-takip/';
 
 const CORE_ASSETS = [
@@ -6,10 +6,7 @@ const CORE_ASSETS = [
   './index.html',
   './manifest.json',
   './css/app.css',
-  './js/app.js',
-  './assets/avatars/icons/icon-180.jpeg',
-  './assets/avatars/icons/icon-192.jpeg',
-  './assets/avatars/icons/icon-512.jpeg'
+  './js/app.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +19,7 @@ self.addEventListener('install', (event) => {
             await cache.put(asset, response);
           }
         } catch (_) {
-          // Tek bir dosya 404/ağ hatası verse bile kurulumu düşürme
+          // Tek bir dosya hata verse bile kurulumu düşürme
         }
       }
     })
@@ -52,10 +49,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isIcon = url.pathname.includes('/assets/avatars/icons/');
-
-  // HTML, manifest ve ikonlar için ağ öncelikli
-  if (request.mode === 'navigate' || url.pathname.endsWith('manifest.json') || isIcon) {
+  // HTML ve manifest için ağ öncelikli
+  if (request.mode === 'navigate' || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
       fetch(request)
         .then((res) => {
@@ -70,7 +65,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CSS ve JS için önbellek + arka plan güncelleme
+  // CSS, JS ve diğer statik varlıklar için önbellek + arka plan güncelleme
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
