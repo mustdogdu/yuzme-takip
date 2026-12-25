@@ -849,3 +849,111 @@ nav.bottom button.active::before {
   font-size: 14px;
   white-space: nowrap;
 }
+/* Baraj Tablosu Modern & Ferah Görünüm */
+.bench-head-row {
+  margin-bottom: 10px;
+}
+
+.bench-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bench-leg-g,
+.bench-leg-y {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.bench-leg-g {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  color: #6ee7b7;
+}
+
+.bench-leg-y {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: #fcd34d;
+}
+
+.bench-table-wrap {
+  max-height: 70dvh;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(11, 18, 32, 0.45);
+}
+
+#benchTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #192642;
+  color: #cbd5e1;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+  padding: 10px 6px;
+}
+
+#benchTable tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+#benchTable tbody tr:hover {
+  background: rgba(56, 189, 248, 0.07);
+}
+
+#benchTable tbody tr.is-own-year {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.22), rgba(14, 165, 233, 0.08));
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+#benchTable tbody tr.is-own-year td:first-child {
+  background: #122947;
+}
+
+.bench-year-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.bench-own-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.22);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+#benchTable .t-pair {
+  gap: 4px;
+  min-width: clamp(62px, 16vw, 84px);
+}
+
+#benchTable .t-g,
+#benchTable .t-y {
+  padding: 3px 8px;
+  border-radius: 7px;
+}
+
+/* Masaüstünde alt menüyü gizle (daha ferah dikey alan) */
+@media (min-width: 761px) {
+  nav.bottom {
+    display: none !important;
+  }
+  body {
+    padding-bottom: 24px;
+  }
+}
