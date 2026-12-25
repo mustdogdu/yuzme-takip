@@ -468,6 +468,14 @@ document.addEventListener('click', async (e) => {
     document.getElementById('bdayWishSelect').innerHTML = BIRTHDAY_WISHES
       .map((w, i) => `<option value="${escapeHtml(w)}">${i + 1}. ${escapeHtml(w)}</option>`)
       .join('');
+
+    const teamPreviewEl = document.getElementById('bdayTeamPreview');
+    if (teamPreviewEl) {
+      const att = getAttendanceInfo(pendingBirthdayAthlete.attendance);
+      const focusNote = getFocusNote(state, pendingBirthdayAthlete);
+      teamPreviewEl.textContent = focusNote ? `${att.badge} · 🎯 ${focusNote}` : att.badge;
+    }
+
     document.getElementById('bdayModalBackdrop').classList.remove('hidden');
     return;
   }
