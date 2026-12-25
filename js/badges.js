@@ -1,4 +1,8 @@
 import { EVENT_META, escapeHtml } from './config.js';
+import { computeScienceMetrics } from './science.js';
+
+const SWOLF_TARGET = 45;
+const HR_RECOVERY_TARGET = 25;
 
 function parseSecLocal_(val) {
   const s = String(val || '').trim();
@@ -76,14 +80,34 @@ function hasPbImprovement_(athlete) {
 export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
   const code = String(athlete?.accessCode || '').trim().toUpperCase();
   const zones = athlete?.zones || {};
+  const pbs = athlete?.pbs || athlete?.personalBests || athlete?.pb || {};
   const greenCount = EVENT_META.filter(([key]) => isGreenZone_(zones[key])).length;
+  const recordedPbCount = EVENT_META.filter(([key]) => parseSecLocal_(pbs[key]) !== null).length;
   const upperAgeBonus = Number(starInfo?.upperAgeBonus || athlete?.upperAgeJump || 0);
   const stars = Number(starInfo?.stars || 0);
   const attPct = Number(attInfo?.pct || 0);
   const attTotal = Number(attInfo?.total || 0);
+  const absentDays = Number(attInfo?.absentDays ?? 0);
   const improved = hasPbImprovement_(athlete);
   const quizCorrect = getQuizTotalCorrect_(state, code);
   const dryland = getDrylandStats_(state, code);
+
+  const sci = computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
+  const swolfOk = sci.swolf !== null && sci.swolf <= SWOLF_TARGET;
+  const hrOk = !sci.hrAnomaly && sci.hrDelta1m !== null && sci.hrDelta1m >= HR_RECOVERY_TARGET;
+  const speedMachineUnlocked = swolfOk || hrOk;
+  const speedMachineProgress = swolfOk
+    ? `SWOLF ${sci.swolf}`
+    : (hrOk
+        ? `1dk ↓${sci.hrDelta1m}`
+        : (sci.swolf !== null
+            ? `SWOLF ${sci.swolf}`
+            : (sci.hrDelta1m !== null ? `1dk ↓${sci.hrDelta1m}` : 'Ölçüm yok')));
+
+  const seamlessAttendanceUnlocked = attTotal >= 4 && absentDays === 0;
+  const seamlessProgress = attTotal < 4
+    ? `${attTotal}/4 antrenman`
+    : (absentDays === 0 ? `${attTotal} antrenman · 0 Yok` : `${absentDays} Yok`);
 
   const badges = [
     {
@@ -103,6 +127,14 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
       progress: `${Math.min(greenCount, 3)}/3`
     },
     {
+      id: 'all_strokes',
+      icon: '🏊',
+      title: 'Tam Stilci',
+      desc: '5 branşın tamamında resmi derece kaydı',
+      unlocked: recordedPbCount >= EVENT_META.length,
+      progress: `${recordedPbCount}/${EVENT_META.length}`
+    },
+    {
       id: 'upper_age',
       icon: '🚀',
       title: 'Üst Yaş Sürprizi',
@@ -111,12 +143,28 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
       progress: upperAgeBonus >= 1 ? `+${upperAgeBonus} yaş` : 'Kilitli'
     },
     {
+      id: 'speed_machine',
+      icon: '⚡',
+      title: 'Hız Makinesi',
+      desc: `SWOLF ≤ ${SWOLF_TARGET} veya 1 dk nabız ↓${HR_RECOVERY_TARGET}+`,
+      unlocked: speedMachineUnlocked,
+      progress: speedMachineProgress
+    },
+    {
       id: 'discipline',
       icon: '🔥',
       title: 'Demir Disiplin',
       desc: 'Dönem katılımında %90+ ulaşmak',
       unlocked: attTotal > 0 && attPct >= 90,
       progress: attTotal > 0 ? `%${attPct}` : 'Kayıt yok'
+    },
+    {
+      id: 'seamless_attendance',
+      icon: '🎯',
+      title: 'Kesintisiz Katılım',
+      desc: 'En az 4 antrenmanda hiç Yok kaydı olmaması',
+      unlocked: seamlessAttendanceUnlocked,
+      progress: seamlessProgress
     },
     {
       id: 'record_breaker',
