@@ -348,12 +348,19 @@ function renderAll() {
   if (state.activeTab === 'overview') {
     const benchTable = document.getElementById('benchTable');
     if (benchTable) {
+      const ownYear = (!isCoach && !isLifeguard && hasAthleteOrStaffSession() && athletes.length === 1)
+        ? Number(athletes[0].birthYear || 0)
+        : 0;
       const sorted = [...(state.benchmarks || [])].sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
-      benchTable.innerHTML = '<tr><th>Yıl</th><th>Kats.</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr>' + sorted.map(b => {
+      const thead = '<thead><tr><th>Yıl</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr></thead>';
+      const tbody = '<tbody>' + sorted.map(b => {
         const v = (b.values || []).map(cleanTime);
-        const cell = (x, z) => `<span class="t-pair"><span class="t-g">🟢 ${x}</span><span class="t-y">🟡 ${z}</span></span>`;
-        return `<tr><td class="bench-year">${b.year}</td><td>${Number(b.coeff || 1).toFixed(2)}</td><td>${cell(v[0], v[1])}</td><td>${cell(v[2], v[3])}</td><td>${cell(v[4], v[5])}</td><td>${cell(v[6], v[7])}</td><td>${cell(v[8], v[9])}</td></tr>`;
-      }).join('');
+        const isOwn = ownYear && Number(b.year) === ownYear;
+        const ownBadge = isOwn ? '<span class="bench-own-tag">Senin Yaşın</span>' : '';
+        const cell = (x, z) => `<span class="t-pair"><span class="t-g">${x}</span><span class="t-y">${z}</span></span>`;
+        return `<tr class="${isOwn ? 'is-own-year' : ''}"><td class="bench-year"><div class="bench-year-cell"><span>${b.year}</span>${ownBadge}</div></td><td>${cell(v[0], v[1])}</td><td>${cell(v[2], v[3])}</td><td>${cell(v[4], v[5])}</td><td>${cell(v[6], v[7])}</td><td>${cell(v[8], v[9])}</td></tr>`;
+      }).join('') + '</tbody>';
+      benchTable.innerHTML = thead + tbody;
     }
   }
   if (state.activeTab === 'athletes') {
@@ -525,15 +532,15 @@ document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { c
 document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
 document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('coach')); });
 document.getElementById('loginBtn')?.addEventListener('click', async () => {
+  const pin = document.getElementById('pinInput')?.value.trim() || '';
+  await loadData(pin);
+  if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach'); } else showApiNotice('PIN hatalı.');
+});
 document.getElementById('pinInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
     document.getElementById('loginBtn')?.click();
   }
-});
-  const pin = document.getElementById('pinInput')?.value.trim() || '';
-  await loadData(pin);
-  if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach'); } else showApiNotice('PIN hatalı.');
 });
 document.getElementById('refreshBtn')?.addEventListener('click', () => loadData(state.pin));
 document.getElementById('searchInput')?.addEventListener('input', renderAll);
