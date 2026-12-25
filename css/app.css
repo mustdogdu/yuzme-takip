@@ -716,6 +716,7 @@ body.subtab-active #dailyQuizMount { display:none !important; }
     grid-template-columns: 1fr;
   }
 }
+
 /* Üst & Alt Menü (Barajlar · Sporcular · Antrenör) Modern Tasarım */
 nav.top-nav {
   background: rgba(11, 18, 32, 0.92);
@@ -804,6 +805,7 @@ nav.bottom button.active::before {
     padding: 9px 6px;
   }
 }
+
 /* Antrenör PIN Giriş Kartı — Ortalı & Bitişik Tasarım */
 #pinPanel {
   display: grid !important;
@@ -817,6 +819,13 @@ nav.bottom button.active::before {
   background: linear-gradient(180deg, rgba(25, 38, 66, 0.92), rgba(15, 23, 42, 0.92));
   border: 1px solid rgba(56, 189, 248, 0.35);
   box-shadow: 0 12px 30px rgba(2, 6, 23, 0.42);
+}
+
+#pinPanel .pin-title {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: #38bdf8;
+  margin-bottom: 2px;
 }
 
 #pinPanel #pinInput {
