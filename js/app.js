@@ -3,7 +3,7 @@ import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, 
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderParentRosterHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
-import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, serializeScienceJson } from './science.js';
+import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, mergeAnthroWithHistory, serializeScienceJson } from './science.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
@@ -167,6 +167,19 @@ function readScienceFormInputs(fallback = null) {
     const el = document.getElementById(id);
     return el ? el.value : def;
   };
+  const nextHeight = val('anthroHeight', base.anthro?.heightCm ?? '');
+  const nextWeight = val('anthroWeight', base.anthro?.weightKg ?? '');
+  const nextWingspan = val('anthroWingspan', base.anthro?.wingspanCm ?? '');
+  const hasAnthroInput = Boolean(
+    String(nextHeight).trim() || String(nextWeight).trim() || String(nextWingspan).trim()
+  );
+  const rawAnthroDate = val('anthroMeasuredAt', base.anthro?.measuredAt || '');
+  const anthro = mergeAnthroWithHistory(base.anthro, {
+    heightCm: nextHeight,
+    weightKg: nextWeight,
+    wingspanCm: nextWingspan,
+    measuredAt: rawAnthroDate || (hasAnthroInput ? todayIso() : '')
+  });
   return computeScienceMetrics({
     ...base,
     stroke: val('sciStroke', base.stroke),
@@ -179,7 +192,8 @@ function readScienceFormInputs(fallback = null) {
     recHr1m: val('sciRecHr1m', base.recHr1m ?? ''),
     measuredAt: val('sciMeasuredAt', base.measuredAt || todayIso()),
     splitFatigueNote: val('sciFatigueNote', base.splitFatigueNote || ''),
-    updatedAt: new Date().toISOString()
+    updatedAt: new Date().toISOString(),
+    anthro
   });
 }
 function populateScienceFormInputs(athlete) {
@@ -199,18 +213,37 @@ function populateScienceFormInputs(athlete) {
   setVal('sciRecHr1m', sci.recHr1m ?? '');
   setVal('sciMeasuredAt', sci.measuredAt || todayIso());
   setVal('sciFatigueNote', sci.splitFatigueNote || '');
+  setVal('anthroHeight', sci.anthro?.heightCm ?? '');
+  setVal('anthroWeight', sci.anthro?.weightKg ?? '');
+  setVal('anthroWingspan', sci.anthro?.wingspanCm ?? '');
+  setVal('anthroMeasuredAt', sci.anthro?.measuredAt || '');
   updateScienceLivePreview();
 }
 function updateScienceLivePreview() {
-  const preview = document.getElementById('sciLivePreview');
-  if (!preview) return;
   const sci = readScienceFormInputs(state.editingScience);
-  const fmt = (v, suffix = '') => (v !== null && v !== undefined ? `${v}${suffix}` : '—');
-  const proj = sci.projStrokes50 !== null && sci.projStrokes100 !== null ? `${sci.projStrokes50}/${sci.projStrokes100}` : '—';
-  const warn = sci.hrAnomaly ? ' · ⚠️ 1.dk KAH > Max' : '';
-  preview.textContent =
-    `DPS: ${fmt(sci.dps, 'm')} · SWOLF: ${fmt(sci.swolf)} · 50/100m Tahmin: ${proj} · ` +
-    `${getHrContextLabel(sci.hrContext)} · ${getPushTypeLabel(sci.pushType)} · 1dk ↓KAH: ${fmt(sci.hrDelta1m)}${warn}`;
+  const preview = document.getElementById('sciLivePreview');
+  if (preview) {
+    const fmt = (v, suffix = '') => (v !== null && v !== undefined ? `${v}${suffix}` : '—');
+    const proj = sci.projStrokes50 !== null && sci.projStrokes100 !== null ? `${sci.projStrokes50}/${sci.projStrokes100}` : '—';
+    const warn = sci.hrAnomaly ? ' · ⚠️ 1.dk KAH > Max' : '';
+    preview.textContent =
+      `DPS: ${fmt(sci.dps, 'm')} · SWOLF: ${fmt(sci.swolf)} · 50/100m Tahmin: ${proj} · ` +
+      `${getHrContextLabel(sci.hrContext)} · ${getPushTypeLabel(sci.pushType)} · 1dk ↓KAH: ${fmt(sci.hrDelta1m)}${warn}`;
+  }
+  const anthroPreview = document.getElementById('anthroLivePreview');
+  if (anthroPreview) {
+    const a = sci.anthro || {};
+    const bmiText = a.bmi !== null && a.bmi !== undefined ? a.bmi : '—';
+    const apeText = a.apeIndexCm !== null && a.apeIndexCm !== undefined
+      ? `${a.apeIndexCm > 0 ? '+' : ''}${a.apeIndexCm} cm${a.apeIndexRatio !== null ? ` (${a.apeIndexRatio})` : ''}`
+      : '—';
+    const deltaParts = [];
+    if (a.heightDeltaCm) deltaParts.push(`Boy ${a.heightDeltaCm > 0 ? '+' : ''}${a.heightDeltaCm} cm`);
+    if (a.weightDeltaKg) deltaParts.push(`Kilo ${a.weightDeltaKg > 0 ? '+' : ''}${a.weightDeltaKg} kg`);
+    if (a.wingspanDeltaCm) deltaParts.push(`Kulaç ${a.wingspanDeltaCm > 0 ? '+' : ''}${a.wingspanDeltaCm} cm`);
+    const deltaText = deltaParts.length ? ` · Fark: ${deltaParts.join(', ')}` : '';
+    anthroPreview.textContent = `BKİ: ${bmiText} · Ape Index: ${apeText}${deltaText}`;
+  }
 }
 async function handleResetAthleteAuth(code) {
   if (!confirm(`${code} şifresi sıfırlansın mı?`)) return;
@@ -581,7 +614,7 @@ document.getElementById('searchInput')?.addEventListener('input', renderAll);
 document.getElementById('yearFilter')?.addEventListener('change', renderAll);
 document.getElementById('authSearchInput')?.addEventListener('input', () => renderCoachAuthTable(state, handleResetAthleteAuth));
 document.getElementById('authStatusFilter')?.addEventListener('change', () => renderCoachAuthTable(state, handleResetAthleteAuth));
-['sciStroke', 'sciPushType', 'sciPool25Time', 'sciStrokes25', 'sciHrContext', 'sciRestHr', 'sciMaxHr200', 'sciRecHr1m', 'sciMeasuredAt', 'sciFatigueNote'].forEach(id => {
+['sciStroke', 'sciPushType', 'sciPool25Time', 'sciStrokes25', 'sciHrContext', 'sciRestHr', 'sciMaxHr200', 'sciRecHr1m', 'sciMeasuredAt', 'sciFatigueNote', 'anthroHeight', 'anthroWeight', 'anthroWingspan', 'anthroMeasuredAt'].forEach(id => {
   const el = document.getElementById(id);
   el?.addEventListener('input', updateScienceLivePreview);
   el?.addEventListener('change', updateScienceLivePreview);
