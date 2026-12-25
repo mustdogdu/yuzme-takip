@@ -849,6 +849,7 @@ nav.bottom button.active::before {
   font-size: 14px;
   white-space: nowrap;
 }
+
 /* Baraj Tablosu Modern & Ferah Görünüm */
 .bench-head-row {
   margin-bottom: 10px;
@@ -956,4 +957,130 @@ nav.bottom button.active::before {
   body {
     padding-bottom: 24px;
   }
+}
+
+/* Duyuru Kartları (Modern Vitrin Görünümü) */
+#ticker.ann-feed {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: default;
+  display: grid;
+  gap: 10px;
+}
+
+.ann-empty {
+  background: var(--card);
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.ann-card {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(25, 38, 66, 0.94), rgba(15, 23, 42, 0.94));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-left: 4px solid #38bdf8;
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.34);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ann-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(2, 6, 23, 0.45);
+}
+
+.ann-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ann-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+
+.ann-card-cta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+.ann-card-title {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #f8fafc;
+}
+
+.ann-card-preview {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #cbd5e1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+/* Türe göre renk vurguları */
+.ann-card.ann-type-yaris {
+  border-color: rgba(251, 191, 36, 0.32);
+  border-left-color: #fbbf24;
+}
+.ann-card.ann-type-yaris .ann-type-badge {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fcd34d;
+}
+.ann-card.ann-type-yaris .ann-card-cta {
+  color: #fcd34d;
+}
+
+.ann-card.ann-type-olcum {
+  border-color: rgba(56, 189, 248, 0.36);
+  border-left-color: #38bdf8;
+}
+.ann-card.ann-type-olcum .ann-type-badge {
+  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+.ann-card.ann-type-tatil {
+  border-color: rgba(16, 185, 129, 0.32);
+  border-left-color: #10b981;
+}
+.ann-card.ann-type-tatil .ann-type-badge {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+.ann-card.ann-type-tatil .ann-card-cta {
+  color: #6ee7b7;
 }
