@@ -1,5 +1,6 @@
 import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normalizeEventLabel } from './config.js';
 import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
+import { renderBadgesBoxHtml } from './badges.js';
 
 const COACH_SIGNATURE = 'Antrenör Mustafa Doğdu • Performans Takip Sistemi';
 
@@ -522,6 +523,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
   const anthroHtml = renderAnthroBoxHtml(sci);
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
+  const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo) : '';
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
         `<div class="summary-box">` +
@@ -540,6 +542,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         (isCoach ? renderScienceFocusBoxHtml(sci) : '') +
         anthroHtml +
         chartHtml +
+        badgesHtml +
       `</div>`
     : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
   const shareBox = (isCoach && isFocus)
