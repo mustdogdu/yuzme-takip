@@ -32,11 +32,6 @@ export const BIRTHDAY_WISHES = [
 ];
 
 export const SEASON_GOALS = [
-  '50m Serbest baraj (Yeşil) hedefi',
-  '100m Serbest baraj (Yeşil) hedefi',
-  '50m Sırtüstü baraj (Yeşil) hedefi',
-  '100m Sırtüstü baraj (Yeşil) hedefi',
-  '50m Kurbağalama baraj (Yeşil) hedefi',
   '50m Serbest koruma (Sarı) barajını geçme',
   '100m Serbest koruma (Sarı) barajını geçme',
   '50m Sırtüstü koruma (Sarı) barajını geçme',
@@ -45,18 +40,13 @@ export const SEASON_GOALS = [
   'Dönüş ve çıkış tekniğini oturtma',
   'Su altı süzülme ve vuruş senkronu',
   'Nefes ritmi ve dayanıklılık artışı',
-  'İlk resmi kulvar yarışı deneyimi',
   'Tüm 5 branşta kayıtlı PB tamamlama',
   '25m kulaç sayısını (SPL) düşürme',
   'SWOLF verimlilik puanını iyileştirme',
   'İlk 50m / ikinci 50m tempo dengesi',
-  '1. dakika nabız toparlanmasını hızlandırma',
   'Üst yaş grubu barajına yaklaşma / geçme',
   'Blok çıkışında reaksiyon ve giriş açısını iyileştirme',
-  '200m dayanıklılık serisinde negatif split yüzme',
-  'Sırtüstü bayrak dönüşünde hız kaybını azaltma',
   'Kurbağalama süzülme ve çekiş zamanlamasını sabitleme',
-  'Yarış öncesi ısınma ve mental odak rutinini oturtma'
 ];
 
 export const EVENT_META = [
