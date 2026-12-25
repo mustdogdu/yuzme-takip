@@ -6,6 +6,7 @@ import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from
 import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, serializeScienceJson } from './science.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
+const CUSTOM_GOAL_VALUE = '__custom__';
 
 const STRONG_STROKE_OPTIONS = [
   '50m Serbest Yıldızı',
@@ -30,10 +31,80 @@ const STRONG_STROKE_OPTIONS = [
   'Havuzun Enerjisi'
 ];
 
-const goalsEl = document.getElementById('seasonGoalsList');
-if (goalsEl) {
-  goalsEl.innerHTML = SEASON_GOALS.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
+function initSeasonGoalsControl() {
+  const goalsEl = document.getElementById('seasonGoalsList');
+  if (goalsEl) {
+    goalsEl.innerHTML = SEASON_GOALS.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
+  }
+
+  const selectEl = document.getElementById('aFocusGoalSelect');
+  const noteEl = document.getElementById('aFocusNote');
+  if (!selectEl) return;
+
+  selectEl.innerHTML =
+    `<option value="">Sezon Hedefi Seç (${SEASON_GOALS.length} seçenek)</option>` +
+    SEASON_GOALS.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('') +
+    `<option value="${CUSTOM_GOAL_VALUE}">Özel hedef yaz...</option>`;
+
+  selectEl.addEventListener('change', () => {
+    const val = selectEl.value;
+    if (val === CUSTOM_GOAL_VALUE) {
+      if (noteEl) {
+        noteEl.classList.remove('hidden');
+        if (SEASON_GOALS.includes(noteEl.value)) noteEl.value = '';
+        noteEl.focus();
+      }
+    } else if (noteEl) {
+      noteEl.value = val;
+      noteEl.classList.add('hidden');
+    }
+  });
 }
+
+function setFocusGoalControlValue(goalText) {
+  const clean = String(goalText || '').trim();
+  const selectEl = document.getElementById('aFocusGoalSelect');
+  const noteEl = document.getElementById('aFocusNote');
+
+  if (!selectEl) {
+    if (noteEl) noteEl.value = clean;
+    return;
+  }
+
+  if (!clean) {
+    selectEl.value = '';
+    if (noteEl) {
+      noteEl.value = '';
+      noteEl.classList.add('hidden');
+    }
+    return;
+  }
+
+  if (SEASON_GOALS.includes(clean)) {
+    selectEl.value = clean;
+    if (noteEl) {
+      noteEl.value = clean;
+      noteEl.classList.add('hidden');
+    }
+  } else {
+    selectEl.value = CUSTOM_GOAL_VALUE;
+    if (noteEl) {
+      noteEl.value = clean;
+      noteEl.classList.remove('hidden');
+    }
+  }
+}
+
+function getFocusGoalControlValue() {
+  const selectEl = document.getElementById('aFocusGoalSelect');
+  const noteEl = document.getElementById('aFocusNote');
+  if (!selectEl) return noteEl ? noteEl.value.trim() : '';
+  if (selectEl.value === CUSTOM_GOAL_VALUE) return noteEl ? noteEl.value.trim() : '';
+  return selectEl.value.trim();
+}
+
+initSeasonGoalsControl();
+
 const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
 
@@ -350,12 +421,11 @@ document.addEventListener('click', async (e) => {
     const nameEl = document.getElementById('aName');
     const yearEl = document.getElementById('aYear');
     const bdateEl = document.getElementById('aBirthDate');
-    const focusEl = document.getElementById('aFocusNote');
     const statusEl = document.getElementById('aStatus');
     if (nameEl) nameEl.value = a.name;
     if (yearEl) yearEl.value = a.birthYear || 2019;
     if (bdateEl) bdateEl.value = a.birthDate || '';
-    if (focusEl) focusEl.value = getFocusNote(state, a);
+    setFocusGoalControlValue(getFocusNote(state, a));
     if (statusEl) statusEl.value = a.status || 'Aktif';
     const setPb = (id, key) => {
       const el = document.getElementById(id);
@@ -517,7 +587,7 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
     name: getV('aName').trim(),
     birthYear: Number(getV('aYear')),
     birthDate: getV('aBirthDate').trim(),
-    focusNote: getV('aFocusNote').trim(),
+    focusNote: getFocusGoalControlValue(),
     status: getV('aStatus'),
     pbs: { '50ser': getV('pb50ser'), '100ser': getV('pb100ser'), '50sirt': getV('pb50sirt'), '100sirt': getV('pb100sirt'), '50kur': getV('pb50kur') },
     science: scienceObj,
@@ -525,6 +595,7 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   });
   state.editingScience = null;
   e.target.reset();
+  setFocusGoalControlValue('');
   updateScienceLivePreview();
   alert('Kaydedildi');
   await loadData(state.pin);
