@@ -14,7 +14,18 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const asset of CORE_ASSETS) {
+        try {
+          const response = await fetch(asset, { cache: 'reload' });
+          if (response.ok) {
+            await cache.put(asset, response);
+          }
+        } catch (_) {
+          // Tek bir dosya 404/ağ hatası verse bile kurulumu düşürme
+        }
+      }
+    })
   );
   self.skipWaiting();
 });
@@ -41,13 +52,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML ve manifest için ağ öncelikli (yeni sürümün hemen düşmesi için)
-  if (request.mode === 'navigate' || url.pathname.endsWith('manifest.json')) {
+  const isIcon = url.pathname.includes('/assets/avatars/icons/');
+
+  // HTML, manifest ve ikonlar için ağ öncelikli
+  if (request.mode === 'navigate' || url.pathname.endsWith('manifest.json') || isIcon) {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return res;
         })
         .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
@@ -55,7 +70,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CSS, JS ve ikonlar için önbellek + arka plan güncelleme
+  // CSS ve JS için önbellek + arka plan güncelleme
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
