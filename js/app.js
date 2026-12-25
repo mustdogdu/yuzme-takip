@@ -113,7 +113,7 @@ function getFocusGoalControlValue() {
 
 initSeasonGoalsControl();
 
-const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null };
+const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null, chartMetric: '' };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
 
 function hasAthleteOrStaffSession() { return Boolean(state.athleteAuth && state.athleteAuth.verified); }
