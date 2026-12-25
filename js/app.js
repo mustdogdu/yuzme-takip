@@ -8,6 +8,7 @@ import { bindDrylandEvents, renderCoachDrylandTable, renderDailyDryland } from '
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
+const PUBLIC_CACHE_KEY = 'yt_public_cache_v1';
 
 const STRONG_STROKE_OPTIONS = [
   '50m Serbest Yıldızı',
@@ -310,6 +311,19 @@ async function loadData(pin = '') {
     }
   }
   Object.assign(state, data, { athletes: nextAthletes, rosterAthletes: nextRoster, pin, notes: savedNotes });
+
+  if (!pin && !isLifeguardSession(state)) {
+    try {
+      localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({
+        ts: Date.now(),
+        announcements: state.announcements || [],
+        benchmarks: state.benchmarks || [],
+        attendanceCycleStart: state.attendanceCycleStart || '',
+        athletes: (nextRoster && nextRoster.length) ? nextRoster : nextAthletes
+      }));
+    } catch (_) {}
+  }
+
   renderAll();
 }
 function renderBirthdayPanel(athletes) {
@@ -735,4 +749,25 @@ try { const s = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null'); if (
 activateTab(parseTabFromLocation(), { updateHash: false });
 const params = new URLSearchParams(location.search);
 if (params.get('giris') === '1' && !hasAthleteOrStaffSession() && state.mode !== 'coach') { setGateMode(params.get('mod') === 'login' ? 'login' : 'activate'); openAuthModal(state, 'athletes'); }
+
+try {
+  const cached = JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY) || 'null');
+  if (cached && Array.isArray(cached.announcements)) {
+    state.announcements = cached.announcements;
+    state.benchmarks = cached.benchmarks || [];
+    state.attendanceCycleStart = cached.attendanceCycleStart || '';
+    if (Array.isArray(cached.athletes) && cached.athletes.length) {
+      state.rosterAthletes = cached.athletes;
+      if (!hasAthleteOrStaffSession()) {
+        state.athletes = cached.athletes;
+      } else if (!isLifeguardSession(state)) {
+        const authCode = String(state.athleteAuth.accessCode || '').toUpperCase();
+        const own = cached.athletes.filter(a => String(a.accessCode || '').toUpperCase() === authCode);
+        if (own.length) state.athletes = own;
+      }
+    }
+    renderAll();
+  }
+} catch (_) {}
+
 loadData(sessionStorage.getItem(PIN_STORAGE_KEY) || '').catch(e => { showApiNotice(e.message); renderAll(); });
