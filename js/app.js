@@ -4,6 +4,7 @@ import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, s
 import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderParentRosterHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, mergeAnthroWithHistory, serializeScienceJson } from './science.js';
+import { bindDrylandEvents, renderCoachDrylandTable, renderDailyDryland } from './dryland.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
@@ -113,7 +114,7 @@ function getFocusGoalControlValue() {
 
 initSeasonGoalsControl();
 
-const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null, chartMetric: '' };
+const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], drylandProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null, chartMetric: '' };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
 
 function hasAthleteOrStaffSession() { return Boolean(state.athleteAuth && state.athleteAuth.verified); }
@@ -157,8 +158,12 @@ function moveQuizCardToCoachPanelBottom() {
   const quizBody = document.getElementById('coachQuizTableBody');
   if (!coachPanel || !quizBody) return;
   const quizCard = document.getElementById('coachQuizCard') || quizBody.closest('.card, section, [data-quiz-card]');
-  if (quizCard && quizCard.parentElement && coachPanel.contains(quizCard) && coachPanel.lastElementChild !== quizCard) {
+  if (quizCard && quizCard.parentElement && coachPanel.contains(quizCard)) {
     coachPanel.appendChild(quizCard);
+  }
+  const drylandCard = document.getElementById('coachDrylandCard');
+  if (drylandCard && drylandCard.parentElement && coachPanel.contains(drylandCard)) {
+    coachPanel.appendChild(drylandCard);
   }
 }
 function readScienceFormInputs(fallback = null) {
@@ -411,6 +416,7 @@ function renderAll() {
   }
 
   renderDailyQuiz(state, isLifeguard);
+  renderDailyDryland(state, isLifeguard);
 
   if (state.activeTab === 'overview') {
     const benchTable = document.getElementById('benchTable');
@@ -474,6 +480,7 @@ function renderAll() {
     if (isCoach) {
       renderCoachAuthTable(state, handleResetAthleteAuth);
       renderCoachQuizStatusTable(state);
+      renderCoachDrylandTable(state);
       moveQuizCardToCoachPanelBottom();
       const annListEl = document.getElementById('coachAnnList');
       if (annListEl) {
@@ -594,6 +601,7 @@ bindAuthEvents(state, {
 });
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
 bindDailyQuizEvents(state, isLifeguardSession);
+bindDrylandEvents(state, isLifeguardSession);
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
