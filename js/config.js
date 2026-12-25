@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-25-05';
+export const SW_VERSION = '2026-12-25-06';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
@@ -32,13 +32,31 @@ export const BIRTHDAY_WISHES = [
 ];
 
 export const SEASON_GOALS = [
-  'İlk 50m Serbest ölçümü', 'İlk 100m Serbest ölçümü', 'İlk 50m Sırtüstü ölçümü',
-  'İlk 100m Sırtüstü ölçümü', 'İlk 50m Kurbağalama ölçümü', '50m Serbest baraj (Yeşil) hedefi',
-  '100m Serbest baraj (Yeşil) hedefi', '50m Sırtüstü baraj (Yeşil) hedefi',
-  '100m Sırtüstü baraj (Yeşil) hedefi', '50m Kurbağalama baraj (Yeşil) hedefi',
-  'Dönüş ve çıkış tekniğini oturtma', 'Su altı süzülme ve vuruş senkronu',
-  'Nefes ritmi ve dayanıklılık artışı', 'İlk resmi kulvar yarışı deneyimi',
-  'Tüm 5 branşta kayıtlı PB tamamlama'
+  '50m Serbest baraj (Yeşil) hedefi',
+  '100m Serbest baraj (Yeşil) hedefi',
+  '50m Sırtüstü baraj (Yeşil) hedefi',
+  '100m Sırtüstü baraj (Yeşil) hedefi',
+  '50m Kurbağalama baraj (Yeşil) hedefi',
+  '50m Serbest koruma (Sarı) barajını geçme',
+  '100m Serbest koruma (Sarı) barajını geçme',
+  '50m Sırtüstü koruma (Sarı) barajını geçme',
+  '100m Sırtüstü koruma (Sarı) barajını geçme',
+  '50m Kurbağalama koruma (Sarı) barajını geçme',
+  'Dönüş ve çıkış tekniğini oturtma',
+  'Su altı süzülme ve vuruş senkronu',
+  'Nefes ritmi ve dayanıklılık artışı',
+  'İlk resmi kulvar yarışı deneyimi',
+  'Tüm 5 branşta kayıtlı PB tamamlama',
+  '25m kulaç sayısını (SPL) düşürme',
+  'SWOLF verimlilik puanını iyileştirme',
+  'İlk 50m / ikinci 50m tempo dengesi',
+  '1. dakika nabız toparlanmasını hızlandırma',
+  'Üst yaş grubu barajına yaklaşma / geçme',
+  'Blok çıkışında reaksiyon ve giriş açısını iyileştirme',
+  '200m dayanıklılık serisinde negatif split yüzme',
+  'Sırtüstü bayrak dönüşünde hız kaybını azaltma',
+  'Kurbağalama süzülme ve çekiş zamanlamasını sabitleme',
+  'Yarış öncesi ısınma ve mental odak rutinini oturtma'
 ];
 
 export const EVENT_META = [
