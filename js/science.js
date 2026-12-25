@@ -10,6 +10,12 @@ const roundTo = (n, decimals = 2) => {
   return Math.round(n * factor) / factor;
 };
 
+const formatSigned = (n, unit = '') => {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '';
+  const sign = n > 0 ? '+' : '';
+  return `${sign}${n}${unit}`;
+};
+
 export function getPushTypeLabel(pushType) {
   return pushType === 'blok' ? 'Blok Çıkışı' : 'Duvar İtişi';
 }
@@ -30,6 +36,105 @@ export function parseScienceJson(raw) {
     }
   }
   return {};
+}
+
+export function computeAnthroMetrics(rawAnthro = {}) {
+  const src = rawAnthro && typeof rawAnthro === 'object' ? rawAnthro : {};
+  const heightCm = toPositiveNum(src.heightCm);
+  const weightKg = toPositiveNum(src.weightKg);
+  const wingspanCm = toPositiveNum(src.wingspanCm);
+  const measuredAt = String(src.measuredAt || '').trim();
+
+  const bmi =
+    heightCm !== null && weightKg !== null
+      ? roundTo(weightKg / ((heightCm / 100) ** 2), 1)
+      : null;
+
+  const apeIndexCm =
+    heightCm !== null && wingspanCm !== null
+      ? roundTo(wingspanCm - heightCm, 1)
+      : null;
+
+  const apeIndexRatio =
+    heightCm !== null && wingspanCm !== null
+      ? roundTo(wingspanCm / heightCm, 2)
+      : null;
+
+  const rawPrev = src.prev && typeof src.prev === 'object' ? src.prev : null;
+  const prevHeight = rawPrev ? toPositiveNum(rawPrev.heightCm) : null;
+  const prevWeight = rawPrev ? toPositiveNum(rawPrev.weightKg) : null;
+  const prevWingspan = rawPrev ? toPositiveNum(rawPrev.wingspanCm) : null;
+  const prevMeasuredAt = rawPrev ? String(rawPrev.measuredAt || '').trim() : '';
+
+  const hasPrev =
+    prevHeight !== null || prevWeight !== null || prevWingspan !== null;
+
+  const prev = hasPrev
+    ? {
+        heightCm: prevHeight,
+        weightKg: prevWeight,
+        wingspanCm: prevWingspan,
+        measuredAt: prevMeasuredAt
+      }
+    : null;
+
+  const heightDeltaCm =
+    heightCm !== null && prevHeight !== null ? roundTo(heightCm - prevHeight, 1) : null;
+  const weightDeltaKg =
+    weightKg !== null && prevWeight !== null ? roundTo(weightKg - prevWeight, 1) : null;
+  const wingspanDeltaCm =
+    wingspanCm !== null && prevWingspan !== null ? roundTo(wingspanCm - prevWingspan, 1) : null;
+
+  return {
+    heightCm,
+    weightKg,
+    wingspanCm,
+    measuredAt,
+    bmi,
+    apeIndexCm,
+    apeIndexRatio,
+    prev,
+    heightDeltaCm,
+    weightDeltaKg,
+    wingspanDeltaCm
+  };
+}
+
+export function mergeAnthroWithHistory(existingAnthro = {}, nextInput = {}) {
+  const oldA = computeAnthroMetrics(existingAnthro);
+  const nextHeight = toPositiveNum(nextInput.heightCm);
+  const nextWeight = toPositiveNum(nextInput.weightKg);
+  const nextWingspan = toPositiveNum(nextInput.wingspanCm);
+  const nextDate = String(nextInput.measuredAt || '').trim();
+
+  const oldHasAny =
+    oldA.heightCm !== null || oldA.weightKg !== null || oldA.wingspanCm !== null;
+  const nextHasAny =
+    nextHeight !== null || nextWeight !== null || nextWingspan !== null;
+
+  let prev = oldA.prev;
+  const dateChanged = Boolean(oldA.measuredAt && nextDate && oldA.measuredAt !== nextDate);
+  const valueChanged =
+    oldA.heightCm !== nextHeight ||
+    oldA.weightKg !== nextWeight ||
+    oldA.wingspanCm !== nextWingspan;
+
+  if (oldHasAny && nextHasAny && dateChanged && valueChanged) {
+    prev = {
+      heightCm: oldA.heightCm,
+      weightKg: oldA.weightKg,
+      wingspanCm: oldA.wingspanCm,
+      measuredAt: oldA.measuredAt
+    };
+  }
+
+  return computeAnthroMetrics({
+    heightCm: nextHeight,
+    weightKg: nextWeight,
+    wingspanCm: nextWingspan,
+    measuredAt: nextHasAny ? nextDate : '',
+    prev
+  });
 }
 
 export function computeScienceMetrics(raw = {}, nowIso = null) {
@@ -61,6 +166,7 @@ export function computeScienceMetrics(raw = {}, nowIso = null) {
   const measuredAt = String(base.measuredAt || '').trim();
   const splitFatigueNote = String(base.splitFatigueNote || '').trim();
   const updatedAt = String(base.updatedAt || '').trim() || effectiveNow;
+  const anthro = computeAnthroMetrics(base.anthro);
 
   return {
     stroke,
@@ -79,7 +185,8 @@ export function computeScienceMetrics(raw = {}, nowIso = null) {
     hrDelta1m,
     hrAnomaly,
     measuredAt,
-    updatedAt
+    updatedAt,
+    anthro
   };
 }
 
@@ -123,5 +230,46 @@ export function buildParentScienceSummary(scienceInput) {
     lead: `${leadParts.join(' · ')}.`,
     chips,
     measuredAt: s.measuredAt
+  };
+}
+
+export function buildAnthroSummary(scienceInput) {
+  const s = computeScienceMetrics(scienceInput);
+  const a = s.anthro;
+  const hasAny =
+    a.heightCm !== null || a.weightKg !== null || a.wingspanCm !== null;
+
+  if (!hasAny) return null;
+
+  const chips = [];
+  if (a.heightCm !== null) {
+    const delta = a.heightDeltaCm ? ` (${formatSigned(a.heightDeltaCm, ' cm')})` : '';
+    chips.push({ label: `Boy ${a.heightCm} cm${delta}`, tone: 'info' });
+  }
+  if (a.weightKg !== null) {
+    const delta = a.weightDeltaKg ? ` (${formatSigned(a.weightDeltaKg, ' kg')})` : '';
+    chips.push({ label: `Kilo ${a.weightKg} kg${delta}`, tone: 'info' });
+  }
+  if (a.bmi !== null) {
+    chips.push({ label: `BKİ ${a.bmi}`, tone: 'warn' });
+  }
+  if (a.wingspanCm !== null) {
+    const delta = a.wingspanDeltaCm ? ` (${formatSigned(a.wingspanDeltaCm, ' cm')})` : '';
+    chips.push({ label: `Kulaç ${a.wingspanCm} cm${delta}`, tone: 'info' });
+  }
+  if (a.apeIndexCm !== null) {
+    const ratioText = a.apeIndexRatio !== null ? ` · ${a.apeIndexRatio}` : '';
+    const tone = a.apeIndexCm >= 0 ? 'ok' : 'warn';
+    chips.push({
+      label: `Ape Index ${formatSigned(a.apeIndexCm, ' cm')}${ratioText}`,
+      tone
+    });
+  }
+
+  return {
+    chips,
+    measuredAt: a.measuredAt,
+    prevMeasuredAt: a.prev?.measuredAt || '',
+    data: a
   };
 }
