@@ -716,3 +716,91 @@ body.subtab-active #dailyQuizMount { display:none !important; }
     grid-template-columns: 1fr;
   }
 }
+/* Üst & Alt Menü (Barajlar · Sporcular · Antrenör) Modern Tasarım */
+nav.top-nav {
+  background: rgba(11, 18, 32, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 7px 12px;
+}
+
+.top-nav-inner {
+  background: rgba(19, 29, 51, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+}
+
+nav.top-nav button {
+  font-family: "SF Pro Rounded", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #94a3b8;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+nav.top-nav button:hover {
+  color: #e2e8f0;
+}
+
+nav.top-nav button.active {
+  color: #f0f9ff;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.30), rgba(56, 189, 248, 0.14));
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Alt Menü (Mobil Tab Bar) */
+nav.bottom {
+  background: rgba(11, 18, 32, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(56, 189, 248, 0.18);
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+}
+
+nav.bottom button {
+  position: relative;
+  font-family: "SF Pro Rounded", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #94a3b8;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+nav.bottom button.active {
+  color: #f0f9ff;
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.24), rgba(14, 165, 233, 0.10));
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.18);
+}
+
+nav.bottom button.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 2.5px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #38bdf8, #7dd3fc, #38bdf8);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+}
+
+@media (max-width: 760px) {
+  nav.top-nav button,
+  nav.bottom button {
+    font-size: 13.5px;
+    padding: 9px 6px;
+  }
+}
