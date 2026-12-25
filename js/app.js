@@ -484,9 +484,15 @@ function renderAll() {
 }
 
 document.addEventListener('click', async (e) => {
+  const chartBtn = e.target.closest('[data-chart-metric]');
+  if (chartBtn) {
+    state.chartMetric = chartBtn.getAttribute('data-chart-metric') || '';
+    renderAll();
+    return;
+  }
   const focusBtn = e.target.closest('[data-focus-name]');
-  if (focusBtn) { state.selectedAthlete = focusBtn.getAttribute('data-focus-name'); activateTab('athletes'); renderAll(); return; }
-  if (e.target.closest('#backListBtn')) { state.selectedAthlete = ''; renderAll(); return; }
+  if (focusBtn) { state.selectedAthlete = focusBtn.getAttribute('data-focus-name'); state.chartMetric = ''; activateTab('athletes'); renderAll(); return; }
+  if (e.target.closest('#backListBtn')) { state.selectedAthlete = ''; state.chartMetric = ''; renderAll(); return; }
   const editBtn = e.target.closest('[data-edit-name]');
   if (editBtn) {
     const a = state.athletes.find(x => x.name === editBtn.getAttribute('data-edit-name'));
