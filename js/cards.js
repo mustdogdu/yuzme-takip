@@ -1,5 +1,5 @@
 import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normalizeEventLabel } from './config.js';
-import { buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
+import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
 
 const COACH_SIGNATURE = 'Antrenör Mustafa Doğdu • Performans Takip Sistemi';
 
@@ -247,6 +247,18 @@ function renderParentScienceBoxHtml(sci) {
     (summary.measuredAt ? `<span style="color:var(--muted);">Ölçüm Tarihi: ${escapeHtml(summary.measuredAt)}</span>` : '') +
     `</div>`;
 }
+function renderAnthroBoxHtml(sci) {
+  const summary = buildAnthroSummary(sci);
+  if (!summary) return '';
+  const dateLine = summary.measuredAt
+    ? `<span style="color:var(--muted);">Ölçüm: ${escapeHtml(summary.measuredAt)}${summary.prevMeasuredAt ? ` · Önceki: ${escapeHtml(summary.prevMeasuredAt)}` : ''}</span>`
+    : '';
+  return `<div class="summary-box sci-box">` +
+    `<b class="sci-label-bordo">Antropometrik Gelişim</b>` +
+    `<div class="sci-badges">${summary.chips.map(c => `<span class="sci-chip sci-${escapeHtml(c.tone || 'info')}">${escapeHtml(c.label)}</span>`).join('')}</div>` +
+    dateLine +
+    `</div>`;
+}
 function countRosterZoneKinds_(athlete) {
   const zones = (athlete && athlete.zones) || {};
   let green = 0;
@@ -353,6 +365,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     ? `<span class="bday-countdown">${escapeHtml(bdayInfo.countdownText)}</span>`
     : '';
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
+  const anthroHtml = renderAnthroBoxHtml(sci);
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
         `<div class="summary-box">` +
@@ -369,8 +382,9 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
           `<span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span>` +
         `</div>` +
         (isCoach ? renderScienceFocusBoxHtml(sci) : renderParentScienceBoxHtml(sci)) +
+        anthroHtml +
       `</div>`
-    : (!isCoach ? renderParentScienceBoxHtml(sci) : '');
+    : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
   const shareBox = (isCoach && isFocus)
     ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
     : '';
