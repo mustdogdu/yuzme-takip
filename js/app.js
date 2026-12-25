@@ -525,6 +525,12 @@ document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { c
 document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
 document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('coach')); });
 document.getElementById('loginBtn')?.addEventListener('click', async () => {
+document.getElementById('pinInput')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('loginBtn')?.click();
+  }
+});
   const pin = document.getElementById('pinInput')?.value.trim() || '';
   await loadData(pin);
   if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach'); } else showApiNotice('PIN hatalı.');
