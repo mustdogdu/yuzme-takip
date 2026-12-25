@@ -5,6 +5,8 @@ const DAILY_COUNT = 4;
 const TARGET_CORRECT = 100; // 100 doğru = %100
 const STEP_SIZE = 4;      // Her 4 doğru = 1 kademe (25 kademe)
 
+let activeFeedback = null; // { sessionKey, qIdx }
+
 export const QUIZ_POOL = [
   { type: 'ab', topic: 'Serbest Teknik', q: 'Serbest yüzerken baş pozisyonu hangisi olmalı?', options: ['İleriye, karşı duvara bakmak', 'Aşağıya, havuz tabanına bakmak'], correct: 1, note: 'Aşağıya baktığında kalçan ve bacakların su yüzeyinde kalır; sürtünme azalır.' },
   { type: 'ab', topic: 'Nefes Ritmi', q: 'Nefes alırken hangisi daha doğrudur?', options: ['Başını öne kaldırmak', 'Başını yana çevirip çeneni omuz hizasında tutmak'], correct: 1, note: 'Öne bakmak bacakları batırır; yana döndüğünde vücudun düz kalır.' },
@@ -128,11 +130,17 @@ export function renderDailyQuiz(state, isLifeguard) {
 
   const questions = getDailyQuestions(code, dateStr);
   const answeredCount = questions.filter(q => savedAnswers[q.idx] !== undefined).length;
-  const isDone = answeredCount === questions.length;
-  const currentQ = questions.find(q => savedAnswers[q.idx] === undefined) || questions[questions.length - 1];
+  const feedbackQ = (activeFeedback && activeFeedback.sessionKey === sessionKey)
+    ? questions.find(q => q.idx === activeFeedback.qIdx)
+    : null;
+
+  const isDone = !feedbackQ && answeredCount === questions.length;
+  const currentQ = feedbackQ || questions.find(q => savedAnswers[q.idx] === undefined) || questions[questions.length - 1];
+  const currentPos = questions.findIndex(q => q.idx === currentQ.idx) + 1;
   const picked = savedAnswers[currentQ.idx];
-  const showFeedback = picked !== undefined;
+  const showFeedback = Boolean(feedbackQ && picked !== undefined);
   const correctToday = questions.filter(q => savedAnswers[q.idx] === q.correct).length;
+  const isLastStep = answeredCount === questions.length;
 
   mount.classList.remove('hidden');
   mount.innerHTML = `
@@ -144,7 +152,7 @@ export function renderDailyQuiz(state, isLifeguard) {
         <div class="quiz-note ok"><strong>Antrenör Notu:</strong> Harika ısındın; bugün suya girdiğinde temiz duruş ve nefesi hatırla.</div>
         <div class="row" style="justify-content:flex-end;"><button type="button" class="mini" data-quiz-reset="1">Bugünü Tekrar Çöz</button></div>
       ` : `
-        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill">${isReplay ? 'Pratik Modu · ' : ''}${currentQ.type === 'ab' ? 'O mu, Bu mu?' : 'Senaryo'} · ${Math.min(questions.length, answeredCount + (showFeedback ? 0 : 1))}/${questions.length}</span></div>
+        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill">${isReplay ? 'Pratik Modu · ' : ''}${currentQ.type === 'ab' ? 'O mu, Bu mu?' : 'Senaryo'} · ${currentPos}/${questions.length}</span></div>
         <div class="quiz-topic">${escapeHtml(currentQ.topic)}</div>
         <div class="quiz-question">${escapeHtml(currentQ.q)}</div>
         <div class="quiz-options">
@@ -157,7 +165,12 @@ export function renderDailyQuiz(state, isLifeguard) {
             return `<button type="button" class="${cls}" data-quiz-q="${currentQ.idx}" data-quiz-opt="${i}" ${showFeedback ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
           }).join('')}
         </div>
-        ${showFeedback ? `<div class="quiz-note ${picked === currentQ.correct ? 'ok' : 'info'}"><strong>${picked === currentQ.correct ? 'Harika!' : 'İyi deneme!'}</strong> ${escapeHtml(currentQ.note)}</div>` : ''}
+        ${showFeedback ? `
+          <div class="quiz-note ${picked === currentQ.correct ? 'ok' : 'info'}"><strong>${picked === currentQ.correct ? 'Harika!' : 'İyi deneme!'}</strong> ${escapeHtml(currentQ.note)}</div>
+          <div class="row" style="justify-content:flex-end;">
+            <button type="button" class="mini primary" data-quiz-next="1">${isLastStep ? 'Sonucu Gör' : 'Sonraki Soru →'}</button>
+          </div>
+        ` : ''}
       `}
     </div>
   `;
@@ -166,8 +179,9 @@ export function renderDailyQuiz(state, isLifeguard) {
 export function bindDailyQuizEvents(state, isLifeguardFn) {
   document.addEventListener('click', (e) => {
     const optBtn = e.target.closest('[data-quiz-opt]');
+    const nextBtn = e.target.closest('[data-quiz-next]');
     const resetBtn = e.target.closest('[data-quiz-reset]');
-    if (!optBtn && !resetBtn) return;
+    if (!optBtn && !nextBtn && !resetBtn) return;
 
     const athlete = state.athletes?.[0];
     if (!athlete) return;
@@ -178,7 +192,14 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
     const profileKey = `profile_${code}`;
     const profile = store[profileKey] || { totalCorrect: 0, totalAnswered: 0, lastDate: '' };
 
+    if (nextBtn) {
+      activeFeedback = null;
+      renderDailyQuiz(state, isLifeguardFn(state));
+      return;
+    }
+
     if (resetBtn) {
+      activeFeedback = null;
       const prevSession = store[sessionKey] || {};
       store[sessionKey] = {
         answers: {},
@@ -201,6 +222,7 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
 
     if (session.answers[qIdx] === undefined) {
       session.answers[qIdx] = chosen;
+      activeFeedback = { sessionKey, qIdx };
 
       if (!session.replayMode) {
         profile.totalAnswered = (profile.totalAnswered || 0) + 1;
@@ -218,7 +240,6 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
     }
 
     renderDailyQuiz(state, isLifeguardFn(state));
-    setTimeout(() => renderDailyQuiz(state, isLifeguardFn(state)), 1200);
   });
 }
 
