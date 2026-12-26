@@ -1782,3 +1782,80 @@ nav.bottom button.active::before {
   font-size: 10.5px;
 }
 body.subtab-active #dailyDrylandMount { display: none !important; }
+/* Aylık Devamlılık Geçmişi Akordeonu */
+.att-hist-details {
+  margin-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 8px;
+}
+.att-hist-details.is-compact {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.att-hist-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7dd3fc;
+  user-select: none;
+}
+.att-hist-summary::-webkit-details-marker { display: none; }
+.att-hist-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #94a3b8);
+}
+.att-hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.att-hist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+}
+.att-hist-month {
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+.att-hist-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.att-hist-pill {
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.att-hist-pill.is-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+.att-hist-pill.is-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+.att-hist-pill.is-orange { background: rgba(249, 115, 22, 0.16); color: #fdba74; }
+.att-hist-pill.is-alert { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+.att-hist-pill.is-empty { background: rgba(148, 163, 184, 0.1); color: #64748b; }
+.att-hist-pct {
+  font-weight: 800;
+  font-size: 12px;
+  min-width: 36px;
+  text-align: right;
+}
+.att-hist-pct.is-ok { color: #6ee7b7; }
+.att-hist-pct.is-warn { color: #fcd34d; }
+.att-hist-pct.is-alert { color: #fca5a5; }
