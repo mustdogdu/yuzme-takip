@@ -1388,3 +1388,87 @@ nav.bottom button.active::before {
     grid-column: 1 / -1;
   }
 }
+/* Header Tek Kapsül & Sade Çıkış İkonu */
+.header-actions.is-capsule {
+  gap: 0;
+  padding: 3px 3px 3px 10px;
+  border-radius: 999px;
+  background: rgba(19, 29, 51, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
+}
+
+.header-actions.is-capsule .role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px 0 0;
+  margin: 0;
+  background: transparent !important;
+  border: none;
+  border-radius: 0;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.status-dot.is-athlete {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+}
+
+.status-dot.is-coach {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+}
+
+.status-dot.is-staff {
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.75);
+}
+
+.header-actions.is-capsule .logout-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin-left: 2px;
+  border: none;
+  border-left: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 0 999px 999px 0;
+  background: transparent;
+  color: #f87171;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.header-actions.is-capsule .logout-icon-btn:hover,
+.header-actions.is-capsule .logout-icon-btn:active {
+  background: rgba(248, 113, 113, 0.15);
+  color: #fca5a5;
+}
+
+@media (max-width: 760px) {
+  .header-actions.is-capsule {
+    padding: 2px 2px 2px 8px;
+  }
+  .header-actions.is-capsule .role-badge {
+    font-size: 11px;
+    padding-right: 7px;
+    gap: 5px;
+  }
+  .header-actions.is-capsule .logout-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+}
