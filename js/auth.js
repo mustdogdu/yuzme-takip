@@ -120,10 +120,19 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
         role = actRes.role || 'athlete';
       }
       const verRes = await postJson({ action: 'verify_athlete_auth', accessCode, password });
-      const session = { accessCode, role: verRes.role || role, staffHash: String(verRes.staffHash || ''), verified: true };
+      const session = {
+        accessCode,
+        role: verRes.role || role,
+        staffHash: String(verRes.staffHash || ''),
+        quizSummary: verRes.quizSummary || null,
+        drylandSummary: verRes.drylandSummary || null,
+        verified: true
+      };
       sessionStorage.setItem(ATH_AUTH_KEY, JSON.stringify(session));
       state.athleteAuth = session;
       if (Array.isArray(verRes.athletes) && verRes.athletes.length) state.athletes = verRes.athletes;
+      if (verRes.quizSummary) state.quizProgress = [verRes.quizSummary];
+      if (verRes.drylandSummary) state.drylandProgress = [verRes.drylandSummary];
       closeAuthModal();
       await onAuthenticated();
     } catch (e) { showGateError(e.message); }
