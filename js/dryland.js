@@ -93,6 +93,11 @@ function writeLocalDryland_(code, payload) {
   } catch (_) {}
 }
 
+function getSheetDrylandRecord_(state, code) {
+  const list = Array.isArray(state?.drylandProgress) ? state.drylandProgress : [];
+  return list.find(x => String(x.accessCode || '').trim().toUpperCase() === code) || null;
+}
+
 function getActiveAthleteForDryland_(state, isLifeguard) {
   if (!state || state.mode === 'coach' || isLifeguard) return null;
   if (!state.athleteAuth || !state.athleteAuth.verified) return null;
@@ -123,22 +128,28 @@ export function renderDailyDryland(state, isLifeguard) {
   const program = DRYLAND_PROGRAMS[dayType] || DRYLAND_PROGRAMS.A;
   const local = readLocalDryland_(active.code, today);
 
+  const sheetRec = getSheetDrylandRecord_(state, active.code);
   const serverSummary = state.athleteAuth?.drylandSummary || null;
+  const sheetTodayDone = Boolean(sheetRec?.todayDone);
+  const authTodayDone = Boolean(serverSummary?.todayDone);
+
   let checkedSet = new Set(local.checkedIds);
-  if (serverSummary && serverSummary.todayDone && checkedSet.size < program.tasks.length) {
+  if ((sheetTodayDone || authTodayDone) && checkedSet.size < program.tasks.length) {
     checkedSet = new Set(program.tasks.map(t => t.id));
   }
 
   const completedCount = program.tasks.filter(t => checkedSet.has(t.id)).length;
   const totalTasks = program.tasks.length;
-  const isDone = completedCount >= totalTasks;
+  const isDone = completedCount >= totalTasks || sheetTodayDone || authTodayDone;
 
   const weeklyDays = Math.max(
+    Number(sheetRec?.weeklyDays || 0),
     Number(serverSummary?.weeklyDays || 0),
     Number(local.weeklyDays || 0),
     isDone ? 1 : 0
   );
   const totalDays = Math.max(
+    Number(sheetRec?.totalDays || 0),
     Number(serverSummary?.totalDays || 0),
     Number(local.totalDays || 0),
     isDone ? 1 : 0
@@ -228,14 +239,32 @@ export function bindDrylandEvents(state, isLifeguardFn) {
         totalTasks
       });
       if (res && res.ok && res.summary) {
+        const nextWeekly = Number(res.summary.weeklyDays || (isDone ? 1 : 0));
+        const nextTotal = Number(res.summary.totalDays || (isDone ? 1 : 0));
         if (state.athleteAuth) {
           state.athleteAuth.drylandSummary = res.summary;
+        }
+        if (Array.isArray(state.drylandProgress)) {
+          const idx = state.drylandProgress.findIndex(
+            x => String(x.accessCode || '').trim().toUpperCase() === active.code
+          );
+          const entry = {
+            accessCode: active.code,
+            athleteName: active.name,
+            todayDone: Boolean(res.summary.todayDone ?? isDone),
+            todayCompleted: completedCount,
+            todayTotal: totalTasks,
+            weeklyDays: nextWeekly,
+            totalDays: nextTotal
+          };
+          if (idx >= 0) state.drylandProgress[idx] = { ...state.drylandProgress[idx], ...entry };
+          else state.drylandProgress.push(entry);
         }
         writeLocalDryland_(active.code, {
           date: today,
           checkedIds: nextIds,
-          weeklyDays: Number(res.summary.weeklyDays || (isDone ? 1 : 0)),
-          totalDays: Number(res.summary.totalDays || (isDone ? 1 : 0))
+          weeklyDays: nextWeekly,
+          totalDays: nextTotal
         });
         renderDailyDryland(state, isLifeguard);
       }
