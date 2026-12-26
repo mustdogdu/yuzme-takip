@@ -288,6 +288,7 @@ async function loadData(pin = '') {
   let url = `${API_URL}?action=public&_t=${Date.now()}`;
   if (pin) url = `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`;
   else if (isLifeguardSession(state) && state.athleteAuth.staffHash) url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}&_t=${Date.now()}`;
+  else if (hasAthleteOrStaffSession() && state.athleteAuth.accessCode) url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&_t=${Date.now()}`;
   const res = await fetchWithTimeout(url, { cache: 'no-store' });
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
