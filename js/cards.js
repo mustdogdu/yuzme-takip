@@ -485,7 +485,6 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
 export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const entries = Object.entries(a.zones || {});
   const attInfo = getAttendanceInfo(a.attendance);
-  const bdayInfo = getBirthdayInfo(a);
   const focusNote = getFocusNote(state, a);
   const sci = getAthleteScience(a);
   const lowLabel = (attInfo.badge && !/takip gerekli/i.test(attInfo.badge)) ? attInfo.badge : 'Devamlılık Desteklenmeli';
@@ -514,12 +513,6 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     : `<button type="button" class="name-link athlete-name" data-focus-name="${escapeHtml(a.name)}">${escapeHtml(a.name)}</button>`;
   const star = calcStarSystem(state, a);
   const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">· ${escapeHtml(star.hint)}</span></div>`;
-  const bdaySummaryText = bdayInfo
-    ? `${bdayInfo.label} (${bdayInfo.turningAge} yaş)`
-    : 'Tarih yok';
-  const bdayCountdownHtml = bdayInfo
-    ? `<span class="bday-countdown">${escapeHtml(bdayInfo.countdownText)}</span>`
-    : '';
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
   const anthroHtml = renderAnthroBoxHtml(sci);
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
@@ -533,12 +526,6 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
           `<span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Bu dönem kayıt yok')}</span>` +
           (cycleLabel ? `<span style="color:var(--muted);">Dönem başlangıcı: ${escapeHtml(cycleLabel)}</span>` : '') +
         `</div>` +
-        `<div class="summary-box">` +
-          `<b>Yaş Sayacı</b>` +
-          `<span class="bday-date-highlight">${escapeHtml(bdaySummaryText)}</span>` +
-          `${bdayCountdownHtml}` +
-          `<span style="color:var(--muted);">Kod: ${escapeHtml(a.accessCode || '—')}</span>` +
-        `</div>` +
         (isCoach ? renderScienceFocusBoxHtml(sci) : '') +
         anthroHtml +
         chartHtml +
@@ -549,7 +536,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${summaryHtml}${zonesHtml}${scienceBadgesHtml}${pbHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${zonesHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
 }
 
 function roundRectPath_(ctx, x, y, w, h, r) {
