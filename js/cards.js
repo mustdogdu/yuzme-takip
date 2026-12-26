@@ -253,8 +253,9 @@ function renderTechScienceBoxHtml(sci) {
   const metaText = `${sci.stroke || 'Serbest'} · ${getPushTypeLabel(sci.pushType)}`;
   return (
     `<div class="summary-box sci-box">` +
-          `<div class="sci-card-head"><b>Devamlılık Özeti</b>${renderAttendanceBadgeHtml(attInfo, lowLabel)}</div>` +
-          `${renderColoredCountsHtml(attInfo)}` +
+      `<div class="sci-card-head">` +
+        `<b>Teknik &amp; Kulaç</b>` +
+        `<span class="sci-meta-tag">${escapeHtml(metaText)}</span>` +
       `</div>` +
       `<div class="sci-kpi-grid sci-kpi-2x2">` +
         kpi('25m', fmt(sci.pool25TimeSec, 's')) +
@@ -396,7 +397,6 @@ function renderProgressChartBoxHtml(state, athlete, sci, isCoach) {
     const coords = points.map((p, idx) => {
       const x = padL + (idx * (W - padL - padR)) / Math.max(1, points.length - 1);
       const ratio = (p.value - minV) / span;
-      // Yüzme sürelerinde düşük süre daha iyi -> yukarıda görünsün
       const y = activeDef.type === 'time'
         ? padT + ratio * (H - padT - padB)
         : (H - padB) - ratio * (H - padT - padB);
@@ -558,8 +558,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
         `<div class="summary-box sci-box">` +
-          `<div class="sci-card-head"><b>Devamlılık Özeti</b></div>` +
-          `${renderAttendanceBadgeHtml(attInfo, lowLabel)}` +
+          `<div class="sci-card-head"><b>Devamlılık Özeti</b>${renderAttendanceBadgeHtml(attInfo, lowLabel)}</div>` +
           `${renderColoredCountsHtml(attInfo)}` +
           `<div class="sci-card-foot">` +
             `<span>Son: ${escapeHtml(attInfo.lastDate || 'Kayıt yok')}</span>` +
