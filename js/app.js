@@ -9,6 +9,7 @@ import { bindDrylandEvents, renderCoachDrylandTable, renderDailyDryland } from '
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
 const PUBLIC_CACHE_KEY = 'yt_public_cache_v1';
+const LOGOUT_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`;
 
 const STRONG_STROKE_OPTIONS = [
   '50m Serbest Yıldızı',
@@ -350,11 +351,36 @@ function renderBirthdayPanel(athletes) {
 function renderAll() {
   const isCoach = state.mode === 'coach', isLifeguard = isLifeguardSession(state);
   const canAccessCoachTab = isCoach || isLifeguard;
-  const badge = document.getElementById('modeBadge'), headerBtn = document.getElementById('headerAuthBtn');
+  const actions = document.getElementById('headerActions');
+  const badge = document.getElementById('modeBadge');
+  const headerBtn = document.getElementById('headerAuthBtn');
   if (badge && headerBtn) {
-    if (isCoach) { badge.textContent = 'Antrenör'; badge.className = 'pill coach'; headerBtn.textContent = 'Çıkış'; }
-    else if (hasAthleteOrStaffSession()) { badge.textContent = `${isLifeguard ? 'Cankurtaran' : 'Veli'} · ${state.athleteAuth.accessCode}`; badge.className = 'pill staff'; headerBtn.textContent = 'Çıkış'; }
-    else { badge.textContent = 'Veli'; badge.className = 'pill'; headerBtn.textContent = 'Giriş'; }
+    if (isCoach) {
+      actions?.classList.add('is-capsule');
+      badge.innerHTML = '<span class="status-dot is-coach"></span>Antrenör';
+      badge.className = 'pill role-badge coach';
+      headerBtn.innerHTML = LOGOUT_ICON_SVG;
+      headerBtn.className = 'logout-icon-btn';
+      headerBtn.setAttribute('aria-label', 'Çıkış Yap');
+      headerBtn.setAttribute('title', 'Çıkış Yap');
+    } else if (hasAthleteOrStaffSession()) {
+      const codeText = escapeHtml(state.athleteAuth.accessCode || '');
+      actions?.classList.add('is-capsule');
+      badge.innerHTML = `<span class="status-dot ${isLifeguard ? 'is-staff' : 'is-athlete'}"></span>${codeText}`;
+      badge.className = `pill role-badge ${isLifeguard ? 'staff' : 'athlete'}`;
+      headerBtn.innerHTML = LOGOUT_ICON_SVG;
+      headerBtn.className = 'logout-icon-btn';
+      headerBtn.setAttribute('aria-label', 'Çıkış Yap');
+      headerBtn.setAttribute('title', 'Çıkış Yap');
+    } else {
+      actions?.classList.remove('is-capsule');
+      badge.textContent = '';
+      badge.className = 'pill role-badge hidden';
+      headerBtn.textContent = 'Giriş';
+      headerBtn.className = 'primary';
+      headerBtn.setAttribute('aria-label', 'Giriş Yap');
+      headerBtn.removeAttribute('title');
+    }
   }
 
   document.getElementById('pinPanel')?.classList.toggle('hidden', canAccessCoachTab);
