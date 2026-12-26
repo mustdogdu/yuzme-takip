@@ -253,9 +253,8 @@ function renderTechScienceBoxHtml(sci) {
   const metaText = `${sci.stroke || 'Serbest'} · ${getPushTypeLabel(sci.pushType)}`;
   return (
     `<div class="summary-box sci-box">` +
-      `<div class="sci-card-head">` +
-        `<b>Teknik &amp; Kulaç</b>` +
-        `<span class="sci-meta-tag">${escapeHtml(metaText)}</span>` +
+          `<div class="sci-card-head"><b>Devamlılık Özeti</b>${renderAttendanceBadgeHtml(attInfo, lowLabel)}</div>` +
+          `${renderColoredCountsHtml(attInfo)}` +
       `</div>` +
       `<div class="sci-kpi-grid sci-kpi-2x2">` +
         kpi('25m', fmt(sci.pool25TimeSec, 's')) +
