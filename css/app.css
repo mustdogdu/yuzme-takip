@@ -1781,3 +1781,4 @@ nav.bottom button.active::before {
 .sci-card-head .att-low-text {
   font-size: 10.5px;
 }
+body.subtab-active #dailyDrylandMount { display: none !important; }
