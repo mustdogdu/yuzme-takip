@@ -124,13 +124,41 @@ function saveStore(store) {
   try { localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(store)); } catch (_) {}
 }
 
-async function syncQuizProgressToSheets(athlete, code, dateStr, profile, session) {
+function getMergedQuizProfile_(state, code, store) {
+  const localProfile = store[`profile_${code}`] || {
+    totalCorrect: 0,
+    totalAnswered: 0,
+    lastDate: '',
+    streak: 0,
+    lastCompletedDate: ''
+  };
+  const sheetList = Array.isArray(state?.quizProgress) ? state.quizProgress : [];
+  const sheetRec = sheetList.find(
+    r => String(r.accessCode || '').trim().toUpperCase() === code
+  );
+  const authSummary = state?.athleteAuth?.quizSummary || null;
+
+  const sheetCorrect = Number(sheetRec?.totalCorrect ?? authSummary?.totalCorrect ?? 0);
+  const sheetAnswered = Number(sheetRec?.totalAnswered ?? authSummary?.totalAnswered ?? 0);
+  const sheetDate = String(sheetRec?.date || authSummary?.lastDate || '');
+  const today = todayIso();
+
+  return {
+    totalCorrect: Math.max(Number(localProfile.totalCorrect || 0), sheetCorrect),
+    totalAnswered: Math.max(Number(localProfile.totalAnswered || 0), sheetAnswered),
+    lastDate: localProfile.lastDate || sheetDate,
+    streak: Math.max(Number(localProfile.streak || 0), Number(sheetRec?.streak || 0)),
+    lastCompletedDate: localProfile.lastCompletedDate || (sheetDate === today ? today : '')
+  };
+}
+
+async function syncQuizProgressToSheets(state, athlete, code, dateStr, profile, session) {
   if (!code) return;
   const answers = session?.answers || {};
   const answeredToday = Object.keys(answers).length;
   const correctToday = Object.entries(answers).filter(([qIdx, val]) => QUIZ_POOL[Number(qIdx)]?.correct === val).length;
   try {
-    await postJson({
+    const res = await postJson({
       action: 'save_quiz_progress',
       accessCode: code,
       athleteName: athlete?.name || '',
@@ -141,6 +169,24 @@ async function syncQuizProgressToSheets(athlete, code, dateStr, profile, session
       totalAnswered: Number(profile?.totalAnswered || 0),
       targetCorrect: TARGET_CORRECT
     });
+
+    const nextTotal = Math.max(Number(profile?.totalCorrect || 0), Number(res?.totalCorrect || 0));
+    if (state && Array.isArray(state.quizProgress)) {
+      const idx = state.quizProgress.findIndex(
+        r => String(r.accessCode || '').trim().toUpperCase() === code
+      );
+      const entry = {
+        accessCode: code,
+        athleteName: athlete?.name || '',
+        date: dateStr,
+        answeredToday,
+        correctToday,
+        totalCorrect: nextTotal,
+        totalAnswered: Number(profile?.totalAnswered || 0)
+      };
+      if (idx >= 0) state.quizProgress[idx] = { ...state.quizProgress[idx], ...entry };
+      else state.quizProgress.push(entry);
+    }
   } catch (_) {}
 }
 
@@ -148,7 +194,7 @@ function renderSwimTrackHtml(totalCorrect, streak) {
   const clamped = Math.max(0, Math.min(TARGET_CORRECT, Number(totalCorrect || 0)));
   const steps = Math.floor(clamped / STEP_SIZE);
   const maxSteps = TARGET_CORRECT / STEP_SIZE; // 25
-  const pct = Math.round((steps / maxSteps) * 100);
+  const pct = clamped;
   const rem = clamped >= TARGET_CORRECT ? 0 : (STEP_SIZE - (clamped % STEP_SIZE));
   const rank = getQuizRank(clamped);
   const streakHtml = Number(streak || 0) > 0
@@ -197,7 +243,7 @@ export function renderDailyQuiz(state, isLifeguard) {
   const theme = getDailyTheme(dateStr);
   const sessionKey = `${dateStr}_${code}`;
   const store = loadStore();
-  const profile = store[`profile_${code}`] || { totalCorrect: 0, totalAnswered: 0, lastDate: '', streak: 0, lastCompletedDate: '' };
+  const profile = getMergedQuizProfile_(state, code, store);
   const session = store[sessionKey] || { answers: {}, counted: {}, replayMode: false };
   const savedAnswers = session.answers || {};
   const isReplay = Boolean(session.replayMode);
@@ -265,7 +311,7 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
     const sessionKey = `${dateStr}_${code}`;
     const store = loadStore();
     const profileKey = `profile_${code}`;
-    const profile = store[profileKey] || { totalCorrect: 0, totalAnswered: 0, lastDate: '', streak: 0, lastCompletedDate: '' };
+    const profile = getMergedQuizProfile_(state, code, store);
 
     if (nextBtn) {
       activeFeedback = null;
@@ -281,6 +327,7 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
         counted: prevSession.counted || {},
         replayMode: true
       };
+      store[profileKey] = profile;
       saveStore(store);
       renderDailyQuiz(state, isLifeguardFn(state));
       return;
@@ -317,8 +364,9 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
 
         store[profileKey] = profile;
         saveStore(store);
-        syncQuizProgressToSheets(athlete, code, dateStr, profile, session);
+        syncQuizProgressToSheets(state, athlete, code, dateStr, profile, session);
       } else {
+        store[profileKey] = profile;
         saveStore(store);
       }
     }
