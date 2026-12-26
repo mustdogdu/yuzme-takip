@@ -200,17 +200,13 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
     }
   ];
 
-  // Kazanılan rozetleri öne al
   badges.sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
   const unlockedCount = badges.filter(b => b.unlocked).length;
   return { badges, unlockedCount, totalCount: badges.length };
 }
 
-export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo) {
-  const { badges, unlockedCount, totalCount } = computeAthleteBadges(state, athlete, starInfo, attInfo);
-  const pct = totalCount > 0 ? Math.round((unlockedCount / totalCount) * 100) : 0;
-
-  const itemsHtml = badges.map(b => (
+function renderBadgeTile_(b) {
+  return (
     `<div class="badge-tile ${b.unlocked ? 'is-unlocked' : 'is-locked'}" title="${escapeHtml(b.desc)}">` +
       `<div class="badge-tile-top">` +
         `<span class="badge-icon">${b.icon}</span>` +
@@ -219,7 +215,25 @@ export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo) {
       `<strong class="badge-title">${escapeHtml(b.title)}</strong>` +
       `<small class="badge-desc">${escapeHtml(b.desc)}</small>` +
     `</div>`
-  )).join('');
+  );
+}
+
+export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo) {
+  const { badges, unlockedCount, totalCount } = computeAthleteBadges(state, athlete, starInfo, attInfo);
+  const pct = totalCount > 0 ? Math.round((unlockedCount / totalCount) * 100) : 0;
+  const unlocked = badges.filter(b => b.unlocked);
+  const locked = badges.filter(b => !b.unlocked);
+
+  const unlockedHtml = unlocked.length
+    ? `<div class="badges-grid">${unlocked.map(renderBadgeTile_).join('')}</div>`
+    : `<div class="badges-empty">Henüz açılmış rozet yok. İlk rozetini açmak için kilitli hedeflere göz at!</div>`;
+
+  const lockedHtml = locked.length
+    ? `<details class="badges-locked-details">` +
+        `<summary>🔒 Kilitli Rozetleri Gör (${locked.length})</summary>` +
+        `<div class="badges-grid">${locked.map(renderBadgeTile_).join('')}</div>` +
+      `</details>`
+    : '';
 
   return (
     `<div class="summary-box badges-wall-box">` +
@@ -228,7 +242,8 @@ export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo) {
         `<span class="pill ${unlockedCount > 0 ? 'coach' : ''}">Kazanılan: ${unlockedCount} / ${totalCount}</span>` +
       `</div>` +
       `<div class="badges-progress-bar"><span class="badges-progress-fill" style="width:${pct}%;"></span></div>` +
-      `<div class="badges-grid">${itemsHtml}</div>` +
+      unlockedHtml +
+      lockedHtml +
     `</div>`
   );
 }
