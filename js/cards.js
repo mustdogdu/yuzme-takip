@@ -236,29 +236,63 @@ function renderScienceBadgesHtml(sci) {
   if (!chips.length) return '';
   return `<div class="sci-badges">${chips.join('')}</div>`;
 }
-function renderScienceFocusBoxHtml(sci) {
-  const hasData =
-    sci.pool25TimeSec !== null ||
-    sci.strokes25 !== null ||
-    sci.restHr !== null ||
-    sci.maxHr200 !== null ||
-    sci.recHr1m !== null ||
-    Boolean(sci.measuredAt);
-
-  if (!hasData) {
-    return `<div class="summary-box sci-box"><b class="sci-label-bordo">Bilimsel Dereceler</b><span style="color:var(--muted);">Henüz kayıt yok.</span></div>`;
-  }
-
+function renderTechScienceBoxHtml(sci) {
   const fmt = (v, suffix = '') => (v !== null && v !== undefined && v !== '' ? `${v}${suffix}` : '—');
-  return `<div class="summary-box sci-box">` +
-    `<b class="sci-label-bordo">Bilimsel Dereceler</b>` +
-    `<span><span class="sci-label-bordo">Stil:</span> <b>${escapeHtml(sci.stroke)}</b> · <span class="sci-label-bordo">Çıkış:</span> <b>${escapeHtml(getPushTypeLabel(sci.pushType))}</b></span>` +
-    `<span><span class="sci-label-bordo">25m:</span> <b>${fmt(sci.pool25TimeSec, 's')}</b> · <span class="sci-label-bordo">Kulaç:</span> <b>${fmt(sci.strokes25)}</b> · <span class="sci-label-bordo">DPS:</span> <b>${fmt(sci.dps, 'm')}</b></span>` +
-    `<span><span class="sci-label-bordo">SWOLF:</span> <b>${fmt(sci.swolf)}</b> · <span class="sci-label-bordo">50/100m Tahmin:</span> <b>${sci.projStrokes50 !== null && sci.projStrokes100 !== null ? `${sci.projStrokes50}/${sci.projStrokes100}` : '—'}</b></span>` +
-    `<span><span class="sci-label-bordo">${escapeHtml(getHrContextLabel(sci.hrContext))} RHR:</span> <b>${fmt(sci.restHr)}</b> · <span class="sci-label-bordo">200m Max:</span> <b>${fmt(sci.maxHr200)}</b> · <span class="sci-label-bordo">1dk ↓:</span> <b>${fmt(sci.hrDelta1m)}</b></span>` +
-    (sci.measuredAt ? `<span style="color:var(--muted);"><span class="sci-label-bordo">Ölçüm:</span> ${escapeHtml(sci.measuredAt)}</span>` : '') +
-    (sci.splitFatigueNote ? `<span style="color:var(--muted);"><span class="sci-label-bordo">Yarı/PB Notu:</span> ${escapeHtml(sci.splitFatigueNote)}</span>` : '') +
-    `</div>`;
+  const kpi = (label, val, tone = '') => {
+    const isEmpty = val === '—';
+    return `<div class="sci-kpi${isEmpty ? ' is-empty' : ''}${tone ? ' ' + tone : ''}"><span>${label}</span><strong>${escapeHtml(val)}</strong></div>`;
+  };
+  const projText = sci.projStrokes50 !== null && sci.projStrokes100 !== null
+    ? `${sci.projStrokes50}/${sci.projStrokes100}`
+    : '—';
+  const metaText = `${sci.stroke || 'Serbest'} · ${getPushTypeLabel(sci.pushType)}`;
+  return (
+    `<div class="summary-box sci-box">` +
+      `<div class="sci-card-head">` +
+        `<b>Teknik &amp; Kulaç</b>` +
+        `<span class="sci-meta-tag">${escapeHtml(metaText)}</span>` +
+      `</div>` +
+      `<div class="sci-kpi-grid sci-kpi-2x2">` +
+        kpi('25m', fmt(sci.pool25TimeSec, 's')) +
+        kpi('Kulaç', fmt(sci.strokes25)) +
+        kpi('DPS', fmt(sci.dps, 'm')) +
+        kpi('SWOLF', fmt(sci.swolf)) +
+      `</div>` +
+      `<div class="sci-card-foot">` +
+        `<span>50/100m: <b>${escapeHtml(projText)}</b></span>` +
+        (sci.measuredAt ? `<span>${escapeHtml(sci.measuredAt)}</span>` : '') +
+      `</div>` +
+    `</div>`
+  );
+}
+function renderHrScienceBoxHtml(sci) {
+  const fmt = (v, suffix = '') => (v !== null && v !== undefined && v !== '' ? `${v}${suffix}` : '—');
+  const kpi = (label, val, tone = '') => {
+    const isEmpty = val === '—';
+    return `<div class="sci-kpi${isEmpty ? ' is-empty' : ''}${tone ? ' ' + tone : ''}"><span>${label}</span><strong>${escapeHtml(val)}</strong></div>`;
+  };
+  const recTone = sci.hrAnomaly
+    ? 'is-alert'
+    : (sci.hrDelta1m !== null && sci.hrDelta1m >= 25 ? 'is-ok' : '');
+  const footHtml = sci.splitFatigueNote
+    ? `<span>${escapeHtml(sci.splitFatigueNote)}</span>`
+    : (sci.measuredAt
+        ? `<span>Ölçüm: ${escapeHtml(sci.measuredAt)}</span>`
+        : `<span>Henüz nabız kaydı yok.</span>`);
+  return (
+    `<div class="summary-box sci-box">` +
+      `<div class="sci-card-head">` +
+        `<b>Nabız &amp; Toparlanma</b>` +
+        `<span class="sci-meta-tag">${escapeHtml(getHrContextLabel(sci.hrContext))}</span>` +
+      `</div>` +
+      `<div class="sci-kpi-grid sci-kpi-3">` +
+        kpi('Dinlenik', fmt(sci.restHr)) +
+        kpi('200m Max', fmt(sci.maxHr200)) +
+        kpi('1dk ↓', fmt(sci.hrDelta1m), recTone) +
+      `</div>` +
+      `<div class="sci-card-foot">${footHtml}</div>` +
+    `</div>`
+  );
 }
 function renderParentScienceBoxHtml(sci) {
   const summary = buildParentScienceSummary(sci);
@@ -274,10 +308,10 @@ function renderAnthroBoxHtml(sci) {
   const summary = buildAnthroSummary(sci);
   if (!summary) return '';
   const dateLine = summary.measuredAt
-    ? `<span style="color:var(--muted);">Ölçüm: ${escapeHtml(summary.measuredAt)}${summary.prevMeasuredAt ? ` · Önceki: ${escapeHtml(summary.prevMeasuredAt)}` : ''}</span>`
+    ? `<div class="sci-card-foot"><span>Ölçüm: ${escapeHtml(summary.measuredAt)}${summary.prevMeasuredAt ? ` · Önceki: ${escapeHtml(summary.prevMeasuredAt)}` : ''}</span></div>`
     : '';
   return `<div class="summary-box sci-box">` +
-    `<b class="sci-label-bordo">Antropometrik Gelişim</b>` +
+    `<div class="sci-card-head"><b>Antropometrik Gelişim</b></div>` +
     `<div class="sci-badges">${summary.chips.map(c => `<span class="sci-chip sci-${escapeHtml(c.tone || 'info')}">${escapeHtml(c.label)}</span>`).join('')}</div>` +
     dateLine +
     `</div>`;
@@ -519,15 +553,18 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo) : '';
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
-        `<div class="summary-box">` +
-          `<b>Devamlılık Özeti</b>` +
+        `<div class="summary-box sci-box">` +
+          `<div class="sci-card-head"><b>Devamlılık Özeti</b></div>` +
           `${renderAttendanceBadgeHtml(attInfo, lowLabel)}` +
           `${renderColoredCountsHtml(attInfo)}` +
-          `<span style="color:var(--muted);">Son kayıt: ${escapeHtml(attInfo.lastDate || 'Bu dönem kayıt yok')}</span>` +
-          (cycleLabel ? `<span style="color:var(--muted);">Dönem başlangıcı: ${escapeHtml(cycleLabel)}</span>` : '') +
+          `<div class="sci-card-foot">` +
+            `<span>Son: ${escapeHtml(attInfo.lastDate || 'Kayıt yok')}</span>` +
+            (cycleLabel ? `<span>Dönem: ${escapeHtml(cycleLabel)}</span>` : '') +
+          `</div>` +
         `</div>` +
-        (isCoach ? renderScienceFocusBoxHtml(sci) : '') +
         anthroHtml +
+        (isCoach ? renderTechScienceBoxHtml(sci) : '') +
+        (isCoach ? renderHrScienceBoxHtml(sci) : '') +
         chartHtml +
         badgesHtml +
       `</div>`
