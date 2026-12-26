@@ -558,13 +558,16 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
 
   return (
     `<section class="card parent-roster-card" aria-label="Takım Stil ve Yıldız Listesi">` +
-      `<div class="row">` +
-        `<strong>Takım Stil &amp; Yıldız Listesi</strong>` +
-        `<span class="pill">${enriched.length} sporcu</span>` +
+      `<div class="parent-roster-hero">` +
+        `<div class="parent-roster-title-wrap">` +
+          `<div class="parent-roster-kicker">⭐ TAKIM STİL &amp; YILDIZ SIRALAMASI</div>` +
+          `<div class="parent-roster-sub">Baraj ve üst yaş performansına göre güncel liste</div>` +
+        `</div>` +
+        `<span class="parent-roster-count">${enriched.length} Sporcu</span>` +
       `</div>` +
       `<div class="parent-roster-head">` +
-        `<span>Adı Soyadı</span>` +
-        `<span>Stiller</span>` +
+        `<span>Sporcu</span>` +
+        `<span>Branş &amp; Barajlar</span>` +
         `<span>Yıldız</span>` +
       `</div>` +
       `<div class="parent-roster-body">${rows}</div>` +
