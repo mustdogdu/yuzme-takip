@@ -4,6 +4,11 @@ import { computeAthleteBadges, renderBadgesBoxHtml } from './badges.js';
 
 const COACH_SIGNATURE = 'Antrenör Mustafa Doğdu • Performans Takip Sistemi';
 
+const TR_MONTHS = [
+  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+];
+
 const CHART_METRICS = [
   { key: '50ser', label: '50Serb', type: 'time' },
   { key: '100ser', label: '100Serb', type: 'time' },
@@ -39,6 +44,13 @@ function formatShortDate_(iso) {
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return s;
   return `${m[3]}.${m[2]}`;
+}
+function formatMonthLabelTr_(ym) {
+  const s = String(ym || '').trim();
+  const m = s.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return s || '—';
+  const monthIdx = Number(m[2]) - 1;
+  return `${TR_MONTHS[monthIdx] || m[2]} ${m[1]}`;
 }
 export function zoneKind(z) {
   const s = String(z || '').toUpperCase();
@@ -164,7 +176,8 @@ export function getAttendanceInfo(att) {
     presentDays: Number(a.presentDays ?? a.varDays ?? 0),
     lateDays: Number(a.lateDays ?? a.gecDays ?? 0),
     excusedDays: Number(a.excusedDays ?? a.izinliDays ?? 0),
-    absentDays: Number(a.absentDays ?? a.yokDays ?? 0)
+    absentDays: Number(a.absentDays ?? a.yokDays ?? 0),
+    monthlyHistory: Array.isArray(a.monthlyHistory) ? a.monthlyHistory : []
   };
 }
 function renderAttendanceBadgeHtml(attInfo, lowLabel) {
@@ -188,6 +201,44 @@ function renderColoredCountsHtml(attInfo) {
     item('İzinli', attInfo.excusedDays, 'is-orange') +
     item('Yok', attInfo.absentDays, 'is-alert') +
     `</div>`;
+}
+function renderMonthlyHistoryHtml_(attInfo, isCompact = false) {
+  const list = Array.isArray(attInfo.monthlyHistory) ? attInfo.monthlyHistory : [];
+  if (!list.length) return '';
+
+  const rowsHtml = list.map(m => {
+    let r = Number(m.rate || 0);
+    if (r > 1.5) r = r / 100;
+    const pct = Math.round(r * 100);
+    const pctCls = pct >= 90 ? 'is-ok' : (pct >= 70 ? 'is-warn' : 'is-alert');
+    const v = Number(m.presentDays || 0);
+    const g = Number(m.lateDays || 0);
+    const i = Number(m.excusedDays || 0);
+    const y = Number(m.absentDays || 0);
+
+    return (
+      `<div class="att-hist-row">` +
+        `<span class="att-hist-month">${escapeHtml(formatMonthLabelTr_(m.month))}</span>` +
+        `<span class="att-hist-pills">` +
+          `<span class="att-hist-pill ${v > 0 ? 'is-ok' : 'is-empty'}" title="Var: ${v}">${v}V</span>` +
+          `<span class="att-hist-pill ${g > 0 ? 'is-warn' : 'is-empty'}" title="Geç: ${g}">${g}G</span>` +
+          `<span class="att-hist-pill ${i > 0 ? 'is-orange' : 'is-empty'}" title="İzinli: ${i}">${i}İ</span>` +
+          `<span class="att-hist-pill ${y > 0 ? 'is-alert' : 'is-empty'}" title="Yok: ${y}">${y}Y</span>` +
+        `</span>` +
+        `<span class="att-hist-pct ${pctCls}">%${pct}</span>` +
+      `</div>`
+    );
+  }).join('');
+
+  return (
+    `<details class="att-hist-details${isCompact ? ' is-compact' : ''}">` +
+      `<summary class="att-hist-summary">` +
+        `<span>📅 Aylık Devamlılık Geçmişi</span>` +
+        `<span class="att-hist-count">${list.length} ay ▾</span>` +
+      `</summary>` +
+      `<div class="att-hist-list">${rowsHtml}</div>` +
+    `</details>`
+  );
 }
 export function getGapEntries(state, athlete) {
   if (Array.isArray(athlete.gaps) && athlete.gaps.length) return athlete.gaps.map(g => ({ lbl: normalizeEventLabel(g.lbl || g.key), text: g.text, cls: g.cls || '' }));
@@ -555,6 +606,8 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const anthroHtml = renderAnthroBoxHtml(sci);
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
   const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo) : '';
+  const monthlyHistoryFocusHtml = renderMonthlyHistoryHtml_(attInfo, false);
+  const monthlyHistoryCompactHtml = !isFocus ? renderMonthlyHistoryHtml_(attInfo, true) : '';
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
         `<div class="summary-box sci-box">` +
@@ -564,6 +617,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
             `<span>Son: ${escapeHtml(attInfo.lastDate || 'Kayıt yok')}</span>` +
             (cycleLabel ? `<span>Dönem: ${escapeHtml(cycleLabel)}</span>` : '') +
           `</div>` +
+          monthlyHistoryFocusHtml +
         `</div>` +
         anthroHtml +
         (isCoach ? renderTechScienceBoxHtml(sci) : '') +
@@ -576,7 +630,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${zonesHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
 }
 
 function roundRectPath_(ctx, x, y, w, h, r) {
