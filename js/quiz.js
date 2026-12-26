@@ -138,17 +138,28 @@ function getMergedQuizProfile_(state, code, store) {
   );
   const authSummary = state?.athleteAuth?.quizSummary || null;
 
-  const sheetCorrect = Number(sheetRec?.totalCorrect ?? authSummary?.totalCorrect ?? 0);
-  const sheetAnswered = Number(sheetRec?.totalAnswered ?? authSummary?.totalAnswered ?? 0);
-  const sheetDate = String(sheetRec?.date || authSummary?.lastDate || '');
+  const sheetCorrect = Math.max(Number(sheetRec?.totalCorrect || 0), Number(authSummary?.totalCorrect || 0));
+  const sheetAnswered = Math.max(Number(sheetRec?.totalAnswered || 0), Number(authSummary?.totalAnswered || 0));
+  const sheetDate = String(sheetRec?.date || authSummary?.date || authSummary?.lastDate || '');
   const today = todayIso();
+
+  const serverAnsweredToday = Math.max(
+    sheetRec?.date === today ? Number(sheetRec.answeredToday || 0) : 0,
+    (authSummary?.date === today || authSummary?.lastDate === today) ? Number(authSummary.answeredToday || 0) : 0
+  );
+  const serverCorrectToday = Math.max(
+    sheetRec?.date === today ? Number(sheetRec.correctToday || 0) : 0,
+    (authSummary?.date === today || authSummary?.lastDate === today) ? Number(authSummary.correctToday || 0) : 0
+  );
 
   return {
     totalCorrect: Math.max(Number(localProfile.totalCorrect || 0), sheetCorrect),
     totalAnswered: Math.max(Number(localProfile.totalAnswered || 0), sheetAnswered),
     lastDate: localProfile.lastDate || sheetDate,
     streak: Math.max(Number(localProfile.streak || 0), Number(sheetRec?.streak || 0)),
-    lastCompletedDate: localProfile.lastCompletedDate || (sheetDate === today ? today : '')
+    lastCompletedDate: localProfile.lastCompletedDate || (serverAnsweredToday >= DAILY_COUNT ? today : ''),
+    serverTodayDone: serverAnsweredToday >= DAILY_COUNT,
+    serverCorrectToday
   };
 }
 
@@ -171,19 +182,23 @@ async function syncQuizProgressToSheets(state, athlete, code, dateStr, profile, 
     });
 
     const nextTotal = Math.max(Number(profile?.totalCorrect || 0), Number(res?.totalCorrect || 0));
+    const entry = {
+      accessCode: code,
+      athleteName: athlete?.name || '',
+      date: dateStr,
+      answeredToday: Math.max(answeredToday, Number(res?.answeredToday || 0)),
+      correctToday: Math.max(correctToday, Number(res?.correctToday || 0)),
+      totalCorrect: nextTotal,
+      totalAnswered: Math.max(Number(profile?.totalAnswered || 0), Number(res?.totalAnswered || 0))
+    };
+
+    if (state?.athleteAuth) {
+      state.athleteAuth.quizSummary = entry;
+    }
     if (state && Array.isArray(state.quizProgress)) {
       const idx = state.quizProgress.findIndex(
         r => String(r.accessCode || '').trim().toUpperCase() === code
       );
-      const entry = {
-        accessCode: code,
-        athleteName: athlete?.name || '',
-        date: dateStr,
-        answeredToday,
-        correctToday,
-        totalCorrect: nextTotal,
-        totalAnswered: Number(profile?.totalAnswered || 0)
-      };
       if (idx >= 0) state.quizProgress[idx] = { ...state.quizProgress[idx], ...entry };
       else state.quizProgress.push(entry);
     }
@@ -254,12 +269,18 @@ export function renderDailyQuiz(state, isLifeguard) {
     ? questions.find(q => q.idx === activeFeedback.qIdx)
     : null;
 
-  const isDone = !feedbackQ && answeredCount === questions.length;
+  const isDone = !feedbackQ && (
+    answeredCount === questions.length ||
+    (!isReplay && profile.serverTodayDone)
+  );
   const currentQ = feedbackQ || questions.find(q => savedAnswers[q.idx] === undefined) || questions[questions.length - 1];
   const currentPos = questions.findIndex(q => q.idx === currentQ.idx) + 1;
   const picked = savedAnswers[currentQ.idx];
   const showFeedback = Boolean(feedbackQ && picked !== undefined);
-  const correctToday = questions.filter(q => savedAnswers[q.idx] === q.correct).length;
+  const localCorrectToday = questions.filter(q => savedAnswers[q.idx] === q.correct).length;
+  const correctToday = (!isReplay && answeredCount < questions.length && profile.serverTodayDone)
+    ? profile.serverCorrectToday
+    : localCorrectToday;
   const isLastStep = answeredCount === questions.length;
 
   mount.classList.remove('hidden');
@@ -327,7 +348,13 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
         counted: prevSession.counted || {},
         replayMode: true
       };
-      store[profileKey] = profile;
+      store[profileKey] = {
+        totalCorrect: profile.totalCorrect,
+        totalAnswered: profile.totalAnswered,
+        lastDate: profile.lastDate,
+        streak: profile.streak,
+        lastCompletedDate: profile.lastCompletedDate
+      };
       saveStore(store);
       renderDailyQuiz(state, isLifeguardFn(state));
       return;
@@ -362,11 +389,23 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
           profile.lastCompletedDate = dateStr;
         }
 
-        store[profileKey] = profile;
+        store[profileKey] = {
+          totalCorrect: profile.totalCorrect,
+          totalAnswered: profile.totalAnswered,
+          lastDate: profile.lastDate,
+          streak: profile.streak,
+          lastCompletedDate: profile.lastCompletedDate
+        };
         saveStore(store);
         syncQuizProgressToSheets(state, athlete, code, dateStr, profile, session);
       } else {
-        store[profileKey] = profile;
+        store[profileKey] = {
+          totalCorrect: profile.totalCorrect,
+          totalAnswered: profile.totalAnswered,
+          lastDate: profile.lastDate,
+          streak: profile.streak,
+          lastCompletedDate: profile.lastCompletedDate
+        };
         saveStore(store);
       }
     }
