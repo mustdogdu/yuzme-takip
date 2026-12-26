@@ -1750,3 +1750,34 @@ nav.bottom button.active::before {
   border-radius: 10px;
   padding: 9px 12px;
 }
+/* Devamlılık Özeti 4'lü Mikro Kutu & Başlık Rozeti */
+.sci-kpi-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sci-kpi.is-warn {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+}
+.sci-kpi.is-warn strong {
+  color: #fcd34d;
+}
+.sci-kpi.is-orange {
+  border-color: rgba(251, 146, 60, 0.45);
+  background: rgba(251, 146, 60, 0.12);
+}
+.sci-kpi.is-orange strong {
+  color: #fb923c;
+}
+.sci-card-head .att-summary-badge {
+  margin-top: 0;
+  gap: 4px;
+}
+.sci-card-head .att-badge {
+  font-size: 10px;
+  padding: 2px 7px;
+}
+.sci-card-head .att-stars-high,
+.sci-card-head .att-stars-mid,
+.sci-card-head .att-low-text {
+  font-size: 10.5px;
+}
