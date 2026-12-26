@@ -1308,3 +1308,83 @@ nav.bottom button.active::before {
   color: #cbd5e1;
   margin-bottom: 10px;
 }
+/* Sporcu Kartı 5 Branş PB Skor Paneli (Simetrik Izgara & Dikey Hiyerarşi) */
+.focus-card .pb-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.focus-card .pb-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  white-space: normal;
+  background: linear-gradient(155deg, rgba(15, 23, 42, 0.88), rgba(11, 18, 32, 0.72));
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.focus-card .pb-chip b {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #94a3b8;
+}
+
+.focus-card .pb-chip > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.focus-card .pb-chip .pb-gap {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.focus-card .pb-chip.z-YESIL {
+  border-color: rgba(16, 185, 129, 0.48);
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.16), rgba(15, 23, 42, 0.82));
+  color: #6ee7b7;
+}
+
+.focus-card .pb-chip.z-SARI {
+  border-color: rgba(245, 158, 11, 0.48);
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.16), rgba(15, 23, 42, 0.82));
+  color: #fcd34d;
+}
+
+.focus-card .pb-chip.z-KIRMIZI {
+  border-color: rgba(239, 68, 68, 0.48);
+  background: linear-gradient(155deg, rgba(239, 68, 68, 0.16), rgba(15, 23, 42, 0.82));
+  color: #fca5a5;
+}
+
+.focus-card .pb-chip.empty {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.55);
+  color: #94a3b8;
+}
+
+@media (max-width: 680px) {
+  .focus-card .pb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .focus-card .pb-grid .pb-chip:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
