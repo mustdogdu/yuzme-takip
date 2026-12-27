@@ -289,13 +289,14 @@
         <button id="gateModeActivate" type="button">Hesabını Aktifleştir</button>
       </div>
       <input id="gateCode" placeholder="Erişim Kodu (örn. ÖİD2018)" autocomplete="username" />
+      <input id="gateActCode" class="hidden" placeholder="Aktivasyon Kodu (antrenörden, 6 rakam)" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
       <input id="gatePass" type="password" placeholder="Şifreniz" autocomplete="current-password" />
       <input id="gatePassConfirm" type="password" class="hidden" placeholder="Şifreyi Tekrar Yazın (en az 6 karakter)" />
       <input id="gateHint" class="hidden" placeholder="Kurtarma ipucu (isteğe bağlı, örn. İlk havuz)" />
       <div id="gateMsg" class="err hidden"></div>
       <button id="gateSubmit" type="button" class="primary">Devam Et</button>
       <div class="hint">
-        Yeni eklendiyseniz <b>Hesabını Aktifleştir</b> sekmesinden kodunuzla kendi şifrenizi belirleyin.
+        Yeni eklendiyseniz <b>Hesabını Aktifleştir</b> sekmesinden erişim kodunuz ve antrenörünüzün gönderdiği aktivasyon koduyla kendi şifrenizi belirleyin.
       </div>
     </div>
   </div>
