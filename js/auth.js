@@ -101,6 +101,18 @@ export function renderCoachAuthTable(state, onReset) {
     if (rstBtn) return onReset(rstBtn.getAttribute('data-reset-code'));
   };
 }
+
+// Önceki oturumun token'ını sunucuda iptal eder. Hata olursa giriş akışı etkilenmez.
+function revokePreviousSessionToken_() {
+  try {
+    const prev = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null');
+    const token = String(prev?.sessionToken || '').trim();
+    if (!token) return;
+    postJson({ action: 'revoke_session', accessCode: prev.accessCode || '', sessionToken: token })
+      .catch(() => {});
+  } catch (_) {}
+}
+
 export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
   document.getElementById('authModalClose').addEventListener('click', closeAuthModal);
   document.getElementById('gateModeLogin').addEventListener('click', () => setGateMode('login'));
@@ -124,11 +136,16 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
       const ownAthlete = (resolvedRole !== 'lifeguard' && Array.isArray(verRes.athletes) && verRes.athletes.length)
         ? verRes.athletes[0]
         : null;
+
+      // Yeni oturum açılmadan önce eski token'ı sunucuda iptal et.
+      revokePreviousSessionToken_();
+
       const session = {
         accessCode,
         role: resolvedRole,
         staffHash: String(verRes.staffHash || ''),
         athleteHash: String(verRes.athleteHash || ''),
+        sessionToken: String(verRes.sessionToken || ''),
         athlete: ownAthlete,
         quizSummary: verRes.quizSummary || null,
         drylandSummary: verRes.drylandSummary || null,
