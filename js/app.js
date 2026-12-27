@@ -10,6 +10,8 @@ const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
 const PUBLIC_CACHE_KEY = 'yt_public_cache_v2';
 const STAFF_CACHE_KEY = 'yt_staff_cache_v1';
+// Sunucu süresi dolmuş token için bu kodu dönerse oturum temizlenir.
+const SESSION_EXPIRED_CODE = 'SESSION_EXPIRED';
 const LOGOUT_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`;
 
 const STRONG_STROKE_OPTIONS = [
@@ -122,6 +124,19 @@ let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnoun
 
 function hasAthleteOrStaffSession() { return Boolean(state.athleteAuth && state.athleteAuth.verified); }
 function canSeeBirthdayDetails() { return state.mode === 'coach' || hasAthleteOrStaffSession(); }
+
+// Oturum token'ını döndürür. Token yoksa boş string döner, istekler hash ile devam eder.
+function getSessionToken_() {
+  return String(state.athleteAuth?.sessionToken || '').trim();
+}
+
+// Sunucuda token'ı iptal eder. Hata olsa bile arayüz akışı bloklanmaz.
+function revokeSessionOnServer_(token, accessCode) {
+  if (!token) return;
+  postJson({ action: 'revoke_session', accessCode: accessCode || '', sessionToken: token })
+    .catch(() => {});
+}
+
 function clearStaffCache_() {
   try {
     sessionStorage.removeItem(STAFF_CACHE_KEY);
@@ -283,6 +298,8 @@ async function handleResetAthleteAuth(code) {
   markResetLocal(code);
   await loadData(state.pin);
 }
+
+// Yerel oturum durumunu temizler. Sunucu tarafı iptal içermez.
 function clearAthleteSessionState() {
   sessionStorage.removeItem(ATH_AUTH_KEY);
   clearStaffCache_();
@@ -291,6 +308,15 @@ function clearAthleteSessionState() {
   state.editingScience = null;
   syncAttendanceMount(state);
 }
+
+// Kullanıcı çıkış yaptığında: önce sunucuda token iptal edilir, sonra yerel temizlik yapılır.
+function logoutAthleteSession_() {
+  const token = getSessionToken_();
+  const code = state.athleteAuth?.accessCode || '';
+  revokeSessionOnServer_(token, code);
+  clearAthleteSessionState();
+}
+
 function hasMeaningfulPbs(pbs) {
   if (!pbs || typeof pbs !== 'object') return false;
   return Object.values(pbs).some(v => {
@@ -315,15 +341,25 @@ async function loadData(pin = '') {
   if (pin) {
     data = await postJson({ action: 'get_coach_data', pin });
   } else {
+    const token = getSessionToken_();
+    const tokenParam = token ? `&sessionToken=${encodeURIComponent(token)}` : '';
     let url = `${API_URL}?action=public&_t=${Date.now()}`;
     if (isLifeguardSession(state) && state.athleteAuth.staffHash) {
-      url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}&_t=${Date.now()}`;
+      url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}${tokenParam}&_t=${Date.now()}`;
     } else if (hasAthleteOrStaffSession() && state.athleteAuth.accessCode && state.athleteAuth.athleteHash) {
-      url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&athleteHash=${encodeURIComponent(state.athleteAuth.athleteHash)}&_t=${Date.now()}`;
+      url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&athleteHash=${encodeURIComponent(state.athleteAuth.athleteHash)}${tokenParam}&_t=${Date.now()}`;
     }
     const res = await fetchWithTimeout(url, { cache: 'no-store' });
     data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
+    if (!data.ok) {
+      // Sunucu oturum süresinin dolduğunu bildirirse yerel oturumu temizle.
+      if (data.code === SESSION_EXPIRED_CODE && hasAthleteOrStaffSession()) {
+        clearAthleteSessionState();
+        renderAll();
+        throw new Error('Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.');
+      }
+      throw new Error(data.error || 'Veri alınamadı');
+    }
   }
 
   showApiNotice('');
@@ -718,11 +754,11 @@ bindDrylandEvents(state, isLifeguardSession);
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
   if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('')); }
-  else if (hasAthleteOrStaffSession()) { clearAthleteSessionState(); activateTab(''); renderAll(); }
+  else if (hasAthleteOrStaffSession()) { logoutAthleteSession_(); activateTab(''); renderAll(); }
   else openAuthModal(state, state.activeTab || 'athletes');
 });
-document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
-document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
+document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { logoutAthleteSession_(); activateTab(''); renderAll(); });
+document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { logoutAthleteSession_(); activateTab(''); renderAll(); });
 document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('coach')); });
 document.getElementById('loginBtn')?.addEventListener('click', async () => {
   const pin = document.getElementById('pinInput')?.value.trim() || '';
