@@ -499,39 +499,51 @@ function renderAll() {
     const unlocked = isCoach || hasAthleteOrStaffSession();
     document.getElementById('athleteContent')?.classList.toggle('hidden', !unlocked);
     if (unlocked) {
-      const visible = (isCoach || isLifeguard) ? athletes : athletes.filter(a => String(a.accessCode || '').toUpperCase() === String(state.athleteAuth.accessCode || '').toUpperCase());
       const sessionEl = document.getElementById('activeAthleteSession');
       if (sessionEl) sessionEl.textContent = isCoach ? 'Antrenör Görünümü' : isLifeguard ? `Cankurtaran (${state.athleteAuth.accessCode}) · Yoklama Yetkili` : `Veli: ${state.athleteAuth.accessCode}`;
-      const yearFilter = document.getElementById('yearFilter');
-      const curY = yearFilter ? yearFilter.value : '';
-      if (yearFilter) {
-        const years = [...new Set(visible.map(a => a.birthYear).filter(Boolean))].sort((a, b) => b - a);
-        yearFilter.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
-      }
-      const searchInput = document.getElementById('searchInput');
-      const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-      const filtered = visible.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode || '').toLowerCase().includes(q)) && (!curY || String(a.birthYear) === curY));
-      const focusName = (isCoach || isLifeguard) ? state.selectedAthlete : (visible[0] ? visible[0].name : '');
-      const focusA = focusName ? visible.find(a => a.name === focusName) : null;
-      document.getElementById('listView')?.classList.toggle('hidden', Boolean(focusA));
-      document.getElementById('focusView')?.classList.toggle('hidden', !focusA);
-      if (focusA) {
+
+      if (isLifeguard) {
+        document.getElementById('listView')?.classList.add('hidden');
+        document.getElementById('focusView')?.classList.remove('hidden');
         const fv = document.getElementById('focusView');
         const rosterSource = (state.rosterAthletes && state.rosterAthletes.length) ? state.rosterAthletes : athletes;
-        const rosterHtml = (!isCoach && !isLifeguard)
-          ? renderParentRosterHtml(state, rosterSource, state.athleteAuth?.accessCode || '')
-          : '';
         if (fv) {
-          fv.innerHTML =
-            `<div class="row"><button type="button" id="backListBtn">← Tüm Sporculara Dön</button></div>` +
-            renderAthleteCardHtml(state, focusA, isCoach, true) +
-            rosterHtml;
+          fv.innerHTML = renderParentRosterHtml(state, rosterSource, '');
         }
+        syncAttendanceMount(state);
       } else {
-        const grid = document.getElementById('athleteGrid');
-        if (grid) grid.innerHTML = filtered.map(a => renderAthleteCardHtml(state, a, isCoach, false)).join('');
+        const visible = isCoach ? athletes : athletes.filter(a => String(a.accessCode || '').toUpperCase() === String(state.athleteAuth.accessCode || '').toUpperCase());
+        const yearFilter = document.getElementById('yearFilter');
+        const curY = yearFilter ? yearFilter.value : '';
+        if (yearFilter) {
+          const years = [...new Set(visible.map(a => a.birthYear).filter(Boolean))].sort((a, b) => b - a);
+          yearFilter.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
+        }
+        const searchInput = document.getElementById('searchInput');
+        const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        const filtered = visible.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode || '').toLowerCase().includes(q)) && (!curY || String(a.birthYear) === curY));
+        const focusName = isCoach ? state.selectedAthlete : (visible[0] ? visible[0].name : '');
+        const focusA = focusName ? visible.find(a => a.name === focusName) : null;
+        document.getElementById('listView')?.classList.toggle('hidden', Boolean(focusA));
+        document.getElementById('focusView')?.classList.toggle('hidden', !focusA);
+        if (focusA) {
+          const fv = document.getElementById('focusView');
+          const rosterSource = (state.rosterAthletes && state.rosterAthletes.length) ? state.rosterAthletes : athletes;
+          const rosterHtml = !isCoach
+            ? renderParentRosterHtml(state, rosterSource, state.athleteAuth?.accessCode || '')
+            : '';
+          if (fv) {
+            fv.innerHTML =
+              `<div class="row"><button type="button" id="backListBtn">← Tüm Sporculara Dön</button></div>` +
+              renderAthleteCardHtml(state, focusA, isCoach, true) +
+              rosterHtml;
+          }
+        } else {
+          const grid = document.getElementById('athleteGrid');
+          if (grid) grid.innerHTML = filtered.map(a => renderAthleteCardHtml(state, a, isCoach, false)).join('');
+        }
+        syncAttendanceMount(state);
       }
-      syncAttendanceMount(state);
     }
   }
   if (canAccessCoachTab && state.activeTab === 'coach') {
@@ -557,7 +569,14 @@ document.addEventListener('click', async (e) => {
     return;
   }
   const focusBtn = e.target.closest('[data-focus-name]');
-  if (focusBtn) { state.selectedAthlete = focusBtn.getAttribute('data-focus-name'); state.chartMetric = ''; activateTab('athletes'); renderAll(); return; }
+  if (focusBtn) {
+    if (isLifeguardSession(state)) return;
+    state.selectedAthlete = focusBtn.getAttribute('data-focus-name');
+    state.chartMetric = '';
+    activateTab('athletes');
+    renderAll();
+    return;
+  }
   if (e.target.closest('#backListBtn')) { state.selectedAthlete = ''; state.chartMetric = ''; renderAll(); return; }
   const editBtn = e.target.closest('[data-edit-name]');
   if (editBtn) {
