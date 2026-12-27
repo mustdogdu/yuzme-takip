@@ -67,8 +67,18 @@ export function getInitials(name) {
 export function getAvatarUrl(a) {
   const raw = String((a && (a.photoUrl || a.avatarUrl || a.photo)) || '').trim();
   if (raw) return raw;
-  const code = String((a && a.accessCode) || '').trim().toLowerCase()
-    .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]+/g, '');
+
+  const normalizeSlug = (val) => String(val || '').trim().toLocaleLowerCase('tr-TR')
+    .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+    .replace(/ı/g, 'i').replace(/i̇/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]+/g, '');
+
+  let code = normalizeSlug(a && a.accessCode);
+  if (!code && a && a.name && a.birthYear) {
+    const parts = String(a.name).trim().split(/\s+/).filter(Boolean);
+    const prefix = parts.map(p => p.slice(0, 2)).join('');
+    code = normalizeSlug(`${prefix}${a.birthYear}`);
+  }
   return code ? `./assets/avatars/${code}.jpeg` : '';
 }
 export function renderAvatarHtml(a) {
