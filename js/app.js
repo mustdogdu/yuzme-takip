@@ -285,17 +285,21 @@ function mergeAthleteList_(rawList, prevAthletes) {
 }
 async function loadData(pin = '') {
   state.pin = pin;
-  let url = `${API_URL}?action=public&_t=${Date.now()}`;
+  let data;
   if (pin) {
-    url = `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`;
-  } else if (isLifeguardSession(state) && state.athleteAuth.staffHash) {
-    url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}&_t=${Date.now()}`;
-  } else if (hasAthleteOrStaffSession() && state.athleteAuth.accessCode && state.athleteAuth.athleteHash) {
-    url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&athleteHash=${encodeURIComponent(state.athleteAuth.athleteHash)}&_t=${Date.now()}`;
+    data = await postJson({ action: 'get_coach_data', pin });
+  } else {
+    let url = `${API_URL}?action=public&_t=${Date.now()}`;
+    if (isLifeguardSession(state) && state.athleteAuth.staffHash) {
+      url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}&_t=${Date.now()}`;
+    } else if (hasAthleteOrStaffSession() && state.athleteAuth.accessCode && state.athleteAuth.athleteHash) {
+      url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&athleteHash=${encodeURIComponent(state.athleteAuth.athleteHash)}&_t=${Date.now()}`;
+    }
+    const res = await fetchWithTimeout(url, { cache: 'no-store' });
+    data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
   }
-  const res = await fetchWithTimeout(url, { cache: 'no-store' });
-  const data = await res.json();
-  if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
+
   showApiNotice('');
   const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
   const prevPool = [...(state.rosterAthletes || []), ...(state.athletes || [])];
@@ -314,6 +318,16 @@ async function loadData(pin = '') {
       const authPbs = state.athleteAuth.pbs || state.athleteAuth.athlete?.pbs || state.athleteAuth.athlete?.personalBests || state.athleteAuth.athlete?.pb;
       nextAthletes = own.map(a => (hasMeaningfulPbs(a.pbs) ? a : { ...a, pbs: authPbs || a.pbs || {} }));
       if (!nextRoster.length) nextRoster = nextAthletes;
+      try {
+        state.athleteAuth.athlete = nextAthletes[0];
+        if (Array.isArray(data.quizProgress) && data.quizProgress.length) {
+          state.athleteAuth.quizSummary = data.quizProgress[0];
+        }
+        if (Array.isArray(data.drylandProgress) && data.drylandProgress.length) {
+          state.athleteAuth.drylandSummary = data.drylandProgress[0];
+        }
+        sessionStorage.setItem(ATH_AUTH_KEY, JSON.stringify(state.athleteAuth));
+      } catch (_) {}
     }
   }
   Object.assign(state, data, { athletes: nextAthletes, rosterAthletes: nextRoster, pin, notes: savedNotes });
@@ -640,6 +654,9 @@ bindAuthEvents(state, {
     const targetTab = state.pendingTabAfterAuth || (isLifeguardSession(state) ? 'coach' : 'athletes');
     activateTab(targetTab);
     state.pendingTabAfterAuth = '';
+    if (!isLifeguardSession(state) && state.athleteAuth?.athlete && state.rosterAthletes?.length) {
+      state.rosterAthletes = mergeAthleteList_(state.rosterAthletes, [state.athleteAuth.athlete]);
+    }
     renderAll();
   },
   onReloadCoach: () => loadData(state.pin)
@@ -659,8 +676,18 @@ document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => {
 document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('coach')); });
 document.getElementById('loginBtn')?.addEventListener('click', async () => {
   const pin = document.getElementById('pinInput')?.value.trim() || '';
-  await loadData(pin);
-  if (state.mode === 'coach') { sessionStorage.setItem(PIN_STORAGE_KEY, pin); activateTab('coach'); } else showApiNotice('PIN hatalı.');
+  if (!pin) return showApiNotice('PIN giriniz.');
+  try {
+    await loadData(pin);
+    if (state.mode === 'coach') {
+      sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+      activateTab('coach');
+    } else {
+      showApiNotice('PIN hatalı.');
+    }
+  } catch (err) {
+    showApiNotice(err?.message || 'PIN hatalı.');
+  }
 });
 document.getElementById('pinInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
@@ -700,7 +727,7 @@ document.getElementById('annModalSave')?.addEventListener('click', async () => {
 const annViewClose = document.getElementById('annViewClose');
 if (annViewClose) annViewClose.onclick = () => document.getElementById('annViewBackdrop')?.classList.add('hidden');
 document.getElementById('annViewCopy')?.addEventListener('click', () => navigator.clipboard?.writeText(normalizeNewlines(viewingAnnouncementItem?.detail || '')));
-document.getElementById('annViewWhatsApp')?.addEventListener('click', () => window.open(`[https://wa.me/?text=$](https://wa.me/?text=$){encodeURIComponent(normalizeNewlines(viewingAnnouncementItem?.detail || ''))}`, '_blank', 'noopener'));
+document.getElementById('annViewWhatsApp')?.addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(normalizeNewlines(viewingAnnouncementItem?.detail || ''))}`, '_blank', 'noopener'));
 const bdayModalClose = document.getElementById('bdayModalClose');
 const bdayModalCancel = document.getElementById('bdayModalCancel');
 if (bdayModalClose && bdayModalCancel) {
@@ -776,7 +803,18 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-try { const s = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null'); if (s?.verified) state.athleteAuth = s; } catch (_) {}
+try {
+  const s = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null');
+  if (s?.verified) {
+    state.athleteAuth = s;
+    if (s.role !== 'lifeguard') {
+      if (s.athlete) state.athletes = [s.athlete];
+      if (s.quizSummary) state.quizProgress = [s.quizSummary];
+      if (s.drylandSummary) state.drylandProgress = [s.drylandSummary];
+    }
+  }
+} catch (_) {}
+
 activateTab(parseTabFromLocation(), { updateHash: false });
 const params = new URLSearchParams(location.search);
 if (params.get('giris') === '1' && !hasAthleteOrStaffSession() && state.mode !== 'coach') { setGateMode(params.get('mod') === 'login' ? 'login' : 'activate'); openAuthModal(state, 'athletes'); }
@@ -788,15 +826,17 @@ try {
     state.benchmarks = cached.benchmarks || [];
     state.attendanceCycleStart = cached.attendanceCycleStart || '';
     if (Array.isArray(cached.athletes) && cached.athletes.length) {
-      state.rosterAthletes = cached.athletes;
       if (!hasAthleteOrStaffSession()) {
+        state.rosterAthletes = cached.athletes;
         state.athletes = cached.athletes;
       } else if (!isLifeguardSession(state)) {
-        const authCode = String(state.athleteAuth.accessCode || '').toUpperCase();
-        const own = cached.athletes.filter(a => String(a.accessCode || '').toUpperCase() === authCode);
-        if (own.length) state.athletes = own;
+        const ownSeed = state.athleteAuth?.athlete ? [state.athleteAuth.athlete] : [];
+        state.rosterAthletes = mergeAthleteList_(cached.athletes, ownSeed);
+        if (!state.athletes.length && ownSeed.length) state.athletes = ownSeed;
       }
     }
+    renderAll();
+  } else if (hasAthleteOrStaffSession() && !isLifeguardSession(state)) {
     renderAll();
   }
 } catch (_) {}
