@@ -1,4 +1,5 @@
-const CACHE_NAME = 'cerkes-yuzme-2026-12-27-02';
+const SW_VER = new URL(self.location.href).searchParams.get('v') || 'v1';
+const CACHE_NAME = `cerkes-yuzme-${SW_VER}`;
 const SCOPE_PREFIX = '/yuzme-takip/';
 
 const CORE_ASSETS = [
