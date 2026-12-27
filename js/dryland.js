@@ -1,4 +1,4 @@
-import { escapeHtml, postJson, todayIso } from './config.js';
+import { ATH_AUTH_KEY, escapeHtml, postJson, todayIso } from './config.js';
 
 const DRYLAND_STORAGE_PREFIX = 'yt_dryland_v1_';
 const WEEKLY_TARGET_DAYS = 3;
@@ -232,6 +232,7 @@ export function bindDrylandEvents(state, isLifeguardFn) {
       const res = await postJson({
         action: 'save_dryland_progress',
         accessCode: active.code,
+        athleteHash: state?.athleteAuth?.athleteHash || '',
         athleteName: active.name,
         date: today,
         dayType,
@@ -243,6 +244,7 @@ export function bindDrylandEvents(state, isLifeguardFn) {
         const nextTotal = Number(res.summary.totalDays || (isDone ? 1 : 0));
         if (state.athleteAuth) {
           state.athleteAuth.drylandSummary = res.summary;
+          try { sessionStorage.setItem(ATH_AUTH_KEY, JSON.stringify(state.athleteAuth)); } catch (_) {}
         }
         if (Array.isArray(state.drylandProgress)) {
           const idx = state.drylandProgress.findIndex(
