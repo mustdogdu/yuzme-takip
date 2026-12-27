@@ -120,11 +120,16 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
         role = actRes.role || 'athlete';
       }
       const verRes = await postJson({ action: 'verify_athlete_auth', accessCode, password });
+      const resolvedRole = verRes.role || role;
+      const ownAthlete = (resolvedRole !== 'lifeguard' && Array.isArray(verRes.athletes) && verRes.athletes.length)
+        ? verRes.athletes[0]
+        : null;
       const session = {
         accessCode,
-        role: verRes.role || role,
+        role: resolvedRole,
         staffHash: String(verRes.staffHash || ''),
         athleteHash: String(verRes.athleteHash || ''),
+        athlete: ownAthlete,
         quizSummary: verRes.quizSummary || null,
         drylandSummary: verRes.drylandSummary || null,
         verified: true
