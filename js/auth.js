@@ -31,10 +31,14 @@ export function shareAccessCodeWhatsApp(athletes, name) {
   const code = String(a.accessCode || '').trim();
   if (!code) return alert('Bu sporcu için erişim kodu bulunamadı.');
   const baseUrl = `${location.origin}${getBasePath() || '/yuzme-takip'}/`;
-  const panelUrl = `${baseUrl}?giris=1&mod=activate`;
+  const act = String(a.activationCode || '').trim();
+  const panelUrl = `${baseUrl}?giris=1&mod=${act ? 'activate' : 'login'}`;
   const text =
     `Merhaba, ${a.name} için Yüzme Takip paneli erişim kodunuz: ${code}\n` +
-    `Bu Erişim Kodu ile Şifrenizi Belirledikten Sonra Sisteme Giriş Yapabilirsiniz.\n` +
+    (act
+      ? `Aktivasyon kodunuz: ${act}\n` +
+        `"Hesabını Aktifleştir" sekmesinde bu iki kodu girip şifrenizi belirleyin.\n`
+      : `Belirlediğiniz şifreyle giriş yapabilirsiniz.\n`) +
     `Panel Girişi: ${panelUrl}`;
   const phone = normalizeWhatsAppPhone(a.parentPhone || a.phone || a.whatsapp || '');
   const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -47,6 +51,7 @@ export function setGateMode(mode) {
   document.getElementById('gateModeActivate').classList.toggle('active', isAct);
   document.getElementById('gatePassConfirm').classList.toggle('hidden', !isAct);
   document.getElementById('gateHint').classList.toggle('hidden', !isAct);
+  document.getElementById('gateActCode').classList.toggle('hidden', !isAct);
   document.getElementById('gateSubmit').textContent = isAct ? 'Hesabı Aktifleştir ve Gir' : 'Giriş Yap';
   document.getElementById('gateMsg').classList.add('hidden');
 }
@@ -84,7 +89,7 @@ export function renderCoachAuthTable(state, onReset) {
         const code = String(a.accessCode || '');
         return `<tr>
           <td>${escapeHtml(a.name)}</td><td>${a.birthYear || '-'}</td><td><code>${escapeHtml(code || '-')}</code></td>
-          <td><span class="status-pill ${cls}">${escapeHtml(st)}</span></td>
+          <td><span class="status-pill ${cls}">${escapeHtml(st)}</span>${a.activationCode ? `<div class="hint">Aktivasyon: <code>${escapeHtml(a.activationCode)}</code></div>` : ''}</td>
           <td style="display:flex;gap:4px;">
             <button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WP</button>
             <button type="button" class="mini" data-reset-code="${escapeHtml(code)}">Sıfırla</button>
@@ -101,18 +106,6 @@ export function renderCoachAuthTable(state, onReset) {
     if (rstBtn) return onReset(rstBtn.getAttribute('data-reset-code'));
   };
 }
-
-// Önceki oturumun token'ını sunucuda iptal eder. Hata olursa giriş akışı etkilenmez.
-function revokePreviousSessionToken_() {
-  try {
-    const prev = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null');
-    const token = String(prev?.sessionToken || '').trim();
-    if (!token) return;
-    postJson({ action: 'revoke_session', accessCode: prev.accessCode || '', sessionToken: token })
-      .catch(() => {});
-  } catch (_) {}
-}
-
 export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
   document.getElementById('authModalClose').addEventListener('click', closeAuthModal);
   document.getElementById('gateModeLogin').addEventListener('click', () => setGateMode('login'));
@@ -128,7 +121,9 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
       if (gateMode === 'activate') {
         if (password.length < 6) return showGateError('Şifre en az 6 karakter olmalı.');
         if (password !== confirmPass) return showGateError('Şifreler eşleşmiyor.');
-        const actRes = await postJson({ action: 'activate_athlete_auth', accessCode, password, recoveryHint });
+        const activationCode = document.getElementById('gateActCode').value.trim();
+        if (!activationCode) return showGateError('Aktivasyon kodu zorunludur. Antrenörünüzden isteyin.');
+        const actRes = await postJson({ action: 'activate_athlete_auth', accessCode, password, recoveryHint, activationCode });
         role = actRes.role || 'athlete';
       }
       const verRes = await postJson({ action: 'verify_athlete_auth', accessCode, password });
@@ -136,16 +131,11 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
       const ownAthlete = (resolvedRole !== 'lifeguard' && Array.isArray(verRes.athletes) && verRes.athletes.length)
         ? verRes.athletes[0]
         : null;
-
-      // Yeni oturum açılmadan önce eski token'ı sunucuda iptal et.
-      revokePreviousSessionToken_();
-
       const session = {
         accessCode,
         role: resolvedRole,
         staffHash: String(verRes.staffHash || ''),
         athleteHash: String(verRes.athleteHash || ''),
-        sessionToken: String(verRes.sessionToken || ''),
         athlete: ownAthlete,
         quizSummary: verRes.quizSummary || null,
         drylandSummary: verRes.drylandSummary || null,
@@ -164,9 +154,9 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
     const code = document.getElementById('resetCodeInput').value.trim().toUpperCase();
     if (!code) return alert('Erişim kodu girin.');
     try {
-      await postJson({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code });
+      const res = await postJson({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code });
       markResetLocal(code);
-      alert(`${code} için şifre sıfırlandı; tekrar aktifleştirilebilir.`);
+      alert(`${code} için şifre sıfırlandı. Aktivasyon kodu: ${res.activationCode || '-'}`);
       await onReloadCoach();
     } catch (err) { alert(err.message); }
   });
