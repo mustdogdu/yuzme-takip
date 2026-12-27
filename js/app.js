@@ -8,7 +8,7 @@ import { bindDrylandEvents, renderCoachDrylandTable, renderDailyDryland } from '
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
-const PUBLIC_CACHE_KEY = 'yt_public_cache_v1';
+const PUBLIC_CACHE_KEY = 'yt_public_cache_v2';
 const LOGOUT_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`;
 
 const STRONG_STROKE_OPTIONS = [
@@ -276,7 +276,7 @@ function mergeAthleteList_(rawList, prevAthletes) {
   const prevByCode = new Map((prevAthletes || []).map(x => [String(x.accessCode || '').toUpperCase(), x]));
   const prevByName = new Map((prevAthletes || []).map(x => [String(x.name || ''), x]));
   return (rawList || []).map(a => {
-    const prev = prevByCode.get(String(a.accessCode || '').toUpperCase()) || prevByName.get(String(a.name || ''));
+    const prev = (a.accessCode ? prevByCode.get(String(a.accessCode).toUpperCase()) : null) || prevByName.get(String(a.name || ''));
     const incomingPbs = a.pbs || a.personalBests || a.pb;
     const prevPbs = prev && (prev.pbs || prev.personalBests || prev.pb);
     const mergedPbs = hasMeaningfulPbs(incomingPbs) ? incomingPbs : (prevPbs || incomingPbs || {});
@@ -286,9 +286,13 @@ function mergeAthleteList_(rawList, prevAthletes) {
 async function loadData(pin = '') {
   state.pin = pin;
   let url = `${API_URL}?action=public&_t=${Date.now()}`;
-  if (pin) url = `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`;
-  else if (isLifeguardSession(state) && state.athleteAuth.staffHash) url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}&_t=${Date.now()}`;
-  else if (hasAthleteOrStaffSession() && state.athleteAuth.accessCode) url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&_t=${Date.now()}`;
+  if (pin) {
+    url = `${API_URL}?action=coach&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`;
+  } else if (isLifeguardSession(state) && state.athleteAuth.staffHash) {
+    url = `${API_URL}?action=lifeguard&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash)}&_t=${Date.now()}`;
+  } else if (hasAthleteOrStaffSession() && state.athleteAuth.accessCode && state.athleteAuth.athleteHash) {
+    url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&athleteHash=${encodeURIComponent(state.athleteAuth.athleteHash)}&_t=${Date.now()}`;
+  }
   const res = await fetchWithTimeout(url, { cache: 'no-store' });
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
@@ -314,7 +318,7 @@ async function loadData(pin = '') {
   }
   Object.assign(state, data, { athletes: nextAthletes, rosterAthletes: nextRoster, pin, notes: savedNotes });
 
-  if (!pin && !isLifeguardSession(state)) {
+  if (!pin && !hasAthleteOrStaffSession()) {
     try {
       localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({
         ts: Date.now(),
@@ -696,7 +700,7 @@ document.getElementById('annModalSave')?.addEventListener('click', async () => {
 const annViewClose = document.getElementById('annViewClose');
 if (annViewClose) annViewClose.onclick = () => document.getElementById('annViewBackdrop')?.classList.add('hidden');
 document.getElementById('annViewCopy')?.addEventListener('click', () => navigator.clipboard?.writeText(normalizeNewlines(viewingAnnouncementItem?.detail || '')));
-document.getElementById('annViewWhatsApp')?.addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(normalizeNewlines(viewingAnnouncementItem?.detail || ''))}`, '_blank', 'noopener'));
+document.getElementById('annViewWhatsApp')?.addEventListener('click', () => window.open(`[https://wa.me/?text=$](https://wa.me/?text=$){encodeURIComponent(normalizeNewlines(viewingAnnouncementItem?.detail || ''))}`, '_blank', 'noopener'));
 const bdayModalClose = document.getElementById('bdayModalClose');
 const bdayModalCancel = document.getElementById('bdayModalCancel');
 if (bdayModalClose && bdayModalCancel) {
