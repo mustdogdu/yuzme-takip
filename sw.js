@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cerkes-yuzme-2026-12-27-01';
+const CACHE_NAME = 'cerkes-yuzme-2026-12-27-02';
 const SCOPE_PREFIX = '/yuzme-takip/';
 
 const CORE_ASSETS = [
