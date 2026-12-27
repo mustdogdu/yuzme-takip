@@ -124,6 +124,7 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
         accessCode,
         role: verRes.role || role,
         staffHash: String(verRes.staffHash || ''),
+        athleteHash: String(verRes.athleteHash || ''),
         quizSummary: verRes.quizSummary || null,
         drylandSummary: verRes.drylandSummary || null,
         verified: true
