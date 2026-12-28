@@ -243,7 +243,7 @@ function renderMonthlyHistoryHtml_(attInfo, isCompact = false) {
   return (
     `<details class="att-hist-details${isCompact ? ' is-compact' : ''}">` +
       `<summary class="att-hist-summary">` +
-        `<span>📅 Aylık Devamlılık Geçmişi</span>` +
+        `<span>🗓️ Aylık Devamlılık Geçmişi</span>` +
         `<span class="att-hist-count">${list.length} ay ▾</span>` +
       `</summary>` +
       `<div class="att-hist-list">${rowsHtml}</div>` +
@@ -689,7 +689,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
       `</div>`
     : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
   const shareBox = (isCoach && isFocus)
-    ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
+    ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
   return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote && !isCoachList ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
@@ -1148,7 +1148,7 @@ export function renderWeekCard(athlete, quiz, dryland) {
     tasks.push(task('dailyDrylandMount', dryland.weeklyDays >= dryland.target, 'Haftalık kuru antrenman hedefi', `${Math.min(dryland.weeklyDays, dryland.target)}/${dryland.target} gün`));
     tasks.push(task('dailyDrylandMount', dryland.surpriseDone, 'Haftanın sürpriz görevi', dryland.surpriseDone ? 'tamam' : '+50 puan'));
   }
-  mount.innerHTML = `<div class="week-card"><div class="goal-head">📅 Haftam</div><div class="week-tiles">` +
+  mount.innerHTML = `<div class="week-card"><div class="goal-head">🗓️ Haftam</div><div class="week-tiles">` +
     tile('Sıradaki ders', lesson ? lesson.label : '—', lesson ? lesson.date : 'Program girilmemiş') +
     tile('Yoklama serisi', streak > 0 ? `🔥 ${streak}` : '—', streak > 0 ? 'ders üst üste' : 'Yeni seri başlat') +
     `</div>${tasks.join('')}</div>`;
