@@ -1,0 +1,331 @@
+// Toplu Ölçüm: süre (PB), boy/kilo/kulaç açıklığı ve kulaç/nabız ölçümlerini tek listeden girer
+import { EVENT_META, escapeHtml, normalizeEventLabel, postJson, todayIso } from './config.js';
+import { cleanTime, getGapEntries, parseSec } from './cards.js';
+import { computeScienceMetrics, mergeAnthroWithHistory } from './science.js';
+import { fetchAttendanceForDate } from './attendance.js';
+
+const DRAFT_KEY = 'yt_bulk_draft_v1';
+const ANTHRO_FIELDS = [
+  ['heightCm', 'Boy (cm)', 80, 220],
+  ['weightKg', 'Kilo (kg)', 15, 150],
+  ['wingspanCm', 'Kulaç (cm)', 80, 230]
+];
+const TECH_FIELDS = [['pool25TimeSec', '25m süre (sn)', 8, 120], ['strokes25', '25m kulaç', 5, 80]];
+const HR_FIELDS = [['restHr', 'Dinlenik', 30, 150], ['maxHr200', '200m Max', 80, 240], ['recHr1m', '1. dk', 50, 240]];
+
+const view = { kind: 'pb', event: '50ser', year: '', onlyPresent: false, present: null, saving: false };
+let values = loadDraft_();
+let appState = null;
+
+function loadDraft_() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function saveDraft_() {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(values)); } catch (_) {}
+}
+const $ = id => document.getElementById(id);
+const codeOf = a => String(a.accessCode || '').trim().toUpperCase();
+// Her sekmenin (ve her stilin) yazılanları ayrı tutulur
+const bucket = () => (view.kind === 'pb' ? `pb:${view.event}` : view.kind);
+const getVal = (code, field) => values[bucket()]?.[code]?.[field] || '';
+const scienceOf = a => computeScienceMetrics(a.science || a.science_json || {});
+
+function setVal(code, field, value) {
+  const b = bucket();
+  values[b] = values[b] || {};
+  values[b][code] = values[b][code] || {};
+  if (value) values[b][code][field] = value;
+  else delete values[b][code][field];
+  if (!Object.keys(values[b][code]).length) delete values[b][code];
+  saveDraft_();
+}
+
+// "4315" → 43.15 sn, "13500" → 1:35.00; "43,15" ve "1:35.00" de kabul edilir
+export function parseTimeInput(raw) {
+  const s = String(raw || '').trim().replace(/,/g, '.');
+  if (!s) return null;
+  let min = 0;
+  let sec = NaN;
+  let m;
+  if (/^\d{4,6}$/.test(s)) {
+    min = Number(s.slice(0, -4) || 0);
+    sec = Number(`${s.slice(-4, -2)}.${s.slice(-2)}`);
+  } else if ((m = s.match(/^(\d{1,2}):(\d{1,2}(\.\d{1,2})?)$/)) || (m = s.match(/^(\d{1,2})\.(\d{2}\.\d{1,2})$/))) {
+    min = Number(m[1]);
+    sec = Number(m[2]);
+  } else if (/^\d{2,3}(\.\d{1,2})?$/.test(s) && s.includes('.')) {
+    sec = Number(s);
+    min = Math.floor(sec / 60);
+    sec -= min * 60;
+  }
+  if (!Number.isFinite(sec) || sec >= 60) return null;
+  const total = Math.round((min * 60 + sec) * 100) / 100;
+  if (total < 10 || total > 900) return null;
+  const mm = Math.floor(total / 60);
+  return { sec: total, text: `${String(mm).padStart(2, '0')}:${(total - mm * 60).toFixed(2).padStart(5, '0')}` };
+}
+
+function parseNum(raw, min, max) {
+  const n = Number(String(raw || '').trim().replace(',', '.'));
+  return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 100) / 100 : null;
+}
+
+const measureDate = () => $('bulkDate')?.value || todayIso();
+
+// Bir sporcunun yazılanlarını değerlendirir: { entry, note, cls, error, warn }
+function evaluate(a) {
+  const code = codeOf(a);
+  const date = measureDate();
+  if (view.kind === 'pb') {
+    const raw = getVal(code, 't');
+    if (!raw) return null;
+    const t = parseTimeInput(raw);
+    if (!t) return { error: true, note: 'Süre anlaşılamadı (ör. 4315 ya da 1:35.00)', cls: 'miss' };
+    const oldSec = parseSec((a.pbs || {})[view.event]);
+    const gap = getGapEntries(appState, { ...a, gaps: [], zones: {}, pbs: { [view.event]: t.text } })
+      .find(g => g.lbl === eventLabel(view.event));
+    const gapText = gap?.text === 'Hedef' ? 'Hedefte 🎯' : (/yavaş/.test(gap?.text || '') ? `Hedefe ${gap.text.replace('+', '').replace('s yavaş', ' sn')}` : '');
+    const out = { entry: { accessCode: code, value: t.text }, note: `${t.text} · İlk ölçüm`, cls: 'ok', isPb: true };
+    if (oldSec !== null) {
+      const diff = t.sec - oldSec;
+      if (diff < 0) {
+        out.note = `${t.text} · 🎉 Yeni PB · ${(-diff).toFixed(2)} sn daha hızlı`;
+        if (-diff / oldSec > 0.15) {
+          out.warn = `${a.name}: ${cleanTime((a.pbs || {})[view.event])} → ${t.text}`;
+          out.note += ' · ⚠️ Fark çok büyük, kontrol edin';
+          out.cls = 'warn';
+        }
+      } else {
+        out.isPb = false;
+        out.cls = 'warn';
+        out.note = `${t.text} · PB değişmez (${diff.toFixed(2)} sn yavaş) · geçmişe kaydedilir`;
+      }
+    }
+    if (gapText && out.isPb) out.note += ` · ${gapText}`;
+    return out;
+  }
+
+  const base = scienceOf(a);
+  const fields = view.kind === 'anthro' ? ANTHRO_FIELDS : [...TECH_FIELDS, ...HR_FIELDS];
+  const num = {};
+  for (const [key, label, min, max] of fields) {
+    const raw = getVal(code, key);
+    if (!raw) continue;
+    num[key] = parseNum(raw, min, max);
+    if (num[key] === null) return { error: true, note: `${label}: geçersiz değer`, cls: 'miss' };
+  }
+  if (!Object.keys(num).length) return null;
+
+  if (view.kind === 'anthro') {
+    const old = base.anthro || {};
+    const older = Boolean(old.measuredAt && old.measuredAt > date);
+    const anthro = mergeAnthroWithHistory(old, {
+      heightCm: num.heightCm ?? old.heightCm,
+      weightKg: num.weightKg ?? old.weightKg,
+      wingspanCm: num.wingspanCm ?? old.wingspanCm,
+      measuredAt: date
+    });
+    const parts = [];
+    if (num.heightCm && old.heightCm) parts.push(`Boy ${signed(num.heightCm - old.heightCm)} cm`);
+    if (num.weightKg && old.weightKg) parts.push(`Kilo ${signed(num.weightKg - old.weightKg)} kg`);
+    if (anthro.bmi) parts.push(`BKİ ${anthro.bmi}`);
+    if (anthro.apeIndexCm !== null) parts.push(`Ape ${signed(anthro.apeIndexCm)} cm`);
+    if (older) parts.push('daha yeni ölçüm var, yalnızca geçmişe yazılır');
+    const measured = { ...num };
+    if (num.heightCm || num.weightKg) measured.bmi = anthro.bmi;
+    if (num.heightCm || num.wingspanCm) measured.apeIndexCm = anthro.apeIndexCm;
+    return {
+      entry: { accessCode: code, measured, current: !older, science: { ...base, anthro, updatedAt: new Date().toISOString() } },
+      note: parts.join(' · ') || 'Kaydedilecek', cls: older ? 'warn' : 'ok'
+    };
+  }
+
+  // Kulaç & Nabız: bir grupta yazılan varsa o grup yeni ölçümle bütünüyle değişir
+  const older = Boolean(base.measuredAt && base.measuredAt > date);
+  const next = { ...base, measuredAt: date, updatedAt: new Date().toISOString() };
+  const measured = { ...num };
+  if (TECH_FIELDS.some(([k]) => num[k] !== undefined)) {
+    TECH_FIELDS.forEach(([k]) => { next[k] = num[k] ?? null; });
+    next.stroke = measured.stroke = $('bulkStroke').value;
+    next.pushType = measured.pushType = $('bulkPush').value;
+  }
+  if (HR_FIELDS.some(([k]) => num[k] !== undefined)) {
+    HR_FIELDS.forEach(([k]) => { next[k] = num[k] ?? null; });
+    next.hrContext = measured.hrContext = $('bulkHrContext').value;
+  }
+  const m = computeScienceMetrics(next);
+  const parts = [];
+  if (num.pool25TimeSec !== undefined && m.swolf !== null) parts.push(`SWOLF ${m.swolf}`);
+  if (num.strokes25 !== undefined && m.dps !== null) parts.push(`DPS ${m.dps} m`);
+  if (num.recHr1m !== undefined && m.hrDelta1m !== null) parts.push(`1 dk düşüş ${m.hrDelta1m}${m.hrAnomaly ? ' ⚠️' : ''}`);
+  if (older) parts.push('daha yeni ölçüm var, yalnızca geçmişe yazılır');
+  return {
+    entry: { accessCode: code, measured, current: !older, science: m },
+    note: parts.join(' · ') || 'Kaydedilecek', cls: older || m.hrAnomaly ? 'warn' : 'ok'
+  };
+}
+
+const signed = n => `${n > 0 ? '+' : ''}${Math.round(n * 10) / 10}`;
+const eventLabel = key => normalizeEventLabel((EVENT_META.find(e => e[0] === key) || [])[1]);
+
+const activeAthletes = () => (appState?.athletes || []).filter(a => String(a.status || 'Aktif') !== 'Pasif' && codeOf(a));
+
+function visibleAthletes() {
+  return activeAthletes()
+    .filter(a => !view.year || String(a.birthYear) === view.year)
+    .filter(a => !view.onlyPresent || (view.present && ['Var', 'Geç'].includes(view.present[codeOf(a)])))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'tr'));
+}
+
+function inputHtml(code, key, label, placeholder, mode) {
+  return `<label class="bulk-field"><small>${label}</small><input type="text" inputmode="${mode}" autocomplete="off" data-code="${escapeHtml(code)}" data-field="${key}" value="${escapeHtml(getVal(code, key))}" placeholder="${escapeHtml(String(placeholder))}" /></label>`;
+}
+
+function rowHtml(a) {
+  const code = codeOf(a);
+  const sci = scienceOf(a);
+  let info = `${a.birthYear || ''}`;
+  let fields = '';
+  if (view.kind === 'pb') {
+    info += ` · PB ${cleanTime((a.pbs || {})[view.event])}`;
+    fields = inputHtml(code, 't', 'Yeni süre', 'ör. 4315', 'numeric');
+  } else if (view.kind === 'anthro') {
+    const old = sci.anthro || {};
+    if (old.measuredAt) info += ` · son ölçüm ${old.measuredAt}`;
+    fields = ANTHRO_FIELDS.map(([k, label]) => inputHtml(code, k, label, old[k] ?? '—', 'decimal')).join('');
+  } else {
+    if (sci.measuredAt) info += ` · son ölçüm ${sci.measuredAt}`;
+    fields = TECH_FIELDS.map(([k, label]) => inputHtml(code, k, label, sci[k] ?? '—', 'decimal')).join('')
+      + HR_FIELDS.map(([k, label]) => inputHtml(code, k, label, sci[k] ?? '—', 'numeric')).join('');
+  }
+  const res = evaluate(a);
+  return `<div class="bulk-row bulk-${view.kind}" data-row="${escapeHtml(code)}">` +
+    `<div class="bulk-who"><b>${escapeHtml(a.name)}</b><span>${escapeHtml(info)}</span></div>` +
+    `<div class="bulk-fields">${fields}</div>` +
+    `<div class="bulk-note pb-gap ${res?.cls || ''}">${escapeHtml(res?.note || '')}</div></div>`;
+}
+
+// Yazılanı olan sporcular (filtre dışında kalanlar da kaydedilir)
+const filled = () => activeAthletes().map(a => ({ a, res: evaluate(a) })).filter(x => x.res);
+
+function updateSummary() {
+  const list = filled();
+  const ok = list.filter(x => !x.res.error);
+  const bad = list.length - ok.length;
+  const parts = [`${ok.length} sporcu için giriş var`];
+  if (view.kind === 'pb') parts.push(`${ok.filter(x => x.res.isPb).length} yeni PB`);
+  if (bad) parts.push(`${bad} hatalı giriş`);
+  $('bulkSummary').textContent = parts.join(' · ');
+  const btn = $('bulkSave');
+  btn.disabled = view.saving || !ok.length || Boolean(bad);
+  btn.textContent = view.saving ? 'Kaydediliyor…' : `${ok.length} Sporcuyu Kaydet`;
+}
+
+export function renderBulk(state) {
+  appState = state;
+  const list = $('bulkList');
+  if (!list) return;
+
+  const years = [...new Set(activeAthletes().map(a => String(a.birthYear || '')).filter(Boolean))].sort().reverse();
+  const yearSel = $('bulkYear');
+  if (view.year && !years.includes(view.year)) view.year = '';
+  yearSel.innerHTML = `<option value="">Tüm yıllar</option>${years.map(y => `<option value="${y}">${y}</option>`).join('')}`;
+  yearSel.value = view.year;
+
+  document.querySelectorAll('[data-bulk-kind]').forEach(b => b.classList.toggle('active', b.dataset.bulkKind === view.kind));
+  document.querySelectorAll('[data-bulk-event]').forEach(b => b.classList.toggle('active', b.dataset.bulkEvent === view.event));
+  $('bulkEvents').classList.toggle('hidden', view.kind !== 'pb');
+  $('bulkSciSettings').classList.toggle('hidden', view.kind !== 'science');
+  $('bulkHint').textContent = view.kind === 'pb'
+    ? 'Süreyi rakamla yazın: 4315 → 00:43.15, 13500 → 01:35.00. Boş bırakılanlar değişmez.'
+    : view.kind === 'anthro'
+      ? 'Soluk yazılar son ölçümdür. Boş bırakılan alan eski değerini korur.'
+      : '25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir.';
+
+  const athletes = visibleAthletes();
+  list.innerHTML = athletes.length
+    ? athletes.map(rowHtml).join('')
+    : `<div class="hint">${view.onlyPresent ? 'Bu tarihte yoklamada “Var” ya da “Geç” kaydı yok.' : 'Sporcu yok.'}</div>`;
+  updateSummary();
+}
+
+async function loadPresent() {
+  view.present = null;
+  if (view.onlyPresent) {
+    try { view.present = await fetchAttendanceForDate(appState, measureDate()); } catch (_) {
+      alert('Yoklama alınamadı. Tüm sporcular gösteriliyor.');
+      view.onlyPresent = false;
+      $('bulkOnlyPresent').checked = false;
+    }
+  }
+  renderBulk(appState);
+}
+
+async function save(onSaved) {
+  if (view.saving) return;
+  const list = filled();
+  if (!list.length || list.some(x => x.res.error)) return;
+  const warns = list.map(x => x.res.warn).filter(Boolean);
+  if (warns.length && !confirm(`Şu süreler eski PB'den çok farklı:\n\n${warns.join('\n')}\n\nDoğru mu? Kaydedilsin mi?`)) return;
+  if (measureDate() > todayIso()) return alert('Ölçüm tarihi ileri bir gün olamaz.');
+
+  view.saving = true;
+  updateSummary();
+  const savedBucket = bucket();
+  try {
+    const res = await postJson({
+      action: 'bulk_measure',
+      pin: appState.pin,
+      kind: view.kind,
+      event: view.kind === 'pb' ? view.event : '',
+      date: measureDate(),
+      entries: list.map(x => x.res.entry)
+    });
+    delete values[savedBucket];
+    saveDraft_();
+    alert(`${res.saved} kayıt tamamlandı.${view.kind === 'pb' ? ` Yeni PB: ${res.newPbs}.` : ''}${res.skipped?.length ? `\nBulunamayan kodlar: ${res.skipped.join(', ')}` : ''}`);
+    await onSaved();
+  } catch (err) {
+    const reason = err?.name === 'AbortError'
+      ? 'Sunucu zamanında yanıt vermedi. Aynı listeyle tekrar kaydedebilirsiniz, kayıt çoğalmaz.'
+      : err.message;
+    alert(`Kaydedilemedi: ${reason}\nYazdıklarınız duruyor.`);
+  } finally {
+    view.saving = false;
+    renderBulk(appState);
+  }
+}
+
+export function initBulk(state, { onSaved }) {
+  appState = state;
+  const card = $('bulkCard');
+  if (!card) return;
+  $('bulkDate').value = todayIso();
+  $('bulkStroke').innerHTML = $('sciStroke')?.innerHTML || '';
+  $('bulkPush').innerHTML = $('sciPushType')?.innerHTML || '';
+  $('bulkHrContext').innerHTML = $('sciHrContext')?.innerHTML || '';
+
+  card.addEventListener('click', e => {
+    const kind = e.target.closest('[data-bulk-kind]');
+    const event = e.target.closest('[data-bulk-event]');
+    if (kind) view.kind = kind.dataset.bulkKind;
+    if (event) view.event = event.dataset.bulkEvent;
+    if (kind || event) renderBulk(appState);
+    if (e.target.closest('#bulkSave')) save(onSaved);
+  });
+  card.addEventListener('input', e => {
+    const input = e.target.closest('input[data-field]');
+    if (!input) return;
+    setVal(input.dataset.code, input.dataset.field, input.value.trim());
+    const a = activeAthletes().find(x => codeOf(x) === input.dataset.code);
+    const res = a && evaluate(a);
+    const note = input.closest('[data-row]').querySelector('.bulk-note');
+    note.textContent = res?.note || '';
+    note.className = `bulk-note pb-gap ${res?.cls || ''}`;
+    updateSummary();
+  });
+  $('bulkYear').addEventListener('change', e => { view.year = e.target.value; renderBulk(appState); });
+  $('bulkOnlyPresent').addEventListener('change', e => { view.onlyPresent = e.target.checked; loadPresent(); });
+  $('bulkDate').addEventListener('change', loadPresent);
+  ['bulkStroke', 'bulkPush', 'bulkHrContext'].forEach(id => $(id).addEventListener('change', () => renderBulk(appState)));
+}
