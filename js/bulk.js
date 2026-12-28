@@ -89,7 +89,7 @@ function evaluate(a, ctx = bulkContext(a)) {
     const oldSec = parseSec((a.pbs || {})[view.event]);
     const gap = getGapEntries(appState, { ...a, gaps: [], zones: {}, pbs: { [view.event]: t.text } })
       .find(g => g.lbl === eventLabel(view.event));
-    const gapText = gap?.text === 'Hedef' ? 'Hedefte 🎯' : (/yavaş/.test(gap?.text || '') ? `Hedefe ${gap.text.replace('+', '').replace('s yavaş', ' sn')}` : '');
+    const gapText = gap?.cls === 'ok' ? `Hedefte 🎯${gap.text === 'Hedef' ? '' : ` · ${gap.text}`}` : (/yavaş/.test(gap?.text || '') ? `Hedefe ${gap.text.replace('+', '').replace('s yavaş', ' sn')}` : '');
     const out = { entry: { accessCode: code, value: t.text }, note: `${t.text} · İlk ölçüm`, cls: 'ok', isPb: true };
     if (oldSec !== null) {
       const diff = t.sec - oldSec;
