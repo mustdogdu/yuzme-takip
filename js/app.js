@@ -1,4 +1,4 @@
-import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
+import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
@@ -9,7 +9,7 @@ import { bindDailyQuizEvents, getQuizToday, renderCoachQuizStatusTable, renderDa
 import { serializeScienceJson } from './science.js';
 import { renderGameCard } from './game.js';
 import { renderBenchView } from './bench.js';
-import { bindDrylandEvents, getDrylandWeek, renderCoachDrylandTable, renderDailyDryland } from './dryland.js';
+import { bindDrylandEvents, getDrylandWeek, renderCoachDrylandTable, renderDailyDryland, weekIndex } from './dryland.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
@@ -151,6 +151,32 @@ function saveStaffCache_() {
     }));
   } catch (_) {}
 }
+const isNetworkError_ = err => err?.name === 'AbortError' || err instanceof TypeError || err?.message === 'API JSON yanıtı vermedi';
+function connectionError_() {
+  if (state.hasData) return new Error('Bağlantı yavaş, son bilgiler gösteriliyor. Yenilemek için ↻ simgesine dokunun.');
+  return new Error('Sunucuya ulaşılamadı. Sayfayı yenileyip tekrar deneyin.');
+}
+function clearDataCache_() {
+  try { localStorage.removeItem(DATA_CACHE_KEY); sessionStorage.removeItem(DATA_CACHE_KEY); } catch (_) {}
+}
+function saveDataCache_(data) {
+  try {
+    clearDataCache_();
+    // "Oturumum açık kalsın" seçili değilse bilgiler sekme kapanınca silinir
+    const store = localStorage.getItem(REMEMBER_KEY) ? localStorage : sessionStorage;
+    store.setItem(DATA_CACHE_KEY, JSON.stringify({ code: String(state.athleteAuth.accessCode || '').toUpperCase(), week: weekIndex(), data }));
+  } catch (_) {}
+}
+// Sunucu cevabı gelene kadar son bilinen bilgileri gösterir
+function applyDataCache_() {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(DATA_CACHE_KEY) || localStorage.getItem(DATA_CACHE_KEY) || 'null');
+    if (!c?.data || c.code !== String(state.athleteAuth?.accessCode || '').toUpperCase()) return false;
+    if (c.week !== weekIndex() && c.data.game) c.data.game.surpriseThisWeek = false;
+    applyData_(c.data, '');
+    return true;
+  } catch (_) { return false; }
+}
 function showApiNotice(msg) {
   const el = document.getElementById('apiNotice');
   if (!el) return;
@@ -248,6 +274,9 @@ function clearAthleteSessionState() {
   try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
   clearStaffCache_();
   state.athleteAuth = null;
+  state.live = false;
+  state.hasData = false;
+  clearDataCache_();
   state.game = null;
   state.gameByCode = null;
   state.selectedAthlete = '';
@@ -277,7 +306,8 @@ async function loadData(pin = '') {
   state.pin = pin;
   let data;
   if (pin) {
-    data = await postJson({ action: 'get_coach_data', pin });
+    data = await postJson({ action: 'get_coach_data', pin }, 30000)
+      .catch(err => { throw isNetworkError_(err) ? connectionError_() : err; });
   } else {
     let url = `${API_URL}?action=public&_t=${Date.now()}`;
     if (isLifeguardSession(state) && state.athleteAuth.sessionToken) {
@@ -285,12 +315,19 @@ async function loadData(pin = '') {
     } else if (hasAthleteOrStaffSession() && state.athleteAuth.accessCode && state.athleteAuth.sessionToken) {
       url = `${API_URL}?action=public&athleteCode=${encodeURIComponent(state.athleteAuth.accessCode)}&sessionToken=${encodeURIComponent(state.athleteAuth.sessionToken)}&_t=${Date.now()}`;
     }
-    const res = await fetchWithTimeout(url, { cache: 'no-store' });
-    data = await res.json();
+    // Google sunucusu yavaş kalırsa bir kez daha denenir
+    const getJson = async () => (await fetchWithTimeout(url, { cache: 'no-store' }, 25000)).json();
+    data = await getJson().catch(getJson).catch(() => { throw connectionError_(); });
     if (handleSessionExpired(data)) return;
     if (!data.ok) throw new Error(data.error || 'Veri alınamadı');
   }
 
+  state.live = true;
+  if (!pin && hasAthleteOrStaffSession() && !isLifeguardSession(state)) saveDataCache_(data);
+  applyData_(data, pin);
+}
+function applyData_(data, pin) {
+  state.hasData = true;
   showApiNotice('');
   const savedNotes = JSON.parse(localStorage.getItem('yt_focus_notes_v1') || '{}');
   const prevPool = [...(state.rosterAthletes || []), ...(state.athletes || [])];
@@ -357,6 +394,7 @@ function renderAll() {
   const actions = document.getElementById('headerActions');
   const badge = document.getElementById('modeBadge');
   const headerBtn = document.getElementById('headerAuthBtn');
+  document.getElementById('headerRefreshBtn')?.classList.toggle('hidden', !(isCoach || hasAthleteOrStaffSession()));
   if (badge && headerBtn) {
     if (isCoach) {
       actions?.classList.add('is-capsule');
@@ -409,7 +447,7 @@ function renderAll() {
     if (!activeAnn.length) {
       ticker.innerHTML = state.mode !== 'coach' && !hasAthleteOrStaffSession()
         ? '<div class="guest-lock"><i>🔒</i><strong>Görmek İçin Giriş Yapınız</strong><button type="button" class="primary" data-open-login>Giriş Yap</button></div>'
-        : '<div class="ann-empty">Şu an aktif duyuru yok.</div>';
+        : `<div class="ann-empty">${state.hasData ? 'Şu an aktif duyuru yok.' : 'Duyurular yükleniyor…'}</div>`;
       ticker.onclick = null;
     } else {
       ticker.innerHTML = activeAnn.map((a, idx) => {
@@ -531,7 +569,7 @@ function renderAll() {
             : '';
           if (fv) {
             fv.innerHTML =
-              `<div class="row"><button type="button" id="backListBtn">← Tüm Sporculara Dön</button></div>` +
+              (isCoach ? `<div class="row"><button type="button" id="backListBtn" class="mini">← Tüm Sporcular</button></div>` : '') +
               renderAthleteCardHtml(state, focusA, isCoach, true) +
               rosterHtml;
           }
@@ -767,7 +805,12 @@ document.getElementById('pinInput')?.addEventListener('keydown', (e) => {
     document.getElementById('loginBtn')?.click();
   }
 });
-document.getElementById('refreshBtn')?.addEventListener('click', () => loadData(state.pin));
+document.getElementById('headerRefreshBtn')?.addEventListener('click', async e => {
+  const button = e.currentTarget;
+  if (button.classList.contains('busy')) return;
+  button.classList.add('busy');
+  try { await loadData(state.pin); } catch (e) { showApiNotice(e.message); } finally { button.classList.remove('busy'); }
+});
 document.getElementById('searchInput')?.addEventListener('input', renderAll);
 document.getElementById('yearFilter')?.addEventListener('change', renderAll);
 document.getElementById('authSearchInput')?.addEventListener('input', () => renderCoachAuthTable(state, handleResetAthleteAuth));
@@ -946,7 +989,7 @@ if (hydratedFromStaffCache) {
 } else {
   // Eski sürümün cihazda bıraktığı herkese açık veri silinir
   try { localStorage.removeItem(PUBLIC_CACHE_KEY); } catch (_) {}
-  if (hasAthleteOrStaffSession() && !isLifeguardSession(state)) renderAll();
+  if (hasAthleteOrStaffSession() && !isLifeguardSession(state) && !applyDataCache_()) renderAll();
 }
 
 loadData(savedPin).catch(e => { showApiNotice(e.message); renderAll(); });
