@@ -1112,3 +1112,44 @@ export function renderGoalCard(state, athlete) {
     (rest.length ? `<details${open ? ' open' : ''}><summary>Diğer stiller (${rest.length})</summary>${rest.map(n => goalRow_(n, false)).join('')}</details>` : '') +
     `</div>`;
 }
+
+const WEEK_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+// Program günlerine göre bugünden itibaren ilk ders
+function nextLesson_(athlete) {
+  const days = String(athlete.programDays || '').split(/[,\n;]+/).map(x => x.trim().toLocaleLowerCase('tr-TR')).filter(Boolean);
+  if (!days.length) return null;
+  const now = new Date();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const name = WEEK_DAYS[d.getDay()];
+    if (days.includes(name.toLocaleLowerCase('tr-TR'))) {
+      return { label: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : name, date: `${d.getDate()} ${TR_MONTHS[d.getMonth()]}` };
+    }
+  }
+  return null;
+}
+
+// Ana sayfadaki "Haftam" kartı; athlete yoksa gizlenir
+export function renderWeekCard(athlete, quiz, dryland) {
+  const mount = document.getElementById('weekMount');
+  if (!mount) return;
+  mount.classList.toggle('hidden', !athlete);
+  if (!athlete) { mount.innerHTML = ''; return; }
+  const lesson = nextLesson_(athlete);
+  const streak = athlete.attendance?.streak;
+  const tile = (label, value, sub) => `<div class="week-tile"><span>${label}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(sub)}</small></div>`;
+  const task = (target, done, text, detail) =>
+    `<button type="button" class="week-task${done ? ' is-done' : ''}" data-week-go="${target}"><i>${done ? '✓' : ''}</i><span>${text}</span><small>${escapeHtml(detail)}</small></button>`;
+  const tasks = [];
+  if (quiz) tasks.push(task('dailyQuizMount', quiz.answered >= quiz.total, 'Bugünkü quiz', `${quiz.answered}/${quiz.total} soru`));
+  if (dryland) {
+    tasks.push(task('dailyDrylandMount', dryland.todayDone, 'Bugünkü kuru antrenman', dryland.todayDone ? 'tamam' : 'bekliyor'));
+    tasks.push(task('dailyDrylandMount', dryland.weeklyDays >= dryland.target, 'Haftalık kuru antrenman hedefi', `${Math.min(dryland.weeklyDays, dryland.target)}/${dryland.target} gün`));
+    tasks.push(task('dailyDrylandMount', dryland.surpriseDone, 'Haftanın sürpriz görevi', dryland.surpriseDone ? 'tamam' : '+50 puan'));
+  }
+  mount.innerHTML = `<div class="week-card"><div class="goal-head">📅 Haftam</div><div class="week-tiles">` +
+    tile('Sıradaki ders', lesson ? lesson.label : '—', lesson ? lesson.date : 'Program girilmemiş') +
+    tile('Yoklama serisi', streak > 0 ? `🔥 ${streak}` : '—', streak > 0 ? 'ders üst üste' : 'Yeni seri başlat') +
+    `</div>${tasks.join('')}</div>`;
+}
