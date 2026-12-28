@@ -255,7 +255,7 @@ function barajSec_(state, year, idx) {
   const bench = (state.benchmarks || []).find(b => Number(b.year) === Number(year));
   return bench && bench.values ? parseSec(bench.values[idx]) : null;
 }
-const fmtDiff_ = d => (d < 0.095 ? d.toFixed(2) : d.toFixed(1));
+export const fmtDiff_ = d => (d < 0.095 ? d.toFixed(2) : d.toFixed(1));
 
 // Sporcunun bir stilde sıradaki barajı: kendi yaşından başlayıp geçtiklerini atlar
 export function getNextBaraj(state, athlete, key) {
