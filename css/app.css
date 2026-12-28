@@ -2232,3 +2232,18 @@ img.avatar[src^="data:"] { border-color:transparent; }
 .gift-list { background:#131d33; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:13px; }
 .gift-list summary { cursor:pointer; font-weight:800; }
 .gift-list div { padding:8px 0 0; border-top:1px solid rgba(255,255,255,.08); margin-top:8px; }
+
+body.subtab-active #heroMount { display:none !important; }
+/* Üst çubuktaki yenile düğmesi */
+.header-refresh { background:transparent; border:0; border-left:1px solid rgba(255,255,255,.14); border-radius:0; color:#7dd3fc; font-size:20px; line-height:1; padding:6px 10px; min-width:40px; cursor:pointer; }
+.header-refresh.hidden { display:none; }
+.header-refresh.busy span { display:inline-block; animation:spin-refresh .8s linear infinite; }
+@keyframes spin-refresh { to { transform:rotate(360deg); } }
+
+/* Başarı Duvarı: kapalı görünüm */
+.badges-next { margin: 10px 0; font-size: 13px; }
+.badges-next span { font-weight: 800; }
+.badges-more > summary { list-style: none; cursor: pointer; text-align: center; padding: 10px; border: 1px solid rgba(148,163,184,.3); border-radius: 10px; background: rgba(148,163,184,.1); font-weight: 700; font-size: 13px; }
+.badges-more > summary::-webkit-details-marker { display: none; }
+.badges-more > summary::after { content: 'Tüm madalyaları göster ▾'; }
+.badges-more[open] > summary::after { content: 'Madalyaları gizle ▴'; }
