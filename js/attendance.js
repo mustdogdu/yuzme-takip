@@ -1,4 +1,4 @@
-import { API_URL, ATT_DRAFT_KEY, csvEscape, escapeHtml, fetchWithTimeout, postJson, todayIso, triggerDownload } from './config.js';
+import { API_URL, ATT_DRAFT_KEY, csvEscape, escapeHtml, fetchWithTimeout, handleSessionExpired, postJson, todayIso, triggerDownload } from './config.js';
 
 const DAY_NAMES_TR = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
@@ -67,12 +67,13 @@ export async function fetchAttendanceForDate(state, dateStr) {
   if (state.mode === 'coach' && state.pin) {
     url += `&pin=${encodeURIComponent(state.pin)}`;
   } else if (isLifeguardSession(state)) {
-    url += `&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&staffHash=${encodeURIComponent(state.athleteAuth.staffHash || '')}`;
+    url += `&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&sessionToken=${encodeURIComponent(state.athleteAuth.sessionToken || '')}`;
   } else {
     return null;
   }
   const res = await fetchWithTimeout(url, { cache: 'no-store' });
   const data = await res.json();
+  if (handleSessionExpired(data)) return null;
   if (!data || !data.ok || !Array.isArray(data.records)) return null;
   const map = {};
   data.records.forEach(r => {
@@ -240,7 +241,7 @@ export function bindAttendanceEvents(state, { onSaved }) {
       try {
         const payload = state.mode === 'coach' && state.pin
           ? { pin: state.pin, action: 'bulk_attendance', date: dateStr, records }
-          : { staffCode: state.athleteAuth.accessCode, staffHash: state.athleteAuth.staffHash || '', action: 'bulk_attendance', date: dateStr, records };
+          : { staffCode: state.athleteAuth.accessCode, sessionToken: state.athleteAuth.sessionToken || '', action: 'bulk_attendance', date: dateStr, records };
         const res = await postJson(payload);
         alert(`${dateStr} yoklaması Google Sheets'e kaydedildi/güncellendi (${res.savedCount || records.length} sporcu).`);
         await onSaved();
