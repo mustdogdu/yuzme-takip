@@ -2,10 +2,11 @@ import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AU
 import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
-import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, zoneKind } from './cards.js';
-import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
+import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
+import { bindDailyQuizEvents, getQuizToday, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { serializeScienceJson } from './science.js';
-import { bindDrylandEvents, renderCoachDrylandTable, renderDailyDryland } from './dryland.js';
+import { renderGameCard } from './game.js';
+import { bindDrylandEvents, getDrylandWeek, renderCoachDrylandTable, renderDailyDryland } from './dryland.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
 const CUSTOM_GOAL_VALUE = '__custom__';
@@ -238,6 +239,7 @@ function clearAthleteSessionState() {
   try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
   clearStaffCache_();
   state.athleteAuth = null;
+  state.game = null;
   state.selectedAthlete = '';
  
   syncAttendanceMount(state);
@@ -454,11 +456,8 @@ function renderAll() {
     kpiGrid.classList.toggle('kpi-strip-compact', isStaffOrCoach);
   }
 
-  const ownCode = String(state.athleteAuth?.accessCode || '').toUpperCase();
-  const goalAthlete = (!isCoach && !isLifeguard && hasAthleteOrStaffSession())
-    ? (state.athletes || []).find(a => String(a.accessCode || '').toUpperCase() === ownCode)
-    : null;
-  renderGoalCard(state, goalAthlete);
+  renderGoalCard(state, ownAthlete_());
+  renderWeek_();
   renderDailyQuiz(state, isLifeguard);
   renderDailyDryland(state, isLifeguard);
 
@@ -672,6 +671,22 @@ bindAuthEvents(state, {
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
 initBulk(state, { onSaved: () => loadData(state.pin) });
 initAthleteMeasure(state, { onSaved: () => loadData(state.pin) });
+// Veli/sporcu girişindeki kendi sporcusu (ana sayfa kartları için)
+function ownAthlete_() {
+  if (state.mode === 'coach' || isLifeguardSession(state) || !hasAthleteOrStaffSession()) return null;
+  const ownCode = String(state.athleteAuth.accessCode || '').toUpperCase();
+  return (state.athletes || []).find(a => String(a.accessCode || '').toUpperCase() === ownCode) || null;
+}
+function renderWeek_() {
+  const athlete = ownAthlete_();
+  renderWeekCard(athlete, athlete && getQuizToday(state), athlete && getDrylandWeek(state));
+  renderGameCard(state, athlete);
+}
+document.addEventListener('yt:tasks', renderWeek_);
+document.getElementById('weekMount')?.addEventListener('click', e => {
+  const go = e.target.closest('[data-week-go]');
+  if (go) document.getElementById(go.dataset.weekGo)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 
