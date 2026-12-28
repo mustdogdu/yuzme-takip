@@ -2219,3 +2219,16 @@ img.avatar { background:#0ea5e9; }
 .hero-line .avatar { width:64px; height:64px; font-size:22px; }
 .hero-line small { display:block; margin-top:5px; color:#94a3b8; font-size:12px; }
 img.avatar[src^="data:"] { border-color:transparent; }
+
+#giftBox { position:fixed; inset:0; z-index:1900; background:rgba(3,7,18,.85); display:flex; align-items:center; justify-content:center; padding:16px; }
+#giftBox .ap-box { width:100%; max-width:420px; }
+#giftBox label { display:block; font-size:12px; color:#94a3b8; margin:10px 0; }
+#giftBox select, #giftBox input { display:block; width:100%; margin-top:4px; box-sizing:border-box; }
+#giftBox button.primary { width:100%; padding:11px; font-weight:800; }
+.up-star { display:block; font-size:64px; line-height:84px; }
+.up-note { font-size:14px; margin:6px 0; }
+.hero-chips { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 12px; }
+.hero-chips span { background:#131d33; border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:6px 11px; font-size:12px; font-weight:700; }
+.gift-list { background:#131d33; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:13px; }
+.gift-list summary { cursor:pointer; font-weight:800; }
+.gift-list div { padding:8px 0 0; border-top:1px solid rgba(255,255,255,.08); margin-top:8px; }
