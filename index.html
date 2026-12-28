@@ -156,6 +156,30 @@
           <div class="hint">İstediğin günün yoklamasını düzenleyip <b>Sheets'e Kaydet</b> dersen aynı Tarih + Kod satırı güncellenir (çoğalmaz).</div>
         </div>
 
+        <div id="bulkCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>⏱️ Toplu Ölçüm</strong>
+          <div class="bulk-tabs">
+            <button type="button" data-bulk-kind="pb">Süre (PB)</button>
+            <button type="button" data-bulk-kind="anthro">Boy &amp; Kilo</button>
+            <button type="button" data-bulk-kind="science">Kulaç &amp; Nabız</button>
+          </div>
+          <div class="bulk-filters">
+            <input id="bulkDate" type="date" aria-label="Ölçüm tarihi" />
+            <select id="bulkYear" aria-label="Doğum yılı"></select>
+          </div>
+          <div id="bulkEvents" class="bulk-tabs bulk-events"><button type="button" data-bulk-event="50ser">50Serb</button><button type="button" data-bulk-event="100ser">100Serb</button><button type="button" data-bulk-event="50sirt">50Sırt</button><button type="button" data-bulk-event="100sirt">100Sırt</button><button type="button" data-bulk-event="50kur">50Kur</button></div>
+          <div id="bulkSciSettings" class="bulk-filters hidden">
+            <select id="bulkStroke" aria-label="Stil"></select>
+            <select id="bulkPush" aria-label="Çıkış tipi"></select>
+            <select id="bulkHrContext" aria-label="Nabız ölçüm koşulu"></select>
+          </div>
+          <label class="bulk-check"><input id="bulkOnlyPresent" type="checkbox" /> Yalnızca o gün yoklamada gelenler</label>
+          <div id="bulkHint" class="hint"></div>
+          <div id="bulkList"></div>
+          <div id="bulkSummary" class="hint"></div>
+          <button id="bulkSave" type="button" class="primary">Kaydet</button>
+        </div>
+
         <form id="upsertForm" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Sporcu Ekle / PB &amp; Bilimsel Derece Güncelle</strong>
           <div class="row">
