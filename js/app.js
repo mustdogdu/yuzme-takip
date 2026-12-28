@@ -1,5 +1,5 @@
 import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
-import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
+import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
 import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
@@ -163,6 +163,11 @@ function parseTabFromLocation() {
   try { last = decodeURIComponent(last); } catch (_) {}
   last = last.toLowerCase();
   return PATH_TABS[last] || '';
+}
+// Ana Sayfa: giriş yapılmamışsa diğer sekmeler gibi giriş penceresi açılır
+function promptGuestLogin_() {
+  if (state.mode === 'coach' || sessionStorage.getItem(PIN_STORAGE_KEY) || hasAthleteOrStaffSession()) return;
+  openAuthModal(state, '');
 }
 function activateTab(tabName, options = {}) {
   const valid = ['overview', 'athletes', 'coach'];
@@ -698,7 +703,7 @@ document.getElementById('weekMount')?.addEventListener('click', e => {
 bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 
-document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); renderAll(); }));
+document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); if (!btn.dataset.tab) promptGuestLogin_(); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
   if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; loadData('').then(() => activateTab('')); }
   else if (hasAthleteOrStaffSession()) { clearAthleteSessionState(); activateTab(''); renderAll(); }
@@ -919,6 +924,8 @@ try {
   if (redirect && redirect.startsWith('/yuzme-takip/')) history.replaceState(null, '', redirect);
 } catch (_) {}
 activateTab(parseTabFromLocation(), { updateHash: false });
+if (!parseTabFromLocation()) promptGuestLogin_();
+document.getElementById('gateCoachLink')?.addEventListener('click', () => { closeAuthModal(); activateTab('coach'); renderAll(); });
 const params = new URLSearchParams(location.search);
 if (params.get('giris') === '1' && !hasAthleteOrStaffSession() && state.mode !== 'coach') { setGateMode(params.get('mod') === 'login' ? 'login' : 'activate'); openAuthModal(state, ''); }
 if (sessionStorage.getItem('yt_session_expired')) {
