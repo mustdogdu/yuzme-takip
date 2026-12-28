@@ -4,7 +4,7 @@ import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, s
 import { initBulk, renderBulk } from './bulk.js';
 import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderParentRosterHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
-import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, mergeAnthroWithHistory, serializeScienceJson } from './science.js';
+import { serializeScienceJson } from './science.js';
 import { bindDrylandEvents, renderCoachDrylandTable, renderDailyDryland } from './dryland.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
@@ -118,7 +118,7 @@ function getFocusGoalControlValue() {
 
 initSeasonGoalsControl();
 
-const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], drylandProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', editingScience: null, chartMetric: '' };
+const state = { pin: '', mode: 'public', activeTab: '', athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], drylandProgress: [], selectedAthlete: '', notes: {}, athleteAuth: null, pendingTabAfterAuth: '', chartMetric: '' };
 let pendingBirthdayAthlete = null, editingAnnouncementItem = null, viewingAnnouncementItem = null;
 
 function hasAthleteOrStaffSession() { return Boolean(state.athleteAuth && state.athleteAuth.verified); }
@@ -196,89 +196,20 @@ function moveQuizCardToCoachPanelBottom() {
     coachPanel.appendChild(drylandCard);
   }
 }
-function readScienceFormInputs(fallback = null) {
-  const base = computeScienceMetrics(fallback || {});
-  const val = (id, def = '') => {
-    const el = document.getElementById(id);
-    return el ? el.value : def;
-  };
-  const nextHeight = val('anthroHeight', base.anthro?.heightCm ?? '');
-  const nextWeight = val('anthroWeight', base.anthro?.weightKg ?? '');
-  const nextWingspan = val('anthroWingspan', base.anthro?.wingspanCm ?? '');
-  const hasAnthroInput = Boolean(
-    String(nextHeight).trim() || String(nextWeight).trim() || String(nextWingspan).trim()
-  );
-  const rawAnthroDate = val('anthroMeasuredAt', base.anthro?.measuredAt || '');
-  const anthro = mergeAnthroWithHistory(base.anthro, {
-    heightCm: nextHeight,
-    weightKg: nextWeight,
-    wingspanCm: nextWingspan,
-    measuredAt: rawAnthroDate || (hasAnthroInput ? todayIso() : '')
-  });
-  return computeScienceMetrics({
-    ...base,
-    stroke: val('sciStroke', base.stroke),
-    pushType: val('sciPushType', base.pushType),
-    pool25TimeSec: val('sciPool25Time', base.pool25TimeSec ?? ''),
-    strokes25: val('sciStrokes25', base.strokes25 ?? ''),
-    hrContext: val('sciHrContext', base.hrContext),
-    restHr: val('sciRestHr', base.restHr ?? ''),
-    maxHr200: val('sciMaxHr200', base.maxHr200 ?? ''),
-    recHr1m: val('sciRecHr1m', base.recHr1m ?? ''),
-    measuredAt: val('sciMeasuredAt', base.measuredAt || todayIso()),
-    splitFatigueNote: val('sciFatigueNote', base.splitFatigueNote || ''),
-    updatedAt: new Date().toISOString(),
-    anthro
-  });
+// Sporcu formu normalde kapalıdır; "Düzenle" ya da "Yeni Sporcu Ekle" ile açılır
+function openAthleteForm(title) {
+  const form = document.getElementById('upsertForm');
+  if (!form) return;
+  document.getElementById('upsertTitle').textContent = title;
+  form.classList.remove('form-closed');
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function populateScienceFormInputs(athlete) {
-  const sci = computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
-  state.editingScience = sci;
-  const setVal = (id, v) => {
-    const el = document.getElementById(id);
-    if (el) el.value = v;
-  };
-  setVal('sciStroke', sci.stroke);
-  setVal('sciPushType', sci.pushType);
-  setVal('sciPool25Time', sci.pool25TimeSec ?? '');
-  setVal('sciStrokes25', sci.strokes25 ?? '');
-  setVal('sciHrContext', sci.hrContext);
-  setVal('sciRestHr', sci.restHr ?? '');
-  setVal('sciMaxHr200', sci.maxHr200 ?? '');
-  setVal('sciRecHr1m', sci.recHr1m ?? '');
-  setVal('sciMeasuredAt', sci.measuredAt || todayIso());
-  setVal('sciFatigueNote', sci.splitFatigueNote || '');
-  setVal('anthroHeight', sci.anthro?.heightCm ?? '');
-  setVal('anthroWeight', sci.anthro?.weightKg ?? '');
-  setVal('anthroWingspan', sci.anthro?.wingspanCm ?? '');
-  setVal('anthroMeasuredAt', sci.anthro?.measuredAt || '');
-  updateScienceLivePreview();
-}
-function updateScienceLivePreview() {
-  const sci = readScienceFormInputs(state.editingScience);
-  const preview = document.getElementById('sciLivePreview');
-  if (preview) {
-    const fmt = (v, suffix = '') => (v !== null && v !== undefined ? `${v}${suffix}` : '—');
-    const proj = sci.projStrokes50 !== null && sci.projStrokes100 !== null ? `${sci.projStrokes50}/${sci.projStrokes100}` : '—';
-    const warn = sci.hrAnomaly ? ' · ⚠️ 1.dk KAH > Max' : '';
-    preview.textContent =
-      `DPS: ${fmt(sci.dps, 'm')} · SWOLF: ${fmt(sci.swolf)} · 50/100m Tahmin: ${proj} · ` +
-      `${getHrContextLabel(sci.hrContext)} · ${getPushTypeLabel(sci.pushType)} · 1dk ↓KAH: ${fmt(sci.hrDelta1m)}${warn}`;
-  }
-  const anthroPreview = document.getElementById('anthroLivePreview');
-  if (anthroPreview) {
-    const a = sci.anthro || {};
-    const bmiText = a.bmi !== null && a.bmi !== undefined ? a.bmi : '—';
-    const apeText = a.apeIndexCm !== null && a.apeIndexCm !== undefined
-      ? `${a.apeIndexCm > 0 ? '+' : ''}${a.apeIndexCm} cm${a.apeIndexRatio !== null ? ` (${a.apeIndexRatio})` : ''}`
-      : '—';
-    const deltaParts = [];
-    if (a.heightDeltaCm) deltaParts.push(`Boy ${a.heightDeltaCm > 0 ? '+' : ''}${a.heightDeltaCm} cm`);
-    if (a.weightDeltaKg) deltaParts.push(`Kilo ${a.weightDeltaKg > 0 ? '+' : ''}${a.weightDeltaKg} kg`);
-    if (a.wingspanDeltaCm) deltaParts.push(`Kulaç ${a.wingspanDeltaCm > 0 ? '+' : ''}${a.wingspanDeltaCm} cm`);
-    const deltaText = deltaParts.length ? ` · Fark: ${deltaParts.join(', ')}` : '';
-    anthroPreview.textContent = `BKİ: ${bmiText} · Ape Index: ${apeText}${deltaText}`;
-  }
+function closeAthleteForm() {
+  const form = document.getElementById('upsertForm');
+  if (!form) return;
+  form.reset();
+  setFocusGoalControlValue('');
+  form.classList.add('form-closed');
 }
 // Sunucuya yazar; hata olursa kullanıcıya bildirir ve false döner (form dolu kalır)
 async function tryPost(payload) {
@@ -306,7 +237,7 @@ function clearAthleteSessionState() {
   clearStaffCache_();
   state.athleteAuth = null;
   state.selectedAthlete = '';
-  state.editingScience = null;
+ 
   syncAttendanceMount(state);
 }
 function hasMeaningfulPbs(pbs) {
@@ -649,7 +580,7 @@ document.addEventListener('click', async (e) => {
     setPb('pb50sirt', '50sirt');
     setPb('pb100sirt', '100sirt');
     setPb('pb50kur', '50kur');
-    populateScienceFormInputs(a);
+    openAthleteForm(`Düzenle: ${a.name}`);
     return;
   }
   const pngBtn = e.target.closest('[data-png-name]');
@@ -738,13 +669,13 @@ bindDrylandEvents(state, isLifeguardSession);
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
-  if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('')); }
+  if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; loadData('').then(() => activateTab('')); }
   else if (hasAthleteOrStaffSession()) { clearAthleteSessionState(); activateTab(''); renderAll(); }
   else openAuthModal(state, state.activeTab || '');
 });
 document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
 document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
-document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('coach')); });
+document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; loadData('').then(() => activateTab('coach')); });
 function showPinMsg(msg) {
   const el = document.getElementById('pinMsg');
   if (!el) return;
@@ -801,11 +732,11 @@ document.getElementById('searchInput')?.addEventListener('input', renderAll);
 document.getElementById('yearFilter')?.addEventListener('change', renderAll);
 document.getElementById('authSearchInput')?.addEventListener('input', () => renderCoachAuthTable(state, handleResetAthleteAuth));
 document.getElementById('authStatusFilter')?.addEventListener('change', () => renderCoachAuthTable(state, handleResetAthleteAuth));
-['sciStroke', 'sciPushType', 'sciPool25Time', 'sciStrokes25', 'sciHrContext', 'sciRestHr', 'sciMaxHr200', 'sciRecHr1m', 'sciMeasuredAt', 'sciFatigueNote', 'anthroHeight', 'anthroWeight', 'anthroWingspan', 'anthroMeasuredAt'].forEach(id => {
-  const el = document.getElementById(id);
-  el?.addEventListener('input', updateScienceLivePreview);
-  el?.addEventListener('change', updateScienceLivePreview);
+document.getElementById('newAthleteBtn')?.addEventListener('click', () => {
+  closeAthleteForm();
+  openAthleteForm('Yeni Sporcu Ekle');
 });
+document.getElementById('upsertCancel')?.addEventListener('click', closeAthleteForm);
 const annModalClose = document.getElementById('annModalClose');
 const annModalCancel = document.getElementById('annModalCancel');
 if (annModalClose && annModalCancel) {
@@ -854,8 +785,6 @@ document.getElementById('bdayModalDownload')?.addEventListener('click', async ()
 });
 document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const scienceObj = readScienceFormInputs(state.editingScience);
-  const scienceJson = serializeScienceJson(scienceObj);
   const getV = (id) => document.getElementById(id)?.value ?? '';
   const saved = await tryPost({
     pin: state.pin,
@@ -865,15 +794,10 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
     birthDate: getV('aBirthDate').trim(),
     focusNote: getFocusGoalControlValue(),
     status: getV('aStatus'),
-    pbs: { '50ser': getV('pb50ser'), '100ser': getV('pb100ser'), '50sirt': getV('pb50sirt'), '100sirt': getV('pb100sirt'), '50kur': getV('pb50kur') },
-    science: scienceObj,
-    science_json: scienceJson
+    pbs: { '50ser': getV('pb50ser'), '100ser': getV('pb100ser'), '50sirt': getV('pb50sirt'), '100sirt': getV('pb100sirt'), '50kur': getV('pb50kur') }
   });
   if (!saved) return;
-  state.editingScience = null;
-  e.target.reset();
-  setFocusGoalControlValue('');
-  updateScienceLivePreview();
+  closeAthleteForm();
   alert('Kaydedildi');
   await loadData(state.pin);
 });
