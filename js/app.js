@@ -1,6 +1,7 @@
 import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
+import { initBulk, renderBulk } from './bulk.js';
 import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderParentRosterHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { computeScienceMetrics, getHrContextLabel, getPushTypeLabel, mergeAnthroWithHistory, serializeScienceJson } from './science.js';
@@ -595,6 +596,7 @@ function renderAll() {
   if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
     if (isCoach) {
+      renderBulk(state);
       renderCoachAuthTable(state, handleResetAthleteAuth);
       renderCoachQuizStatusTable(state);
       renderCoachDrylandTable(state);
@@ -730,6 +732,7 @@ bindAuthEvents(state, {
   onReloadCoach: () => loadData(state.pin)
 });
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
+initBulk(state, { onSaved: () => loadData(state.pin) });
 bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 
