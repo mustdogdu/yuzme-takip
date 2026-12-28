@@ -32,6 +32,7 @@ const AVATARS = [
   ['kralice', 'Kraliçe', 4500, '#581c87', "<path d=\"M28 200Q34 146 100 146T172 200Z\" fill=\"#9333ea\"/><g transform=\"translate(0 8)\"><path d=\"M50 82Q20 170 60 184L76 110ZM150 82Q180 170 140 184L124 110Z\" fill=\"#1f1510\"/><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#1f1510\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#f5c29b\"/><path d=\"M50 90Q28 150 52 172Q70 160 66 120ZM150 90Q172 150 148 172Q130 160 134 120Z\" fill=\"#1f1510\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#f5c29b\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#f5c29b\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#f5c29b\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#1f1510\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#4b2e1a\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M45 100Q100 86 155 100\" stroke=\"#111\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"77\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#111\" stroke-width=\"7\"/><circle cx=\"77\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"80\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"123\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#111\" stroke-width=\"7\"/><circle cx=\"123\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"126\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M82 132Q100 148 118 132\" stroke=\"#1e293b\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/></g><path d=\"M62 160Q100 192 138 160\" stroke=\"#fde047\" stroke-width=\"7\" fill=\"none\" stroke-dasharray=\"2 10\" stroke-linecap=\"round\"/><path d=\"M64.0 56L58.6 22L82.0 40L100 14L118.0 40L141.4 22L136.0 56Z\" fill=\"#fbbf24\" stroke=\"#b45309\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"100\" cy=\"43\" r=\"6\" fill=\"#e11d48\"/><circle cx=\"80.2\" cy=\"48\" r=\"4\" fill=\"#38bdf8\"/><circle cx=\"119.8\" cy=\"48\" r=\"4\" fill=\"#38bdf8\"/>"],
   ['okyanus', 'Okyanus Efendisi', 4500, '#0c4a6e', "<path d=\"M172 196V40M150 40v26q0 16 22 16t22-16V40\" stroke=\"#fbbf24\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M150 26l-9 18h18ZM172 16l-9 24h18ZM194 26l-9 18h18Z\" fill=\"#fbbf24\"/><g transform=\"translate(-14 8)\"><path d=\"M30 200Q38 140 100 140T170 200Z\" fill=\"#0891b2\"/><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#e0f2fe\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#e8ad80\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#e8ad80\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#e8ad80\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#e8ad80\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#e0f2fe\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#7dd3fc\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M45 100Q100 86 155 100\" stroke=\"#111\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"77\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#111\" stroke-width=\"7\"/><circle cx=\"77\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"80\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"123\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#111\" stroke-width=\"7\"/><circle cx=\"123\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"126\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M82 132Q100 148 118 132\" stroke=\"#1e293b\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M58 122Q62 196 100 198Q138 196 142 122Q120 150 100 130Q80 150 58 122Z\" fill=\"#f0f9ff\"/><path d=\"M86 140Q100 150 114 140\" stroke=\"#0c4a6e\" stroke-width=\"4\" fill=\"none\"/><path d=\"M68.0 52L63.199999999999996 18L84.0 36L100 10L116.0 36L136.8 18L132.0 52Z\" fill=\"#fbbf24\" stroke=\"#b45309\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"100\" cy=\"39\" r=\"6\" fill=\"#e11d48\"/><circle cx=\"82.4\" cy=\"44\" r=\"4\" fill=\"#38bdf8\"/><circle cx=\"117.6\" cy=\"44\" r=\"4\" fill=\"#38bdf8\"/></g>"]
 ];
+// Kahraman, stil yeşil olduğu sürece açıktır (yıl değişince hedefler zorlaşır)
 // [kimlik, ad, koşul metni, zemin, çizim, kazanıldı mı(geçilen barajlar)]
 const has = (p, ...keys) => keys.some(k => p.includes(k));
 const HEROES = [
@@ -65,6 +66,9 @@ const SPECIALS = [
 ];
 const SPECIAL_IDS = new Set(SPECIALS.map(x => x[0]));
 const BY_ID = new Map([[TEAM[0], [TEAM[3], TEAM[4]]], ...SPECIALS.map(x => [x[0], [x[3], x[4]]]), ...AVATARS.map(a => [a[0], [a[3], a[4]]]), ...HEROES.map(h => [h[0], [h[3], h[4]]])]);
+
+// 1 Ocak'tan önce de açık olanlar: iki başlangıç karakteri ve baraj kahramanları (PB ile kazanılır)
+const EARLY = new Set([...AVATARS.filter(a => a[2] === 0), ...HEROES].map(a => a[0]));
 
 const EGG_POINTS = 300;
 const SLOTS = { cap: 'Bone', goggle: 'Gözlük', crown: 'Taç' };
@@ -105,7 +109,7 @@ const frameColor = passed => passed.length >= 5 ? '#fbbf24' : passed.length >= 3
 
 export function avatarSrc(a) {
   const id = a && a.avatar;
-  const art = isLaunched() && BY_ID.get(String(id || ''));
+  const art = (isLaunched() || EARLY.has(id)) && BY_ID.get(String(id || ''));
   if (!art) return '';
   if (!a.preview && HERO_RULE[id] && Array.isArray(a.passed) && !HERO_RULE[id](a.passed)) return '';
   let body = art[1];
@@ -140,6 +144,9 @@ export function unlocks(state, athlete) {
   const code = String(athlete.accessCode || '').toUpperCase();
   const points = computePoints(state, code).total;
   const passed = athlete.passed || [];
+  if (!isLaunched()) {
+    return { points: 0, next: null, toEgg: 0, ids: [...AVATARS.filter(a => a[2] === 0).map(a => a[0]), ...HEROES.filter(h => HERO_RULE[h[0]](passed)).map(h => h[0])] };
+  }
   const eggs = eggOrder(code);
   const game = gameFor(state, code) || {};
   const gifts = game.gifts || [];
@@ -188,7 +195,12 @@ function openWardrobe(state, code, onChange, tab = 'avatar') {
     const u = unlocks(state, athlete);
     const open = new Set(u.ids);
     let grid;
-    if (tab === 'avatar') {
+    const live = isLaunched();
+    if (!live) {
+      grid = `<h4>Baraj kahramanları</h4><div class="ap-grid">${HEROES.map(h => card(h[0], athlete.avatar === h[0], open.has(h[0]), `🔒 ${h[2]}`, previewSrc(athlete, h[0]))).join('')}</div>` +
+        `<h4>Başlangıç karakterleri</h4><div class="ap-grid">${AVATARS.filter(a => a[2] === 0).map(a => card(a[0], athlete.avatar === a[0], true, '', previewSrc(athlete, a[0]))).join('')}</div>` +
+        `<p class="ap-note">Diğer karakterler, aksesuarlar ve puan yarışı 1 Ocak'ta açılıyor.</p>`;
+    } else if (tab === 'avatar') {
       grid = `<h4>Takım ödülü</h4><div class="ap-grid">${card(TEAM[0], athlete.avatar === TEAM[0], open.has(TEAM[0]), '🔒 Takım sandığı', previewSrc(athlete, TEAM[0]))}</div>` +
         `<h4>Antrenör özel</h4><div class="ap-grid">${SPECIALS.map(x => card(x[0], athlete.avatar === x[0], open.has(x[0]), `🎁 ${x[2]}`, previewSrc(athlete, x[0]))).join('')}</div>` +
         `<h4>Baraj kahramanları</h4><div class="ap-grid">${HEROES.map(h => card(h[0], athlete.avatar === h[0], open.has(h[0]), `🔒 ${h[2]}`, previewSrc(athlete, h[0]))).join('')}</div>` +
@@ -200,9 +212,9 @@ function openWardrobe(state, code, onChange, tab = 'avatar') {
           '<p class="ap-note">Takılı parçayı çıkarmak için tekrar dokunun.</p>'
         : `<p class="ap-note">${athlete.avatar ? `Bu karakter ${SLOTS[tab].toLocaleLowerCase('tr-TR')} takamıyor.` : 'Önce bir karakter seç.'}</p>`;
     }
-    box.innerHTML = `<div class="ap-head"><strong>${escapeHtml(athlete.name)} · ${u.points} puan</strong><button type="button" data-ap-close aria-label="Kapat">✕</button></div>
-      <p class="ap-msg">${escapeHtml(message || [u.next ? `Yeni karakter için ${u.next[2] - u.points} puan` : 'Bütün karakterler açık 🏆', u.toEgg ? `🥚 yumurtaya ${u.toEgg} puan` : ''].filter(Boolean).join(' · '))}</p>
-      <div class="ap-tabs">${[['avatar', 'Karakter'], ...Object.entries(SLOTS)].map(([k, t]) => `<button type="button" data-ap-tab="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>${grid}`;
+    box.innerHTML = `<div class="ap-head"><strong>${escapeHtml(athlete.name)}${live ? ` · ${u.points} puan` : ''}</strong><button type="button" data-ap-close aria-label="Kapat">✕</button></div>
+      <p class="ap-msg">${escapeHtml(message || (!live ? '' : [u.next ? `Yeni karakter için ${u.next[2] - u.points} puan` : 'Bütün karakterler açık 🏆', u.toEgg ? `🥚 yumurtaya ${u.toEgg} puan` : ''].filter(Boolean).join(' · ')))}</p>
+      ${live ? `<div class="ap-tabs">${[['avatar', 'Karakter'], ...Object.entries(SLOTS)].map(([k, t]) => `<button type="button" data-ap-tab="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}${grid}`;
   }
 
   el.addEventListener('click', async e => {
@@ -241,10 +253,17 @@ function openWardrobe(state, code, onChange, tab = 'avatar') {
 export function renderHeroLine(state, athlete, onChange) {
   const mount = document.getElementById('heroMount');
   if (!mount) return;
-  const ready = Boolean(athlete && isLaunched() && state.game?.season);
+  const ready = Boolean(athlete && (isLaunched() ? state.game?.season : Array.isArray(athlete.passed)));
   mount.classList.toggle('hidden', !ready);
   if (!ready) { mount.innerHTML = ''; return; }
   const u = unlocks(state, athlete);
+  if (!isLaunched()) {
+    const early = avatarSrc(athlete);
+    mount.innerHTML = `<div class="hero-line"><button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(athlete.accessCode)}" aria-label="Dolabımı aç">${early ? `<img class="avatar" src="${early}" alt="">` : '<span class="avatar">?</span>'}<i>✏️</i></button>
+      <div><b>${early ? 'Karakterin hazır!' : 'Karakterini seç'}</b><small>Puan yarışı 1 Ocak'ta başlıyor 🏁</small></div></div>`;
+    if (state.mode !== 'coach') celebrate(state, athlete, u, onChange);
+    return;
+  }
   const prev = u.next ? Math.max(0, ...AVATARS.filter(a => a[2] <= u.points).map(a => a[2])) : 0;
   const pct = u.next ? Math.round((u.points - prev) / (u.next[2] - prev) * 100) : 100;
   const src = avatarSrc(athlete);
@@ -346,6 +365,12 @@ function celebrate(state, athlete, u, onChange) {
   let seen;
   try { seen = JSON.parse(localStorage.getItem(storeKey)) || null; } catch (_) { return; }
   const known = new Set(seen || AVATARS.filter(a => a[2] === 0).map(a => a[0]));
+  // Kapanan baraj kahramanı listeden çıkar; yeniden kazanılırsa tekrar kutlanır
+  const lost = HEROES.map(h => h[0]).filter(k => known.has(k) && !u.ids.includes(k));
+  if (lost.length) {
+    lost.forEach(k => known.delete(k));
+    try { localStorage.setItem(storeKey, JSON.stringify([...known])); } catch (_) {}
+  }
   const fresh = u.ids.filter(k => !known.has(k));
   if (!fresh.length) return;
   const el = document.createElement('div');
@@ -368,7 +393,7 @@ function celebrate(state, athlete, u, onChange) {
 export function initAvatarPicker(state, { onChange }) {
   document.addEventListener('click', e => {
     const button = e.target.closest('[data-avatar-pick]');
-    if (button && isLaunched()) openWardrobe(state, button.getAttribute('data-avatar-pick'), onChange);
+    if (button) openWardrobe(state, button.getAttribute('data-avatar-pick'), onChange);
     const gift = e.target.closest('[data-gift]');
     if (gift && isLaunched() && state.mode === 'coach') openGift(state, gift.getAttribute('data-gift'), onChange);
   });
