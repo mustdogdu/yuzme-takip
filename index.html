@@ -93,10 +93,16 @@
     </section>
 
     <section id="tab-coach" class="card hidden">
-      <div id="pinPanel" class="row">
-        <strong class="pin-title">🔒 Antrenör Girişi</strong>
-        <input id="pinInput" type="password" placeholder="PIN" />
-        <button id="loginBtn" class="primary" type="button">Giriş</button>
+      <div id="pinPanel" class="login-card">
+        <span class="login-logo" aria-hidden="true">MD</span>
+        <strong class="login-title">Antrenör Paneli</strong>
+        <span class="login-sub">Devam etmek için PIN kodunuzu girin</span>
+        <div class="login-pin">
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="Antrenör PIN kodu" />
+          <button id="pinToggle" type="button" aria-label="PIN kodunu göster" aria-pressed="false">👁</button>
+        </div>
+        <div id="pinMsg" class="err hidden" role="alert"></div>
+        <button id="loginBtn" class="primary" type="button">Giriş Yap</button>
       </div>
       <div id="coachPanel" class="hidden" style="display:grid;gap:12px;">
         <div class="row coach-only">
