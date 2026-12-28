@@ -367,7 +367,14 @@ function renderAll() {
     } else if (hasAthleteOrStaffSession()) {
       const codeText = escapeHtml(state.athleteAuth.accessCode || '');
       actions?.classList.add('is-capsule');
-      badge.innerHTML = `<span class="status-dot ${isLifeguard ? 'is-staff' : 'is-athlete'}"></span>${codeText}`;
+      // Sporcu girişinde kod yerine isim (dar ekranda soyadsız)
+      const fullName = isLifeguard ? '' : String(ownAthlete_()?.name || state.athleteAuth.athlete?.name || '').trim();
+      const words = fullName.split(/\s+/);
+      const nameHtml = fullName
+        ? `<span class="who-full">${escapeHtml(fullName)}</span><span class="who-short">${escapeHtml(words.length > 1 ? words.slice(0, -1).join(' ') : fullName)}</span>`
+        : codeText;
+      badge.innerHTML = `<span class="status-dot ${isLifeguard ? 'is-staff' : 'is-athlete'}"></span>${nameHtml}`;
+      badge.title = fullName;
       badge.className = `pill role-badge ${isLifeguard ? 'staff' : 'athlete'}`;
       headerBtn.innerHTML = LOGOUT_ICON_SVG;
       headerBtn.className = 'logout-icon-btn';
