@@ -170,8 +170,23 @@ const eventLabel = key => normalizeEventLabel((EVENT_META.find(e => e[0] === key
 
 const activeAthletes = () => (appState?.athletes || []).filter(a => String(a.status || 'Aktif') !== 'Pasif' && codeOf(a));
 
+const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+function dayName() {
+  const [y, m, d] = measureDate().split('-').map(Number);
+  return DAY_NAMES[new Date(y, m - 1, d).getDay()] || '';
+}
+
+// Yoklamayla aynı kural: program günü boş olan sporcu her gün listelenir
+function hasLesson(a) {
+  const days = String(a.programDays || a.ProgramGunleri || '').split(/[,\n;]+/)
+    .map(x => x.trim().toLocaleLowerCase('tr-TR')).filter(Boolean);
+  return !days.length || days.includes(dayName().toLocaleLowerCase('tr-TR'));
+}
+
+const dayAthletes = () => activeAthletes().filter(hasLesson);
+
 function visibleAthletes() {
-  return activeAthletes()
+  return dayAthletes()
     .filter(a => !view.year || String(a.birthYear) === view.year)
     .filter(a => !view.onlyPresent || (view.present && ['Var', 'Geç'].includes(view.present[codeOf(a)])))
     .sort((a, b) => String(a.name).localeCompare(String(b.name), 'tr'));
@@ -205,8 +220,8 @@ function rowHtml(a) {
     `<div class="bulk-note pb-gap ${res?.cls || ''}">${escapeHtml(res?.note || '')}</div></div>`;
 }
 
-// Yazılanı olan sporcular (filtre dışında kalanlar da kaydedilir)
-const filled = () => activeAthletes().map(a => ({ a, res: evaluate(a) })).filter(x => x.res);
+// Yazılanı olan, o gün dersi bulunan sporcular (yıl filtresi dışında kalanlar da kaydedilir)
+const filled = () => dayAthletes().map(a => ({ a, res: evaluate(a) })).filter(x => x.res);
 
 function updateSummary() {
   const list = filled();
@@ -215,6 +230,8 @@ function updateSummary() {
   const parts = [`${ok.length} sporcu için giriş var`];
   if (view.kind === 'pb') parts.push(`${ok.filter(x => x.res.isPb).length} yeni PB`);
   if (bad) parts.push(`${bad} hatalı giriş`);
+  const otherDay = activeAthletes().filter(a => !hasLesson(a) && values[bucket()]?.[codeOf(a)]).length;
+  if (otherDay) parts.push(`${otherDay} giriş başka ders gününe ait, bu tarihle kaydedilmez`);
   $('bulkSummary').textContent = parts.join(' · ');
   const btn = $('bulkSave');
   btn.disabled = view.saving || !ok.length || Boolean(bad);
@@ -243,10 +260,28 @@ export function renderBulk(state) {
       : '25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir.';
 
   const athletes = visibleAthletes();
+  $('bulkDayInfo').textContent = `${dayName()} · ${athletes.length} sporcu` + (athletes.length > VISIBLE_ROWS[view.kind] ? ' · listeyi kaydırın' : '');
+  const listKey = `${bucket()}|${view.year}|${measureDate()}|${view.onlyPresent}`;
+  const keepTop = list.dataset.key === listKey ? list.scrollTop : 0;
   list.innerHTML = athletes.length
     ? athletes.map(rowHtml).join('')
-    : `<div class="hint">${view.onlyPresent ? 'Bu tarihte yoklamada “Var” ya da “Geç” kaydı yok.' : 'Sporcu yok.'}</div>`;
+    : `<div class="hint">${view.onlyPresent ? 'Bu tarihte yoklamada “Var” ya da “Geç” kaydı yok.' : `${dayName()} günü programda sporcu yok. Ders gününe ait bir tarih seçin.`}</div>`;
+  list.dataset.key = listKey;
+  fitList();
+  list.scrollTop = keepTop;
   updateSummary();
+}
+
+// Sekmeye göre aynı anda görünen sporcu sayısı; fazlası listenin içinde kaydırılır
+const VISIBLE_ROWS = { science: 2, anthro: 3, pb: 6 };
+function fitList() {
+  const list = $('bulkList');
+  const rows = list.querySelectorAll('.bulk-row');
+  const n = VISIBLE_ROWS[view.kind];
+  if (rows.length <= n) { list.style.maxHeight = ''; return; }
+  if (!rows[0].offsetHeight) return; // sekme gizli; görünür olunca yeniden ölçülür
+  // +26px: sıradaki sporcunun ucu görünsün, listenin devam ettiği anlaşılsın
+  list.style.maxHeight = `${rows[n - 1].getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top + 26}px`;
 }
 
 async function loadPresent() {
@@ -281,7 +316,7 @@ async function save(onSaved) {
       date: measureDate(),
       entries: list.map(x => x.res.entry)
     });
-    delete values[savedBucket];
+    list.forEach(x => { delete values[savedBucket]?.[codeOf(x.a)]; });
     saveDraft_();
     alert(`${res.saved} kayıt tamamlandı.${view.kind === 'pb' ? ` Yeni PB: ${res.newPbs}.` : ''}${res.skipped?.length ? `\nBulunamayan kodlar: ${res.skipped.join(', ')}` : ''}`);
     await onSaved();
@@ -301,9 +336,12 @@ export function initBulk(state, { onSaved }) {
   const card = $('bulkCard');
   if (!card) return;
   $('bulkDate').value = todayIso();
-  $('bulkStroke').innerHTML = $('sciStroke')?.innerHTML || '';
-  $('bulkPush').innerHTML = $('sciPushType')?.innerHTML || '';
-  $('bulkHrContext').innerHTML = $('sciHrContext')?.innerHTML || '';
+  if ('ResizeObserver' in window) {
+    let width = 0;
+    new ResizeObserver(([e]) => {
+      if (e.contentRect.width !== width) { width = e.contentRect.width; fitList(); }
+    }).observe(card);
+  }
 
   card.addEventListener('click', e => {
     const kind = e.target.closest('[data-bulk-kind]');
