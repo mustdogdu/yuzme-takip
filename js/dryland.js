@@ -191,7 +191,7 @@ export function getDrylandWeek(state) {
   const today = todayIso();
   const program = todaysProgram_(active.code, today);
   const status = getDrylandStatus_(state, active.code, program, readLocalDryland_(active.code, today), today);
-  return { todayDone: status.isDone, weeklyDays: status.weeklyDays, target: WEEKLY_TARGET_DAYS, surpriseDone: isSurpriseDone(state, active.code) };
+  return { todayDone: status.isDone, weeklyDays: status.weeklyDays, target: WEEKLY_TARGET_DAYS, surpriseDone: isSurpriseDone(state, active.code), surprisePending: !state.live && !isSurpriseDone(state, active.code) };
 }
 
 export function renderDailyDryland(state, isLifeguard) {
@@ -243,12 +243,13 @@ export function renderDailyDryland(state, isLifeguard) {
   const week = weekIndex(today);
   const surprise = SURPRISES[week % SURPRISES.length];
   const surpriseDone = isSurpriseDone(state, active.code);
+  const pending = !surpriseDone && !state.live;
   const surpriseHtml =
     `<div class="dry-surprise${surpriseDone ? ' is-done' : ''}">` +
       `<div class="dry-fig">${figureSvg(surprise.pose, surprise.name)}</div>` +
       `<div class="dryland-task-body"><span class="quiz-topic">🎁 Sürpriz Görev · +50 puan</span>` +
       `<strong>${escapeHtml(surprise.name)}</strong><small>${escapeHtml(surprise.desc)}</small>` +
-      `<span class="dry-actions"><button type="button" class="mini dry-done" data-surprise="${surprise.id}" ${surpriseDone ? 'disabled' : ''}>${surpriseDone ? '✓ Bu hafta tamam' : 'Yaptım'}</button></span></div>` +
+      `<span class="dry-actions"><button type="button" class="mini dry-done" data-surprise="${surprise.id}" ${surpriseDone || pending ? 'disabled' : ''}>${surpriseDone ? '✓ Bu hafta tamam' : pending ? 'Kontrol ediliyor…' : 'Yaptım'}</button></span></div>` +
     `</div>`;
 
   const statusHtml = isDone
