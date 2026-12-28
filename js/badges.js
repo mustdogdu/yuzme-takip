@@ -94,172 +94,106 @@ function hasPbImprovement_(athlete) {
   });
 }
 
+// ---- Puan ve havuz haritası ----
+export const POINTS = { quiz: 10, dryland: 30, lesson: 20, surprise: 50 };
+export const POOLS = [
+  { at: 0, icon: '🛁', name: 'Minik Havuz' },
+  { at: 200, icon: '🏖️', name: 'Mahalle Havuzu' },
+  { at: 500, icon: '🏫', name: 'Okul Havuzu' },
+  { at: 900, icon: '🏘️', name: 'İlçe Havuzu' },
+  { at: 1500, icon: '🏙️', name: 'İl Havuzu' },
+  { at: 2300, icon: '🗺️', name: 'Bölge Havuzu' },
+  { at: 3300, icon: '🏟️', name: 'Olimpik Havuz' },
+  { at: 4500, icon: '🌊', name: 'Okyanus' }
+];
+
+const ownCode_ = state => String(state?.athleteAuth?.accessCode || '').trim().toUpperCase();
+
+// Sunucudan gelen ders, sürpriz ve kayıtlı rozet bilgisi (antrenör: tüm sporcular, veli: kendi sporcusu)
+export function gameFor(state, code) {
+  if (state?.mode === 'coach') return state.gameByCode?.[code] || null;
+  return ownCode_(state) === code ? state?.game || null : null;
+}
+
+export function computePoints(state, code) {
+  const game = gameFor(state, code) || {};
+  const quiz = getQuizTotalCorrect_(state, code);
+  const dry = getDrylandStats_(state, code).total;
+  const lesson = Number(game.lessons || 0);
+  const surprise = Number(game.surprises || 0);
+  return { quiz, dry, lesson, surprise, total: quiz * POINTS.quiz + dry * POINTS.dryland + lesson * POINTS.lesson + surprise * POINTS.surprise };
+}
+
+export function poolFor(points) {
+  let index = 0;
+  POOLS.forEach((p, i) => { if (points >= p.at) index = i; });
+  return { index, pool: POOLS[index], next: POOLS[index + 1] || null };
+}
+
+// ---- Rozetler ----
+export const BADGE_GROUPS = [['swim', '🏊 Havuzda'], ['team', '📅 Devam'], ['home', '🏠 Evde']];
+const MEDALS = ['🥉', '🥈', '🥇'];
+export const medalFor = b => (b.tier ? (b.max === 1 ? '🥇' : MEDALS[b.tier - 1]) : '');
+
 export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
   const code = String(athlete?.accessCode || '').trim().toUpperCase();
   const zones = athlete?.zones || {};
   const pbs = athlete?.pbs || athlete?.personalBests || athlete?.pb || {};
   const greenCount = EVENT_META.filter(([key]) => isGreenZone_(zones[key])).length;
-  const recordedPbCount = EVENT_META.filter(([key]) => parseSecLocal_(pbs[key]) !== null).length;
-  const upperAgeBonus = Number(starInfo?.upperAgeBonus || athlete?.upperAgeJump || 0);
+  const pbCount = EVENT_META.filter(([key]) => parseSecLocal_(pbs[key]) !== null).length;
+  const upperAge = Number(starInfo?.upperAgeBonus || athlete?.upperAgeJump || 0);
   const stars = Number(starInfo?.stars || 0);
-  const attPct = Number(attInfo?.pct || 0);
   const attTotal = Number(attInfo?.total || 0);
   const absentDays = Number(attInfo?.absentDays ?? 0);
   const improved = hasPbImprovement_(athlete);
-  const quizCorrect = getQuizTotalCorrect_(state, code);
-  const dryland = getDrylandStats_(state, code);
+  const game = gameFor(state, code) || {};
+  const saved = game.badges || {};
 
   const swolfTarget = getSwolfTarget_(athlete?.birthYear || athlete?.year || athlete?.dogumYili);
   const sci = computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
-  const swolfOk = sci.swolf !== null && sci.swolf <= swolfTarget;
-  const hrOk = !sci.hrAnomaly && sci.hrDelta1m !== null && sci.hrDelta1m >= HR_RECOVERY_TARGET;
-  const speedMachineUnlocked = swolfOk || hrOk;
-  const speedMachineProgress = swolfOk
-    ? `SWOLF ${sci.swolf}`
-    : (hrOk
-        ? `1dk ↓${sci.hrDelta1m}`
-        : (sci.swolf !== null
-            ? `SWOLF ${sci.swolf}`
-            : (sci.hrDelta1m !== null ? `1dk ↓${sci.hrDelta1m}` : 'Ölçüm yok')));
+  const fast = (sci.swolf !== null && sci.swolf <= swolfTarget) ||
+    (!sci.hrAnomaly && sci.hrDelta1m !== null && sci.hrDelta1m >= HR_RECOVERY_TARGET);
 
-  const seamlessAttendanceUnlocked = attTotal >= 4 && absentDays === 0;
-  const seamlessProgress = attTotal < 4
-    ? `${attTotal}/4 antrenman`
-    : (absentDays === 0 ? `${attTotal} antrenman · 0 Yok` : `${absentDays} Yok`);
+  const fourWeeks = Boolean(game.fourWeeks);
+  const seamless = attTotal >= 4 && absentDays === 0;
 
-  const badges = [
-    {
-      id: 'first_green',
-      icon: '🟢',
-      title: 'İlk Baraj Avcısı',
-      desc: 'En az 1 branşta Yeşil Baraj geçmek',
-      unlocked: greenCount >= 1,
-      progress: `${Math.min(greenCount, 1)}/1`
-    },
-    {
-      id: 'multi_stroke',
-      icon: '🌟',
-      title: 'Çok Yönlü Yüzücü',
-      desc: 'En az 3 branşta Yeşil Baraj geçmek',
-      unlocked: greenCount >= 3,
-      progress: `${Math.min(greenCount, 3)}/3`
-    },
-    {
-      id: 'all_strokes',
-      icon: '🏊',
-      title: 'Tam Stilci',
-      desc: '5 branşın tamamında resmi derece kaydı',
-      unlocked: recordedPbCount >= EVENT_META.length,
-      progress: `${recordedPbCount}/${EVENT_META.length}`
-    },
-    {
-      id: 'upper_age',
-      icon: '🚀',
-      title: 'Üst Yaş Sürprizi',
-      desc: 'En az 1 üst yaş barajını geçmek',
-      unlocked: upperAgeBonus >= 1,
-      progress: upperAgeBonus >= 1 ? `+${upperAgeBonus} yaş` : 'Kilitli'
-    },
-    {
-      id: 'speed_machine',
-      icon: '⚡',
-      title: 'Hız Makinesi',
-      desc: `SWOLF ≤ ${swolfTarget} veya 1 dk nabız ↓${HR_RECOVERY_TARGET}+`,
-      unlocked: speedMachineUnlocked,
-      progress: speedMachineProgress
-    },
-    {
-      id: 'discipline',
-      icon: '🔥',
-      title: 'Demir Disiplin',
-      desc: 'Dönem katılımında %90+ ulaşmak',
-      unlocked: attTotal > 0 && attPct >= 90,
-      progress: attTotal > 0 ? `%${attPct}` : 'Kayıt yok'
-    },
-    {
-      id: 'seamless_attendance',
-      icon: '🎯',
-      title: 'Kesintisiz Katılım',
-      desc: 'En az 4 antrenmanda hiç Yok kaydı olmaması',
-      unlocked: seamlessAttendanceUnlocked,
-      progress: seamlessProgress
-    },
-    {
-      id: 'record_breaker',
-      icon: '📈',
-      title: 'Rekor Kıran',
-      desc: 'Ölçüm geçmişinde derecesini geliştirmek',
-      unlocked: improved,
-      progress: improved ? 'Gelişti' : 'Bekliyor'
-    },
-    {
-      id: 'quiz_scholar',
-      icon: '🧠',
-      title: 'Kulvar Bilgini',
-      desc: 'Mini Kulvar Isınması: 25+ doğru',
-      unlocked: quizCorrect >= 25,
-      progress: `${Math.min(quizCorrect, 25)}/25`
-    },
-    {
-      id: 'dryland_master',
-      icon: '🧘',
-      title: 'Kuru Alan Ustası',
-      desc: 'Haftada 3 gün Kuru Alan tamamlamak',
-      unlocked: dryland.weekly >= 3 || dryland.total >= 10,
-      progress: `${Math.min(dryland.weekly, 3)}/3 gün`
-    },
-    {
-      id: 'five_star',
-      icon: '👑',
-      title: '5 Yıldız Elit',
-      desc: 'Yıldız sisteminde 5 yıldıza ulaşmak',
-      unlocked: stars >= 5,
-      progress: `${stars}/5 ★`
-    }
+  // steps: madalya eşikleri; value: sporcunun şu anki değeri
+  const defs = [
+    ['baraj', 'swim', '🟢', 'Baraj Avcısı', '1 · 3 · 5 branşta yeşil baraj', greenCount, [1, 3, 5]],
+    ['rekor', 'swim', '⏱️', 'Rekor', 'İlk dereceni yaz, sonra geliştir', (pbCount ? 1 : 0) + (improved ? 1 : 0), [1, 2]],
+    ['stil', 'swim', '🏊', 'Tam Stilci', '3 · 5 branşta resmi derece', pbCount, [3, 5]],
+    ['yildiz', 'swim', '👑', 'Yıldız', '3 · 4 · 5 yıldıza ulaş', stars, [3, 4, 5]],
+    ['ust_yas', 'swim', '🚀', 'Üst Yaş Sürprizi', 'Bir üst yaş barajını geç', upperAge, [1]],
+    ['hiz', 'swim', '⚡', 'Hız Makinesi', `SWOLF ≤ ${swolfTarget} veya 1 dk nabız ↓${HR_RECOVERY_TARGET}+`, fast ? 1 : 0, [1]],
+    ['ders', 'team', '📅', 'Ders Ustası', '10 · 50 · 150 derse katıl', Number(game.lessons || 0), [10, 50, 150]],
+    ['tam', 'team', '🎯', 'Tam Katılım', '4 derste, sonra 4 hafta boyunca hiç "Yok" yazmasın', fourWeeks ? 2 : seamless ? 1 : 0, [1, 2]],
+    ['soru', 'home', '🧠', 'Soru Ustası', '25 · 100 · 250 doğru cevap', getQuizTotalCorrect_(state, code), [25, 100, 250]],
+    ['kuru', 'home', '🧘', 'Kuru Antrenman Ustası', '3 · 15 · 50 gün antrenman', getDrylandStats_(state, code).total, [3, 15, 50]],
+    ['surpriz', 'home', '🎁', 'Sürpriz Avcısı', '1 · 5 · 15 sürpriz görev', Number(game.surprises || 0), [1, 5, 15]]
   ];
 
-  badges.push({
-    id: 'first_pb',
-    icon: '⏱️',
-    title: 'İlk Rekor',
-    desc: 'İlk kişisel en iyi dereceni kaydetmek',
-    unlocked: recordedPbCount >= 1,
-    progress: `${Math.min(recordedPbCount, 1)}/1`
+  const badges = defs.map(([id, group, icon, title, desc, value, steps]) => {
+    const now = steps.filter(x => value >= x).length;
+    // Kazanılan madalya geri alınmaz: sunucuda kayıtlı olan da sayılır
+    const tier = Math.min(steps.length, Math.max(now, Number(saved[id]?.tier || 0)));
+    const next = steps[tier];
+    const progress = next === undefined ? 'Tamam' : (steps.length === 1 || next <= 2 ? 'Sırada' : `${Math.min(value, next)}/${next}`);
+    const ratio = next === undefined ? 0 : Math.min(1, value / next);
+    return { id, group, icon, title, desc, tier, max: steps.length, unlocked: tier > 0, progress, ratio, date: saved[id]?.date || '' };
   });
 
-  // Oyun rozetleri yalnızca sporcunun kendi girişinde hesaplanır
-  const ownCode = String(state?.athleteAuth?.accessCode || '').trim().toUpperCase();
-  const game = state?.mode !== 'coach' && ownCode === code ? state?.game : null;
-  if (game) {
-    badges.push(
-      {
-        id: 'four_weeks', icon: '📅', title: '4 Hafta Tam Katılım',
-        desc: 'Son 4 haftada hiç "Yok" kaydı olmaması',
-        unlocked: Boolean(game.fourWeeks), progress: game.fourWeeks ? 'Tamam' : 'Devam'
-      },
-      {
-        id: 'surprise_hunter', icon: '🎁', title: 'Sürpriz Avcısı',
-        desc: '3 haftalık sürpriz görev tamamlamak',
-        unlocked: Number(game.surprises || 0) >= 3, progress: `${Math.min(Number(game.surprises || 0), 3)}/3`
-      },
-      {
-        id: 'quiz_master', icon: '🎓', title: 'Soru Ustası',
-        desc: 'Quizde 100 doğru cevaba ulaşmak',
-        unlocked: quizCorrect >= 100, progress: `${Math.min(quizCorrect, 100)}/100`
-      }
-    );
-  }
-
-  badges.sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
-  const unlockedCount = badges.filter(b => b.unlocked).length;
-  return { badges, unlockedCount, totalCount: badges.length };
+  return {
+    badges,
+    unlockedCount: badges.reduce((n, b) => n + b.tier, 0),
+    totalCount: badges.reduce((n, b) => n + b.max, 0)
+  };
 }
 
 function renderBadgeTile_(b) {
   return (
     `<div class="badge-tile ${b.unlocked ? 'is-unlocked' : 'is-locked'}" title="${escapeHtml(b.desc)}">` +
       `<div class="badge-tile-top">` +
-        `<span class="badge-icon">${b.icon}</span>` +
+        `<span class="badge-icon">${b.icon}${medalFor(b)}</span>` +
         `<span class="badge-prog">${escapeHtml(b.progress)}</span>` +
       `</div>` +
       `<strong class="badge-title">${escapeHtml(b.title)}</strong>` +
@@ -270,30 +204,22 @@ function renderBadgeTile_(b) {
 
 export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo) {
   const { badges, unlockedCount, totalCount } = computeAthleteBadges(state, athlete, starInfo, attInfo);
+  const code = String(athlete?.accessCode || '').trim().toUpperCase();
+  const points = computePoints(state, code);
+  const { pool } = poolFor(points.total);
   const pct = totalCount > 0 ? Math.round((unlockedCount / totalCount) * 100) : 0;
-  const unlocked = badges.filter(b => b.unlocked);
-  const locked = badges.filter(b => !b.unlocked);
-
-  const unlockedHtml = unlocked.length
-    ? `<div class="badges-grid">${unlocked.map(renderBadgeTile_).join('')}</div>`
-    : `<div class="badges-empty">Henüz açılmış rozet yok. İlk rozetini açmak için kilitli hedeflere göz at!</div>`;
-
-  const lockedHtml = locked.length
-    ? `<details class="badges-locked-details">` +
-        `<summary>🔒 Kilitli Rozetleri Gör (${locked.length})</summary>` +
-        `<div class="badges-grid">${locked.map(renderBadgeTile_).join('')}</div>` +
-      `</details>`
-    : '';
 
   return (
     `<div class="summary-box badges-wall-box">` +
       `<div class="badges-wall-head">` +
         `<b>🏅 Başarı Duvarı</b>` +
-        `<span class="pill ${unlockedCount > 0 ? 'coach' : ''}">Kazanılan: ${unlockedCount} / ${totalCount}</span>` +
+        `<span class="pill ${unlockedCount > 0 ? 'coach' : ''}">Madalya: ${unlockedCount} / ${totalCount}</span>` +
       `</div>` +
+      `<div class="badges-pool">${pool.icon} ${pool.name} · ${points.total} puan</div>` +
       `<div class="badges-progress-bar"><span class="badges-progress-fill" style="width:${pct}%;"></span></div>` +
-      unlockedHtml +
-      lockedHtml +
+      BADGE_GROUPS.map(([key, label]) =>
+        `<div class="badges-group">${label}</div><div class="badges-grid">${badges.filter(b => b.group === key).map(renderBadgeTile_).join('')}</div>`
+      ).join('') +
     `</div>`
   );
 }
