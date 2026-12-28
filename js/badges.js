@@ -95,6 +95,7 @@ function hasPbImprovement_(athlete) {
 }
 
 // ---- Puan ve havuz haritası ----
+export const RECORD_POINTS = 50;
 export const POINTS = { quiz: 10, dryland: 30, lesson: 20, surprise: 50 };
 export const POOLS = [
   { at: 0, icon: '🛁', name: 'Minik Havuz' },
@@ -120,7 +121,7 @@ export function computePoints(state, code) {
   if (isLaunched()) {
     // 1 Ocak'tan itibaren herkes sıfırdan başlar; sayımı sunucu yapar
     const s = game.season || { quiz: 0, dry: 0, lesson: 0, surprise: 0 };
-    return { ...s, total: s.quiz * POINTS.quiz + s.dry * POINTS.dryland + s.lesson * POINTS.lesson + s.surprise * POINTS.surprise };
+    return { ...s, total: s.quiz * POINTS.quiz + s.dry * POINTS.dryland + s.lesson * POINTS.lesson + s.surprise * POINTS.surprise + (s.record || 0) * RECORD_POINTS };
   }
   const quiz = getQuizTotalCorrect_(state, code);
   const dry = getDrylandStats_(state, code).total;
