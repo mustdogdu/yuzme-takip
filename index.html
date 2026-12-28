@@ -35,6 +35,7 @@
     </a>
     <div id="headerActions" class="header-actions">
       <span id="modeBadge" class="pill role-badge hidden"></span>
+      <button id="headerRefreshBtn" type="button" class="header-refresh hidden" aria-label="Yenile" title="Yenile"><span>↻</span></button>
       <button id="headerAuthBtn" type="button" class="primary">Giriş</button>
     </div>
   </header>
@@ -78,13 +79,6 @@
 
     <section id="tab-athletes" class="card hidden">
       <div id="athleteContent" class="hidden">
-        <div class="row" style="margin-bottom:10px;">
-          <span id="activeAthleteSession" class="pill coach"></span>
-          <div style="display:flex;gap:6px;">
-            <button id="refreshBtn" type="button" class="mini">Yenile</button>
-            <button id="athleteLogoutBtn" type="button" class="mini">Çıkış</button>
-          </div>
-        </div>
         <div id="listView">
           <div class="row" style="margin-bottom:10px;">
             <input id="searchInput" placeholder="Ad veya kod ara (örn. ÖİD2018)" style="flex:1;min-width:160px;" />
