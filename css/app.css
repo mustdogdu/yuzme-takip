@@ -2097,3 +2097,11 @@ body.subtab-active #gameMount { display:none !important; }
   .header-actions.is-capsule .role-badge .who-short { display:inline-block; max-width:110px; }
 }
 .game-card .quiz-rank-pill { display:none; }
+
+.badges-pool { font-size:14px; font-weight:800; color:#fcd34d; }
+.badges-group { font-size:14px; font-weight:800; color:#e2e8f0; margin-top:10px; }
+.badges-wall-box .badge-icon { font-size:20px; white-space:nowrap; }
+.game-card .week-tile b { font-size:13.5px; }
+.game-card .week-tile strong { font-size:26px; }
+.game-card .badges-wall-box { margin-top:8px; }
+.game-card .badges-grid { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
