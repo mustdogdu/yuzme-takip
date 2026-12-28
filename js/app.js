@@ -171,7 +171,7 @@ function activateTab(tabName, options = {}) {
   }
   state.activeTab = target;
   document.body.classList.toggle('subtab-active', Boolean(target));
-  document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(b => b.classList.toggle('active', Boolean(target) && b.dataset.tab === target));
+  document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
   valid.forEach(id => {
     const tabEl = document.getElementById('tab-' + id);
     if (tabEl) tabEl.classList.toggle('hidden', id !== target);
@@ -716,7 +716,7 @@ document.addEventListener('click', async (e) => {
 
 bindAuthEvents(state, {
   onAuthenticated: async () => {
-    const targetTab = state.pendingTabAfterAuth || (isLifeguardSession(state) ? 'coach' : 'athletes');
+    const targetTab = isLifeguardSession(state) ? 'coach' : (state.pendingTabAfterAuth || '');
     activateTab(targetTab);
     state.pendingTabAfterAuth = '';
     if (isLifeguardSession(state)) {
@@ -737,7 +737,7 @@ document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn =
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
   if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('')); }
   else if (hasAthleteOrStaffSession()) { clearAthleteSessionState(); activateTab(''); renderAll(); }
-  else openAuthModal(state, state.activeTab || 'athletes');
+  else openAuthModal(state, state.activeTab || '');
 });
 document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
 document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
@@ -923,11 +923,11 @@ try {
 } catch (_) {}
 activateTab(parseTabFromLocation(), { updateHash: false });
 const params = new URLSearchParams(location.search);
-if (params.get('giris') === '1' && !hasAthleteOrStaffSession() && state.mode !== 'coach') { setGateMode(params.get('mod') === 'login' ? 'login' : 'activate'); openAuthModal(state, 'athletes'); }
+if (params.get('giris') === '1' && !hasAthleteOrStaffSession() && state.mode !== 'coach') { setGateMode(params.get('mod') === 'login' ? 'login' : 'activate'); openAuthModal(state, ''); }
 if (sessionStorage.getItem('yt_session_expired')) {
   sessionStorage.removeItem('yt_session_expired');
   setGateMode('login');
-  openAuthModal(state, 'athletes');
+  openAuthModal(state, '');
   const msg = document.getElementById('gateMsg');
   msg.textContent = 'Oturum süreniz doldu. Lütfen aynı şifrenizle tekrar giriş yapın.';
   msg.classList.remove('hidden');
