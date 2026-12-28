@@ -169,19 +169,22 @@
           </div>
           <div id="bulkEvents" class="bulk-tabs bulk-events"><button type="button" data-bulk-event="50ser">50Serb</button><button type="button" data-bulk-event="100ser">100Serb</button><button type="button" data-bulk-event="50sirt">50Sırt</button><button type="button" data-bulk-event="100sirt">100Sırt</button><button type="button" data-bulk-event="50kur">50Kur</button></div>
           <div id="bulkSciSettings" class="bulk-filters hidden">
-            <select id="bulkStroke" aria-label="Stil"></select>
-            <select id="bulkPush" aria-label="Çıkış tipi"></select>
-            <select id="bulkHrContext" aria-label="Nabız ölçüm koşulu"></select>
+            <select id="bulkStroke" aria-label="Stil"><option value="Serbest">Serbest</option> <option value="Sırtüstü">Sırtüstü</option> <option value="Kurbağalama">Kurbağalama</option></select>
+            <select id="bulkPush" aria-label="Çıkış tipi"><option value="duvar">Duvar İtişi</option> <option value="blok">Blok Çıkışı</option></select>
+            <select id="bulkHrContext" aria-label="Nabız ölçüm koşulu"><option value="sabah">Sabah (Yatakta)</option> <option value="kenar">Havuz Kenarı</option></select>
           </div>
           <label class="bulk-check"><input id="bulkOnlyPresent" type="checkbox" /> Yalnızca o gün yoklamada gelenler</label>
           <div id="bulkHint" class="hint"></div>
+          <div id="bulkDayInfo" class="bulk-day"></div>
           <div id="bulkList"></div>
           <div id="bulkSummary" class="hint"></div>
           <button id="bulkSave" type="button" class="primary">Kaydet</button>
         </div>
 
-        <form id="upsertForm" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Sporcu Ekle / PB &amp; Bilimsel Derece Güncelle</strong>
+        <div class="coach-only add-athlete-row"><button id="newAthleteBtn" type="button" class="mini">＋ Yeni Sporcu Ekle</button></div>
+
+        <form id="upsertForm" class="card coach-only form-closed" style="display:grid;gap:8px;background:var(--card2);">
+          <strong id="upsertTitle">Yeni Sporcu Ekle</strong>
           <div class="row">
             <input id="aName" placeholder="Ad Soyad" required style="flex:1.4;min-width:160px;" />
             <input id="aYear" type="number" min="2012" max="2022" value="2019" required style="width:92px;" />
@@ -203,53 +206,8 @@
             <div class="pb-field"><label for="pb50kur">50Kur</label><input id="pb50kur" placeholder="50Kur" /></div>
           </div>
 
-          <div class="card" style="display:grid;gap:8px;background:rgba(11,18,32,0.55);padding:10px;">
-            <div class="row">
-              <strong style="color:#38bdf8;">Bilimsel Dereceler (Kulaç &amp; Nabız)</strong>
-              <span class="pill">science_json</span>
-            </div>
-            <div class="row">
-              <select id="sciStroke" aria-label="Stil">
-                <option value="Serbest">Serbest</option>
-                <option value="Sırtüstü">Sırtüstü</option>
-                <option value="Kurbağalama">Kurbağalama</option>
-              </select>
-              <select id="sciPushType" aria-label="Çıkış Tipi">
-                <option value="duvar">Duvar İtişi</option>
-                <option value="blok">Blok Çıkışı</option>
-              </select>
-              <select id="sciHrContext" aria-label="Nabız Ölçüm Koşulu">
-                <option value="sabah">Sabah (Yatakta)</option>
-                <option value="kenar">Havuz Kenarı</option>
-              </select>
-              <input id="sciMeasuredAt" type="date" aria-label="Ölçüm Tarihi" style="width:155px;" />
-            </div>
-            <div class="pb-fields">
-              <div class="pb-field"><label for="sciPool25Time">25m Süre (sn)</label><input id="sciPool25Time" type="number" step="0.01" min="0" placeholder="Örn. 16.4" /></div>
-              <div class="pb-field"><label for="sciStrokes25">25m Kulaç</label><input id="sciStrokes25" type="number" step="0.5" min="0" placeholder="Örn. 14" /></div>
-              <div class="pb-field"><label for="sciRestHr">Dinlenik KAH</label><input id="sciRestHr" type="number" min="0" placeholder="Örn. 58" /></div>
-              <div class="pb-field"><label for="sciMaxHr200">200m Max KAH</label><input id="sciMaxHr200" type="number" min="0" placeholder="Örn. 196" /></div>
-              <div class="pb-field"><label for="sciRecHr1m">1. dk KAH</label><input id="sciRecHr1m" type="number" min="0" placeholder="Örn. 160" /></div>
-            </div>
-            <input id="sciFatigueNote" placeholder="İlk/İkinci Yarı &amp; PB Karşılaştırma Notu (isteğe bağlı)" />
-            <div id="sciLivePreview" class="hint" style="color:#7dd3fc;">DPS: — · SWOLF: — · 50/100m Tahmin: — · Sabah · Duvar İtişi · 1dk ↓KAH: —</div>
-          </div>
-
-          <div class="card" style="display:grid;gap:8px;background:rgba(11,18,32,0.55);padding:10px;">
-            <div class="row">
-              <strong style="color:#38bdf8;">Antropometrik Gelişim (Boy, Kilo &amp; Kulaç)</strong>
-              <span class="pill">anthro</span>
-            </div>
-            <div class="pb-fields">
-              <div class="pb-field"><label for="anthroHeight">Boy (cm)</label><input id="anthroHeight" type="number" step="0.1" min="0" placeholder="Örn. 142.5" /></div>
-              <div class="pb-field"><label for="anthroWeight">Kilo (kg)</label><input id="anthroWeight" type="number" step="0.1" min="0" placeholder="Örn. 36.2" /></div>
-              <div class="pb-field"><label for="anthroWingspan">Kulaç Açıklığı (cm)</label><input id="anthroWingspan" type="number" step="0.1" min="0" placeholder="Örn. 145.0" /></div>
-              <div class="pb-field"><label for="anthroMeasuredAt">Ölçüm Tarihi</label><input id="anthroMeasuredAt" type="date" aria-label="Antropometrik Ölçüm Tarihi" /></div>
-            </div>
-            <div id="anthroLivePreview" class="hint" style="color:#7dd3fc;">BKİ: — · Ape Index: —</div>
-          </div>
-
           <div class="row" style="justify-content:flex-end;">
+            <button id="upsertCancel" type="button">Vazgeç</button>
             <button class="primary" type="submit">Kaydet</button>
           </div>
         </form>
