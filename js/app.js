@@ -167,8 +167,9 @@ function parseTabFromLocation() {
 function activateTab(tabName, options = {}) {
   const valid = ['overview', 'athletes', 'coach'];
   let target = valid.includes(tabName) ? tabName : '';
-  if (target === 'athletes' && state.mode !== 'coach' && !hasAthleteOrStaffSession()) {
-    openAuthModal(state, 'athletes');
+  // Barajlar ve Sporcular: giriş yapılmamışsa doğrudan giriş penceresi açılır
+  if ((target === 'athletes' || target === 'overview') && state.mode !== 'coach' && !hasAthleteOrStaffSession()) {
+    openAuthModal(state, target);
     if (!state.activeTab) return;
     target = state.activeTab;
   }
@@ -400,7 +401,7 @@ function renderAll() {
     ticker.removeAttribute('title');
     if (!activeAnn.length) {
       ticker.innerHTML = state.mode !== 'coach' && !hasAthleteOrStaffSession()
-        ? '<div class="guest-lock"><i>🔒</i><strong>Çerkeş Yüzme sporcu ve velilerine özel</strong><span>Duyurular ve takım bilgileri için giriş yapın.</span><button type="button" class="primary" data-open-login>Giriş Yap</button></div>'
+        ? '<div class="guest-lock"><i>🔒</i><strong>Görmek İçin Giriş Yapınız</strong><button type="button" class="primary" data-open-login>Giriş Yap</button></div>'
         : '<div class="ann-empty">Şu an aktif duyuru yok.</div>';
       ticker.onclick = null;
     } else {
