@@ -269,7 +269,7 @@ export function renderHeroLine(state, athlete, onChange) {
     const early = avatarSrc(athlete);
     mount.innerHTML = `<div class="hero-line"><button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(athlete.accessCode)}" aria-label="Dolabımı aç">${early ? `<img class="avatar" src="${early}" alt="">` : '<span class="avatar">?</span>'}<i>✏️</i></button>
       <div><b>${early ? 'Karakterin hazır!' : 'Karakterini seç'}</b><small>Puan yarışı 1 Ocak'ta başlıyor 🏁</small></div></div>`;
-    if (state.mode !== 'coach') celebrate(state, athlete, u, onChange);
+    if (state.mode !== 'coach' && state.live) celebrate(state, athlete, u, onChange);
     return;
   }
   const prev = u.next ? Math.max(0, ...AVATARS.filter(a => a[2] <= u.points).map(a => a[2])) : 0;
@@ -289,7 +289,7 @@ export function renderHeroLine(state, athlete, onChange) {
     <div class="hero-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div>` +
     (gifts.length ? `<details class="gift-list"${giftsOpen ? ' open' : ''}><summary>🎁 Hediye Kutum (${gifts.length})</summary>${gifts.slice(0, 20).map(g =>
       `<div><b>${escapeHtml(giftName(g))}</b> <small>${escapeHtml(g.date.split('-').reverse().join('.'))}</small>${g.note ? `<br>${escapeHtml(g.note)}` : ''}</div>`).join('')}</details>` : '');
-  if (state.mode !== 'coach') {
+  if (state.mode !== 'coach' && state.live) {
     showGifts(state, athlete, onChange);
     celebrate(state, athlete, u, onChange);
   }
