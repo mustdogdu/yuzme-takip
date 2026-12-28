@@ -156,7 +156,9 @@ function parseTabFromLocation() {
   const h = location.hash.replace(/^#/, '').toLowerCase();
   if (PATH_TABS[h]) return PATH_TABS[h];
   if (['overview', 'athletes', 'coach'].includes(h)) return h;
-  const last = (location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
+  let last = location.pathname.split('/').filter(Boolean).pop() || '';
+  try { last = decodeURIComponent(last); } catch (_) {}
+  last = last.toLowerCase();
   return PATH_TABS[last] || '';
 }
 function activateTab(tabName, options = {}) {
@@ -277,9 +279,22 @@ function updateScienceLivePreview() {
     anthroPreview.textContent = `BKİ: ${bmiText} · Ape Index: ${apeText}${deltaText}`;
   }
 }
+// Sunucuya yazar; hata olursa kullanıcıya bildirir ve false döner (form dolu kalır)
+async function tryPost(payload) {
+  try {
+    await postJson(payload);
+    return true;
+  } catch (err) {
+    const reason = err?.name === 'AbortError'
+      ? 'Sunucu zamanında yanıt vermedi. Tekrar denemeden önce sayfayı yenileyip kaydın oluşup oluşmadığına bakın.'
+      : (err?.message || 'Bağlantı hatası');
+    alert(`İşlem tamamlanamadı: ${reason}`);
+    return false;
+  }
+}
 async function handleResetAthleteAuth(code) {
   if (!confirm(`${code} şifresi sıfırlansın mı?`)) return;
-  await postJson({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code });
+  if (!await tryPost({ pin: state.pin, action: 'reset_athlete_auth', accessCode: code })) return;
   markResetLocal(code);
   await loadData(state.pin);
 }
@@ -689,12 +704,12 @@ document.addEventListener('click', async (e) => {
   if (annToggle) {
     const item = state.announcements.find(x => Number(x.rowIndex) === Number(annToggle.getAttribute('data-ann-toggle')));
     if (!item) return;
-    await postJson({ pin: state.pin, action: 'update_announcement', rowIndex: item.rowIndex, type: item.type, title: item.title, detail: normalizeNewlines(item.detail), active: !item.active });
+    if (!await tryPost({ pin: state.pin, action: 'update_announcement', rowIndex: item.rowIndex, type: item.type, title: item.title, detail: normalizeNewlines(item.detail), active: !item.active })) return;
     return loadData(state.pin);
   }
   const annDel = e.target.closest('[data-ann-del]');
   if (annDel && confirm('Duyuru silinsin mi?')) {
-    await postJson({ pin: state.pin, action: 'delete_announcement', rowIndex: Number(annDel.getAttribute('data-ann-del')) });
+    if (!await tryPost({ pin: state.pin, action: 'delete_announcement', rowIndex: Number(annDel.getAttribute('data-ann-del')) })) return;
     return loadData(state.pin);
   }
 });
@@ -765,7 +780,7 @@ if (annModalClose && annModalCancel) {
 }
 document.getElementById('annModalSave')?.addEventListener('click', async () => {
   if (!editingAnnouncementItem) return;
-  await postJson({
+  const saved = await tryPost({
     pin: state.pin,
     action: 'update_announcement',
     rowIndex: editingAnnouncementItem.rowIndex,
@@ -774,6 +789,7 @@ document.getElementById('annModalSave')?.addEventListener('click', async () => {
     detail: normalizeNewlines(document.getElementById('annEditDetail')?.value || '').trim(),
     active: editingAnnouncementItem.active
   });
+  if (!saved) return;
   document.getElementById('annModalBackdrop')?.classList.add('hidden');
   await loadData(state.pin);
 });
@@ -808,7 +824,7 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   const scienceObj = readScienceFormInputs(state.editingScience);
   const scienceJson = serializeScienceJson(scienceObj);
   const getV = (id) => document.getElementById(id)?.value ?? '';
-  await postJson({
+  const saved = await tryPost({
     pin: state.pin,
     action: 'upsert_athlete',
     name: getV('aName').trim(),
@@ -820,6 +836,7 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
     science: scienceObj,
     science_json: scienceJson
   });
+  if (!saved) return;
   state.editingScience = null;
   e.target.reset();
   setFocusGoalControlValue('');
@@ -830,7 +847,7 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
 document.getElementById('annForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const getV = (id) => document.getElementById(id)?.value ?? '';
-  await postJson({ pin: state.pin, action: 'add_announcement', type: getV('annType'), title: getV('annTitle').trim(), detail: normalizeNewlines(getV('annDetail')).trim(), active: true });
+  if (!await tryPost({ pin: state.pin, action: 'add_announcement', type: getV('annType'), title: getV('annTitle').trim(), detail: normalizeNewlines(getV('annDetail')).trim(), active: true })) return;
   e.target.reset(); alert('Duyuru yayınlandı'); await loadData(state.pin);
 });
 document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
@@ -898,6 +915,12 @@ try {
   }
 } catch (_) {}
 
+// 404.html'nin sakladığı asıl adresi geri yükler (ör. /yuzme-takip/Antrenor bağlantısı)
+try {
+  const redirect = sessionStorage.getItem('yt_spa_redirect');
+  sessionStorage.removeItem('yt_spa_redirect');
+  if (redirect && redirect.startsWith('/yuzme-takip/')) history.replaceState(null, '', redirect);
+} catch (_) {}
 activateTab(parseTabFromLocation(), { updateHash: false });
 const params = new URLSearchParams(location.search);
 if (params.get('giris') === '1' && !hasAthleteOrStaffSession() && state.mode !== 'coach') { setGateMode(params.get('mod') === 'login' ? 'login' : 'activate'); openAuthModal(state, 'athletes'); }
