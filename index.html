@@ -185,6 +185,12 @@
 
         <form id="upsertForm" class="card coach-only form-closed" style="display:grid;gap:8px;background:var(--card2);">
           <strong id="upsertTitle">Yeni Sporcu Ekle</strong>
+          <div id="editTabs" class="bulk-tabs hidden">
+            <button type="button" data-edit-tab="info">Bilgiler &amp; PB</button>
+            <button type="button" data-edit-tab="anthro">Boy &amp; Kilo</button>
+            <button type="button" data-edit-tab="science">Kulaç &amp; Nabız</button>
+          </div>
+          <div class="edit-pane" data-edit-pane="info">
           <div class="row">
             <input id="aName" placeholder="Ad Soyad" required style="flex:1.4;min-width:160px;" />
             <input id="aYear" type="number" min="2012" max="2022" value="2019" required style="width:92px;" />
@@ -209,6 +215,32 @@
           <div class="row" style="justify-content:flex-end;">
             <button id="upsertCancel" type="button">Vazgeç</button>
             <button class="primary" type="submit">Kaydet</button>
+          </div>
+          </div>
+          <div class="edit-pane bulk-anthro hidden" data-edit-pane="anthro">
+            <label class="bulk-field"><small>Ölçüm tarihi</small><input type="date" data-solo-date /></label>
+            <div class="hint" data-solo-last></div>
+            <div class="bulk-fields"></div>
+            <div class="bulk-note pb-gap"></div>
+            <div class="edit-actions">
+              <button type="button" data-edit-cancel>Vazgeç</button>
+              <button type="button" class="primary" data-solo-save="anthro">Ölçümü Kaydet</button>
+            </div>
+          </div>
+          <div class="edit-pane bulk-science hidden" data-edit-pane="science">
+            <label class="bulk-field"><small>Ölçüm tarihi</small><input type="date" data-solo-date /></label>
+            <div class="bulk-filters">
+              <select id="editStroke" aria-label="Stil"><option value="Serbest">Serbest</option> <option value="Sırtüstü">Sırtüstü</option> <option value="Kurbağalama">Kurbağalama</option></select>
+              <select id="editPush" aria-label="Çıkış tipi"><option value="duvar">Duvar İtişi</option> <option value="blok">Blok Çıkışı</option></select>
+              <select id="editHrContext" aria-label="Nabız ölçüm koşulu"><option value="sabah">Sabah (Yatakta)</option> <option value="kenar">Havuz Kenarı</option></select>
+            </div>
+            <div class="hint" data-solo-last></div>
+            <div class="bulk-fields"></div>
+            <div class="bulk-note pb-gap"></div>
+            <div class="edit-actions">
+              <button type="button" data-edit-cancel>Vazgeç</button>
+              <button type="button" class="primary" data-solo-save="science">Ölçümü Kaydet</button>
+            </div>
           </div>
         </form>
 
