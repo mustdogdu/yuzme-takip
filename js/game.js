@@ -1,40 +1,28 @@
 // Kulvar Macerası: puan, havuz haritası, rozetler ve takım hedefi
-import { escapeHtml } from './config.js';
+import { escapeHtml, postJson } from './config.js';
 import { calcStarSystem, getAttendanceInfo } from './cards.js';
-import { computeAthleteBadges } from './badges.js';
-import { getQuizLevel, renderSwimTrackHtml } from './quiz.js';
+import { POINTS, POOLS, computeAthleteBadges, computePoints, medalFor, poolFor, renderBadgesBoxHtml } from './badges.js';
 
-const POINTS = { quiz: 10, dryland: 30, lesson: 20, surprise: 50 };
-const POOLS = [
-  { at: 0, icon: '🛁', name: 'Minik Havuz' },
-  { at: 200, icon: '🏖️', name: 'Mahalle Havuzu' },
-  { at: 500, icon: '🏫', name: 'Okul Havuzu' },
-  { at: 900, icon: '🏘️', name: 'İlçe Havuzu' },
-  { at: 1500, icon: '🏙️', name: 'İl Havuzu' },
-  { at: 2300, icon: '🗺️', name: 'Bölge Havuzu' },
-  { at: 3300, icon: '🏟️', name: 'Olimpik Havuz' },
-  { at: 4500, icon: '🌊', name: 'Okyanus' }
-];
+const sentBadges = new Set();
 
-function localJson_(key) {
-  try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; }
-}
-
-export function computePoints(state, code) {
-  const mine = list => (list || []).find(x => String(x.accessCode || '').toUpperCase() === code) || {};
-  const quiz = Math.max(Number(mine(state.quizProgress).totalCorrect || 0), Number(state.athleteAuth?.quizSummary?.totalCorrect || 0),
-    Number(localJson_('yt_daily_quiz_v1')[`profile_${code}`]?.totalCorrect || 0));
-  const dry = Math.max(Number(mine(state.drylandProgress).totalDays || 0), Number(state.athleteAuth?.drylandSummary?.totalDays || 0),
-    Number(localJson_(`yt_dryland_v1_${code}`).totalDays || 0));
-  const lesson = Number(state.game?.lessons || 0);
-  const surprise = Number(state.game?.surprises || 0);
-  return { quiz, dry, lesson, surprise, total: quiz * POINTS.quiz + dry * POINTS.dryland + lesson * POINTS.lesson + surprise * POINTS.surprise };
-}
-
-export function poolFor(points) {
-  let index = 0;
-  POOLS.forEach((p, i) => { if (points >= p.at) index = i; });
-  return { index, pool: POOLS[index], next: POOLS[index + 1] || null };
+// Yeni kazanılan madalyalar sunucuya yazılır; böylece geri gitmez ve antrenör de görür
+function syncBadges_(state, code, badges) {
+  const saved = state.game?.badges;
+  if (!saved) return; // eski sunucu sürümü veya veri henüz gelmedi
+  const fresh = badges.filter(b => b.tier > Number(saved[b.id]?.tier || 0) && !sentBadges.has(`${code}|${b.id}|${b.tier}`));
+  if (!fresh.length) return;
+  fresh.forEach(b => sentBadges.add(`${code}|${b.id}|${b.tier}`));
+  postJson({
+    action: 'save_badges',
+    accessCode: code,
+    sessionToken: state.athleteAuth?.sessionToken || '',
+    badges: Object.fromEntries(fresh.map(b => [b.id, b.tier]))
+  }).then(res => {
+    if (res?.game && String(state.athleteAuth?.accessCode || '').toUpperCase() === code) {
+      state.game = res.game;
+      document.dispatchEvent(new Event('yt:tasks'));
+    }
+  }).catch(() => {});
 }
 
 export function renderGameCard(state, athlete) {
@@ -51,10 +39,16 @@ export function renderGameCard(state, athlete) {
   const map = POOLS.map((p, i) =>
     `<li class="${i < index ? 'done' : i === index ? 'now' : 'locked'}"><i>${i <= index ? p.icon : '🔒'}</i><span>${p.name}</span></li>`).join('');
 
-  const { badges, unlockedCount, totalCount } = computeAthleteBadges(state, athlete, calcStarSystem(state, athlete), getAttendanceInfo(athlete.attendance));
-  const chip = b => `<li class="${b.unlocked ? 'on' : ''}" title="${escapeHtml(b.desc)}"><i>${b.icon}</i><span>${escapeHtml(b.title)}</span><small>${escapeHtml(b.unlocked ? '✓' : b.progress)}</small></li>`;
+  const star = calcStarSystem(state, athlete), att = getAttendanceInfo(athlete.attendance);
+  const { badges } = computeAthleteBadges(state, athlete, star, att);
+  const last = badges.filter(x => x.tier).sort((x, y) => y.date.localeCompare(x.date))[0];
+  const upcoming = badges.filter(x => x.tier < x.max && x !== last).sort((x, y) => y.ratio - x.ratio)[0];
+  const tile = (label, x, sub) => `<div class="week-tile"><span>${label}</span><strong>${x.icon}${medalFor(x)}</strong><b>${escapeHtml(x.title)}</b><small>${escapeHtml(sub)}</small></div>`;
+  const badgeRow = `<div class="week-tiles">` +
+    (last ? tile('Son rozetin', last, 'Kazandın!') : '') +
+    (upcoming ? tile('Sıradaki rozet', upcoming, upcoming.progress === 'Sırada' ? upcoming.desc : upcoming.progress) : '') +
+    `</div>`;
 
-  const level = getQuizLevel(state);
   const game = state.game;
   const team = game && game.teamTarget
     ? `<div class="game-team"><div class="goal-title">🤝 Takım hedefi: bu ay ${game.teamMonth} / ${game.teamTarget} görev</div>` +
@@ -69,10 +63,11 @@ export function renderGameCard(state, athlete) {
     `<div class="hint">${next ? `${next.name} için ${next.at - pts.total} puan kaldı` : 'Tüm havuzları açtın! 🏆'}</div>` +
     `<ol class="game-map">${map}</ol>` +
     team +
-    (level ? `<details><summary>${level.rank.icon} Quiz seviyem: ${escapeHtml(level.rank.label)}</summary>${renderSwimTrackHtml(level.correct, level.streak)}</details>` : '') +
-    `<details><summary>🏅 Rozetlerim (${unlockedCount}/${totalCount})</summary><ul class="game-badges">${badges.map(chip).join('')}</ul></details>` +
+    badgeRow +
+    `<details><summary>🏅 Tüm rozetleri gör</summary>${renderBadgesBoxHtml(state, athlete, star, att)}</details>` +
     `<details><summary>Puan nasıl kazanılır?</summary><div class="hint">Doğru quiz cevabı ${POINTS.quiz} (${pts.quiz} doğru) · Kuru antrenman günü ${POINTS.dryland} (${pts.dry} gün) · Derse katılım ${POINTS.lesson} (${pts.lesson} ders) · Sürpriz görev ${POINTS.surprise} (${pts.surprise})</div></details></div>`;
   mount.querySelectorAll('details').forEach((d, i) => { d.open = Boolean(open[i]); });
+  syncBadges_(state, code, badges);
   const now = mount.querySelector('.game-map .now');
   if (now) now.parentElement.scrollLeft = now.offsetLeft - now.parentElement.clientWidth / 2 + now.clientWidth / 2;
 }
