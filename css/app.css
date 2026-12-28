@@ -2105,3 +2105,19 @@ body.subtab-active #gameMount { display:none !important; }
 .game-card .week-tile strong { font-size:26px; }
 .game-card .badges-wall-box { margin-top:8px; }
 .game-card .badges-grid { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
+
+.focus-card .row.share-row { flex-wrap:wrap; justify-content:flex-start; gap:8px; }
+/* Özet kutuları kendi rengiyle */
+.kpis .kpi { border:1px solid rgba(255,255,255,.08); text-align:center; }
+.kpis .kpi.kpi-total { background:rgba(14,165,233,.18); border-color:rgba(14,165,233,.55); }
+.kpis .kpi.kpi-green { background:rgba(16,185,129,.22); border-color:rgba(16,185,129,.65); }
+.kpis .kpi.kpi-yellow { background:rgba(245,158,11,.22); border-color:rgba(245,158,11,.65); }
+.kpis .kpi.kpi-red { background:rgba(239,68,68,.22); border-color:rgba(239,68,68,.65); }
+.kpis .kpi.kpi-att { background:rgba(139,92,246,.2); border-color:rgba(139,92,246,.6); }
+.kpis .kpi.kpi-total b { color:#7dd3fc; }
+.kpis .kpi.kpi-green b { color:#6ee7b7; }
+.kpis .kpi.kpi-yellow b { color:#fcd34d; }
+.kpis .kpi.kpi-red b { color:#fca5a5; }
+.kpis .kpi.kpi-att b { color:#c4b5fd; }
+.kpis.kpi-strip-compact .kpi span { color:#e2e8f0; font-size:11px; font-weight:700; }
+.kpis.kpi-strip-compact .kpi b { font-size:18px; font-weight:900; }
