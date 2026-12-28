@@ -1,6 +1,7 @@
-import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normalizeEventLabel } from './config.js';
+import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normalizeEventLabel, isLaunched } from './config.js';
 import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
 import { computeAthleteBadges, renderBadgesBoxHtml } from './badges.js';
+import { avatarSrc } from './avatars.js';
 
 const TR_MONTHS = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -62,28 +63,10 @@ export function getInitials(name) {
   if (!parts.length) return '?';
   return parts.length === 1 ? parts[0].slice(0, 2).toLocaleUpperCase('tr-TR') : (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr-TR');
 }
-export function getAvatarUrl(a) {
-  const raw = String((a && (a.photoUrl || a.avatarUrl || a.photo)) || '').trim();
-  if (raw) return raw;
-
-  const normalizeSlug = (val) => String(val || '').trim().toLocaleLowerCase('tr-TR')
-    .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
-    .replace(/ı/g, 'i').replace(/i̇/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
-    .replace(/[^a-z0-9]+/g, '');
-
-  let code = normalizeSlug(a && a.accessCode);
-  if (!code && a && a.name && a.birthYear) {
-    const parts = String(a.name).trim().split(/\s+/).filter(Boolean);
-    const prefix = parts.map(p => p.slice(0, 2)).join('');
-    code = normalizeSlug(`${prefix}${a.birthYear}`);
-  }
-  return code ? `./assets/avatars/${code}.jpeg` : '';
-}
 export function renderAvatarHtml(a) {
-  const initials = getInitials(a && a.name);
-  const url = getAvatarUrl(a);
-  if (!url) return `<span class="avatar">${initials}</span>`;
-  return `<img class="avatar" src="${url}" alt="${escapeHtml(a.name || '')}" onerror="this.outerHTML='<span class=\\'avatar\\'>${initials}</span>'" />`;
+  const url = avatarSrc(a);
+  if (!url) return `<span class="avatar">${getInitials(a && a.name)}</span>`;
+  return `<img class="avatar" src="${url}" alt="">`;
 }
 export function parseBirthDate(val) {
   if (!val) return null;
@@ -624,6 +607,8 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const attInfo = getAttendanceInfo(a.attendance);
   const focusNote = getFocusNote(state, a);
   const sci = getAthleteScience(a);
+  // karakteri yalnızca antrenör ve sporcunun kendisi değiştirebilir
+  const canPick = Boolean(isLaunched() && isFocus && a.accessCode && (isCoach || state.athleteAuth?.accessCode === a.accessCode));
   const lowLabel = (attInfo.badge && !/takip gerekli/i.test(attInfo.badge)) ? attInfo.badge : 'Devamlılık Desteklenmeli';
   const actionBtn = isCoach
     ? `<button type="button" class="mini primary" data-edit-name="${escapeHtml(a.name)}">Düzenle</button>`
@@ -690,7 +675,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote && !isCoachList ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote && !isCoachList ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
 }
 
 const GOAL_NAMES = { '50ser': '50 Serbest', '100ser': '100 Serbest', '50sirt': '50 Sırtüstü', '100sirt': '100 Sırtüstü', '50kur': '50 Kurbağalama' };
