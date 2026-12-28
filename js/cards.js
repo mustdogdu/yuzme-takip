@@ -650,7 +650,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
   const anthroHtml = renderAnthroBoxHtml(sci);
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
-  const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo) : '';
+  const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo, true) : '';
   const monthlyHistoryFocusHtml = renderMonthlyHistoryHtml_(attInfo, false);
   const monthlyHistoryCompactHtml = (!isFocus && !isCoach) ? renderMonthlyHistoryHtml_(attInfo, true) : '';
   const summaryHtml = isFocus
@@ -758,7 +758,7 @@ export function renderWeekCard(athlete, quiz, dryland) {
   if (dryland) {
     tasks.push(task('dailyDrylandMount', dryland.todayDone, 'Bugünkü kuru antrenman', dryland.todayDone ? 'tamam' : 'bekliyor'));
     tasks.push(task('dailyDrylandMount', dryland.weeklyDays >= dryland.target, 'Haftalık kuru antrenman hedefi', `${Math.min(dryland.weeklyDays, dryland.target)}/${dryland.target} gün`));
-    tasks.push(task('dailyDrylandMount', dryland.surpriseDone, 'Haftanın sürpriz görevi', dryland.surpriseDone ? 'tamam' : '+50 puan'));
+    tasks.push(task('dailyDrylandMount', dryland.surpriseDone, 'Haftanın sürpriz görevi', dryland.surpriseDone ? 'tamam' : dryland.surprisePending ? 'kontrol ediliyor…' : '+50 puan'));
   }
   mount.innerHTML = `<div class="week-card"><div class="goal-head">🗓️ Haftam</div><div class="week-tiles">` +
     tile('Sıradaki ders', lesson ? lesson.label : '—', lesson ? lesson.date : 'Program girilmemiş') +
