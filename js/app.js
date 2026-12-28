@@ -413,7 +413,7 @@ function renderAll() {
         const meta = getAnnTypeMeta(a.type);
         const rawDetail = normalizeNewlines(a.detail || '').trim();
         const previewHtml = rawDetail
-          ? `<p class="ann-card-preview">${escapeHtml(rawDetail)}</p>`
+          ? `<p class="ann-card-preview">${escapeHtml(rawDetail.replace(/\n\s*\n+/g, '\n'))}</p>`
           : '';
         return `
           <button type="button" class="ann-card ${meta.cls}" data-ann-view-idx="${idx}">
