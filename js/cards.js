@@ -616,10 +616,13 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   // Antrenör listesi sade görünüm: stil kutularında doğrudan PB değerleri, odak ve aylık geçmiş yalnızca sporcu kartında
   const isCoachList = isCoach && !isFocus;
   const coachPbHtml = isCoachList
-    ? `<div class="zones">${EVENT_META.map(([k, rawLbl]) => {
+    ? `<div class="pb-mini-grid">${EVENT_META.map(([k, rawLbl]) => {
+        const lbl = normalizeEventLabel(rawLbl);
         const val = cleanTime(rawPbs && rawPbs[k]);
-        const cls = val === '—' ? 'BOS' : zoneKind(a.zones && a.zones[k]).cls;
-        return `<span class="z z-${cls}">${normalizeEventLabel(rawLbl)} <b>${escapeHtml(val)}</b></span>`;
+        const cls = val === '—' ? 'empty' : `z-${zoneKind(a.zones && a.zones[k]).cls}`;
+        const gap = gapMap.get(lbl);
+        const gapHtml = gap && gap.text ? `<small class="pb-gap ${gap.cls || ''}">${escapeHtml(gap.text)}</small>` : '';
+        return `<span class="pb-mini ${cls}"><b>${lbl}</b><span>${escapeHtml(val)}</span>${gapHtml}</span>`;
       }).join('')}</div>`
     : '';
   const star = calcStarSystem(state, a);
