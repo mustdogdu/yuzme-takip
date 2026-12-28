@@ -34,8 +34,19 @@ function myNote_(state, athlete, key, pb, green, year) {
   if (year !== Number(athlete.birthYear)) return '✓ Geçtin';
   const next = getNextBaraj(state, athlete, key);
   if (next && next.done && next.passed && next.passed.year !== next.own) return '✓ Geçtin · Tüm barajlar tamam 🏆';
-  if (next && !next.done) return `✓ Geçtin · ${next.year} barajına ${fmtDiff_(next.diff)} sn`;
+  if (next && !next.done) return `✓ Geçtin · ${next.year} barajına ${fmtDiff_(next.diff)} sn kaldı`;
   return '✓ Geçtin';
+}
+
+// Notu renkli etiketlere böler; saniye büyük ve kalın görünür
+function noteHtml_(note) {
+  if (!note) return '';
+  const chips = note.split(' · ').map(part => {
+    const cls = part.startsWith('✓') ? 'ng' : part.startsWith('Henüz') ? 'nn' : 'nw';
+    const text = part.startsWith('✓') || part.startsWith('Henüz') || part.startsWith('⏳') ? part : `🎯 ${part}`;
+    return `<span class="${cls}">${escapeHtml(text).replace(/([\d:.]+ sn)/, '<b>$1</b>')}</span>`;
+  });
+  return `<small class="bnote">${chips.join('')}</small>`;
 }
 
 // view: 'guest' | 'athlete' | 'coach' | 'staff'
@@ -81,7 +92,7 @@ export function renderBenchView(state, view, athlete, athletes) {
       const pb = parseSec(raw);
       const color = pb === null || green === null ? 'mn' : pb <= green ? 'mg' : (yellow !== null && pb <= yellow) ? 'my' : 'mr';
       extra = `<span class="bm ${color}">${escapeHtml(pb === null ? '—' : cleanTime(raw))}</span>`;
-      below = `<small>${escapeHtml(myNote_(state, athlete, key, pb, green, year))}</small>`;
+      below = noteHtml_(myNote_(state, athlete, key, pb, green, year));
     } else if (coach) {
       const list = athletes
         .filter(a => Number(a.birthYear) === year && String(a.status || '').toLocaleLowerCase('tr-TR') !== 'pasif')
