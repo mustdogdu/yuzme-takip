@@ -4,6 +4,7 @@ import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, s
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
 import { cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
 import { downloadSharePng } from './sharecard.js';
+import { initAvatarPicker, renderHeroLine } from './avatars.js';
 import { bindDailyQuizEvents, getQuizToday, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { serializeScienceJson } from './science.js';
 import { renderGameCard } from './game.js';
@@ -685,6 +686,7 @@ bindAuthEvents(state, {
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
 initBulk(state, { onSaved: () => loadData(state.pin) });
 initAthleteMeasure(state, { onSaved: () => loadData(state.pin) });
+initAvatarPicker(state, { onChange: () => renderAll() });
 // Veli/sporcu girişindeki kendi sporcusu (ana sayfa kartları için)
 function ownAthlete_() {
   if (state.mode === 'coach' || isLifeguardSession(state) || !hasAthleteOrStaffSession()) return null;
@@ -695,6 +697,7 @@ function renderWeek_() {
   const athlete = ownAthlete_();
   renderWeekCard(athlete, athlete && getQuizToday(state), athlete && getDrylandWeek(state));
   renderGameCard(state, athlete);
+  renderHeroLine(state, athlete, () => renderAll());
 }
 document.addEventListener('yt:tasks', renderWeek_);
 document.getElementById('weekMount')?.addEventListener('click', e => {
