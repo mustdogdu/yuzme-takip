@@ -195,6 +195,12 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
   };
 }
 
+function nextMedalHtml_(badges) {
+  const next = badges.filter(x => x.tier < x.max).sort((x, y) => y.ratio - x.ratio)[0];
+  if (!next) return '<div class="badges-next">🏆 Bütün madalyaları topladın!</div>';
+  return `<div class="badges-next">🎯 Sıradaki madalya: <span>${next.icon} ${escapeHtml(next.title)}</span> · ${escapeHtml(next.progress === 'Sırada' ? next.desc : next.progress)}</div>`;
+}
+
 function renderBadgeTile_(b) {
   return (
     `<div class="badge-tile ${b.unlocked ? 'is-unlocked' : 'is-locked'}" title="${escapeHtml(b.desc)}">` +
@@ -208,7 +214,13 @@ function renderBadgeTile_(b) {
   );
 }
 
-export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo) {
+// Sporcu kartında duvar kapalı gelir; açık bırakıldıysa yenilemede de açık kalır
+let wallOpen = false;
+document.addEventListener('toggle', e => {
+  if (e.target.matches?.('details.badges-more')) wallOpen = e.target.open;
+}, true);
+
+export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo, collapsible = false) {
   const { badges, unlockedCount, totalCount } = computeAthleteBadges(state, athlete, starInfo, attInfo);
   const code = String(athlete?.accessCode || '').trim().toUpperCase();
   const points = computePoints(state, code);
@@ -223,9 +235,11 @@ export function renderBadgesBoxHtml(state, athlete, starInfo, attInfo) {
       `</div>` +
       `<div class="badges-pool">${pool.icon} ${pool.name} · ${points.total} puan</div>` +
       `<div class="badges-progress-bar"><span class="badges-progress-fill" style="width:${pct}%;"></span></div>` +
+      (collapsible ? nextMedalHtml_(badges) + `<details class="badges-more"${wallOpen ? ' open' : ''}><summary></summary>` : '') +
       BADGE_GROUPS.map(([key, label]) =>
         `<div class="badges-group">${label}</div><div class="badges-grid">${badges.filter(b => b.group === key).map(renderBadgeTile_).join('')}</div>`
       ).join('') +
+      (collapsible ? '</details>' : '') +
     `</div>`
   );
 }
