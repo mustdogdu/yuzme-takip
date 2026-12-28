@@ -2,6 +2,7 @@
 import { escapeHtml } from './config.js';
 import { calcStarSystem, getAttendanceInfo } from './cards.js';
 import { computeAthleteBadges } from './badges.js';
+import { getQuizLevel, renderSwimTrackHtml } from './quiz.js';
 
 const POINTS = { quiz: 10, dryland: 30, lesson: 20, surprise: 50 };
 const POOLS = [
@@ -53,6 +54,7 @@ export function renderGameCard(state, athlete) {
   const { badges, unlockedCount, totalCount } = computeAthleteBadges(state, athlete, calcStarSystem(state, athlete), getAttendanceInfo(athlete.attendance));
   const chip = b => `<li class="${b.unlocked ? 'on' : ''}" title="${escapeHtml(b.desc)}"><i>${b.icon}</i><span>${escapeHtml(b.title)}</span><small>${escapeHtml(b.unlocked ? '✓' : b.progress)}</small></li>`;
 
+  const level = getQuizLevel(state);
   const game = state.game;
   const team = game && game.teamTarget
     ? `<div class="game-team"><div class="goal-title">🤝 Takım hedefi: bu ay ${game.teamMonth} / ${game.teamTarget} görev</div>` +
@@ -67,6 +69,7 @@ export function renderGameCard(state, athlete) {
     `<div class="hint">${next ? `${next.name} için ${next.at - pts.total} puan kaldı` : 'Tüm havuzları açtın! 🏆'}</div>` +
     `<ol class="game-map">${map}</ol>` +
     team +
+    (level ? `<details><summary>${level.rank.icon} Quiz seviyem: ${escapeHtml(level.rank.label)}</summary>${renderSwimTrackHtml(level.correct, level.streak)}</details>` : '') +
     `<details><summary>🏅 Rozetlerim (${unlockedCount}/${totalCount})</summary><ul class="game-badges">${badges.map(chip).join('')}</ul></details>` +
     `<details><summary>Puan nasıl kazanılır?</summary><div class="hint">Doğru quiz cevabı ${POINTS.quiz} (${pts.quiz} doğru) · Kuru antrenman günü ${POINTS.dryland} (${pts.dry} gün) · Derse katılım ${POINTS.lesson} (${pts.lesson} ders) · Sürpriz görev ${POINTS.surprise} (${pts.surprise})</div></details></div>`;
   mount.querySelectorAll('details').forEach((d, i) => { d.open = Boolean(open[i]); });
