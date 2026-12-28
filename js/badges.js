@@ -1,4 +1,4 @@
-import { EVENT_META, escapeHtml } from './config.js';
+import { EVENT_META, escapeHtml, isLaunched } from './config.js';
 import { computeScienceMetrics } from './science.js';
 
 const DEFAULT_SWOLF_TARGET = 45;
@@ -117,6 +117,11 @@ export function gameFor(state, code) {
 
 export function computePoints(state, code) {
   const game = gameFor(state, code) || {};
+  if (isLaunched()) {
+    // 1 Ocak'tan itibaren herkes sıfırdan başlar; sayımı sunucu yapar
+    const s = game.season || { quiz: 0, dry: 0, lesson: 0, surprise: 0 };
+    return { ...s, total: s.quiz * POINTS.quiz + s.dry * POINTS.dryland + s.lesson * POINTS.lesson + s.surprise * POINTS.surprise };
+  }
   const quiz = getQuizTotalCorrect_(state, code);
   const dry = getDrylandStats_(state, code).total;
   const lesson = Number(game.lessons || 0);
