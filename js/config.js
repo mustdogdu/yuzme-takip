@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-28-14';
+export const SW_VERSION = '2026-12-28-16';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const REMEMBER_KEY = 'yt_remember_v1';
@@ -71,6 +71,14 @@ export const EVENT_META = [
   ['100sirt', '100Sırt', 6, 7],
   ['50kur', '50Kur', 8, 9]
 ];
+
+// Yaş grubu (yüzmede doğum yılına göre): 1 = 7 yaş ve altı, 2 = 8–10, 3 = 11 ve üstü
+export function ageLevel(athlete) {
+  const year = Number(athlete?.birthYear || 0);
+  if (!year) return 2;
+  const age = new Date().getFullYear() - year;
+  return age <= 7 ? 1 : age <= 10 ? 2 : 3;
+}
 
 export function escapeHtml(val) {
   return String(val || '')
