@@ -280,8 +280,6 @@ nav.bottom button.active { color:var(--text); background:var(--card2); border-ra
   .kpis.kpi-strip-compact .kpi span,
   .kpis.kpi-strip-compact .kpi small { font-size:9px; letter-spacing:-.02em; }
   .kpis.kpi-strip-compact .kpi b { font-size:13px; }
-  #pinPanel { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:12px; border-radius:14px; background:var(--card2); border:1px solid rgba(14,165,233,.32); }
-  #pinPanel input { max-width:none !important; width:100%; min-width:0; }
   #benchTable th, #benchTable td { padding:clamp(5px,1.2vw,8px) clamp(3px,1vw,6px); }
   #benchTable th:first-child, #benchTable td:first-child { position:sticky; left:0; z-index:2; background:#131d33; box-shadow:2px 0 6px rgba(0,0,0,.35); }
   #benchTable th:first-child { z-index:3; background:#192642; }
@@ -827,49 +825,6 @@ nav.bottom button.active::before {
 }
 
 /* Antrenör PIN Giriş Kartı — Ortalı & Bitişik Tasarım */
-#pinPanel {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  max-width: 360px;
-  margin: 18px auto;
-  padding: 14px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(25, 38, 66, 0.92), rgba(15, 23, 42, 0.92));
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.42);
-}
-
-#pinPanel .pin-title {
-  grid-column: 1 / -1;
-  font-size: 14px;
-  color: #38bdf8;
-  margin-bottom: 2px;
-}
-
-#pinPanel #pinInput {
-  width: 100% !important;
-  max-width: none !important;
-  min-width: 0;
-  padding: 10px 12px;
-  font-size: 14px;
-  background: #0b1220;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-#pinPanel #pinInput:focus {
-  outline: none;
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
-}
-
-#pinPanel #loginBtn {
-  padding: 10px 18px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
 /* Baraj Tablosu Modern & Ferah Görünüm */
 .bench-head-row {
   margin-bottom: 10px;
@@ -1976,3 +1931,19 @@ nav.bottom { grid-template-columns: repeat(4, 1fr) !important; }
 .pb-mini.z-SARI { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.10); color:#fcd34d; }
 .pb-mini.z-KIRMIZI { border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.10); color:#fca5a5; }
 .pb-mini.empty { color:#94a3b8; }
+
+/* Antrenör giriş kartı */
+#pinPanel.login-card { display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; max-width:340px; margin:24px auto; padding:26px 22px; text-align:center; border-radius:20px; background:linear-gradient(180deg, rgba(25,38,66,.96), rgba(15,23,42,.96)); border:1px solid rgba(56,189,248,.35); box-shadow:0 16px 40px rgba(2,6,23,.5); }
+.login-logo { display:grid; place-items:center; width:60px; height:60px; border-radius:18px; font-size:20px; font-weight:800; color:#f8fafc; background:#0b1220; border:2px solid rgba(56,189,248,.55); }
+.login-title { font-size:19px; color:#f8fafc; }
+.login-sub { font-size:13px; color:#94a3b8; }
+.login-pin { position:relative; width:100%; margin-top:6px; }
+#pinPanel .login-pin input { width:100%; box-sizing:border-box; padding:13px 46px; font-size:18px; text-align:center; letter-spacing:.2em; border-radius:12px; background:#0b1220; border:1px solid rgba(148,163,184,.25); }
+#pinPanel .login-pin input:focus { outline:none; border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.18); }
+#pinPanel .login-pin button { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:transparent; border:none; padding:8px; font-size:17px; }
+#pinPanel .err { width:100%; box-sizing:border-box; margin:0; }
+#pinPanel #loginBtn { width:100%; padding:13px; font-size:15px; border-radius:12px; }
+#pinPanel #loginBtn:disabled { opacity:.6; cursor:wait; }
+#pinPanel.hidden { display:none !important; }
+/* Giriş ekranında dıştaki ikinci çerçeve görünmesin */
+#tab-coach:has(> #pinPanel:not(.hidden)) { background:transparent; border-color:transparent; box-shadow:none; }
