@@ -218,6 +218,38 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
     }
   ];
 
+  badges.push({
+    id: 'first_pb',
+    icon: '⏱️',
+    title: 'İlk Rekor',
+    desc: 'İlk kişisel en iyi dereceni kaydetmek',
+    unlocked: recordedPbCount >= 1,
+    progress: `${Math.min(recordedPbCount, 1)}/1`
+  });
+
+  // Oyun rozetleri yalnızca sporcunun kendi girişinde hesaplanır
+  const ownCode = String(state?.athleteAuth?.accessCode || '').trim().toUpperCase();
+  const game = state?.mode !== 'coach' && ownCode === code ? state?.game : null;
+  if (game) {
+    badges.push(
+      {
+        id: 'four_weeks', icon: '📅', title: '4 Hafta Tam Katılım',
+        desc: 'Son 4 haftada hiç "Yok" kaydı olmaması',
+        unlocked: Boolean(game.fourWeeks), progress: game.fourWeeks ? 'Tamam' : 'Devam'
+      },
+      {
+        id: 'surprise_hunter', icon: '🎁', title: 'Sürpriz Avcısı',
+        desc: '3 haftalık sürpriz görev tamamlamak',
+        unlocked: Number(game.surprises || 0) >= 3, progress: `${Math.min(Number(game.surprises || 0), 3)}/3`
+      },
+      {
+        id: 'quiz_master', icon: '🎓', title: 'Soru Ustası',
+        desc: 'Quizde 100 doğru cevaba ulaşmak',
+        unlocked: quizCorrect >= 100, progress: `${Math.min(quizCorrect, 100)}/100`
+      }
+    );
+  }
+
   badges.sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
   const unlockedCount = badges.filter(b => b.unlocked).length;
   return { badges, unlockedCount, totalCount: badges.length };
