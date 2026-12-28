@@ -608,7 +608,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const focusNote = getFocusNote(state, a);
   const sci = getAthleteScience(a);
   // karakteri yalnızca antrenör ve sporcunun kendisi değiştirebilir
-  const canPick = Boolean(isLaunched() && isFocus && a.accessCode && (isCoach || state.athleteAuth?.accessCode === a.accessCode));
+  const canPick = Boolean(isFocus && a.accessCode && (isCoach || state.athleteAuth?.accessCode === a.accessCode));
   const lowLabel = (attInfo.badge && !/takip gerekli/i.test(attInfo.badge)) ? attInfo.badge : 'Devamlılık Desteklenmeli';
   const actionBtn = isCoach
     ? `<button type="button" class="mini primary" data-edit-name="${escapeHtml(a.name)}">Düzenle</button>`
