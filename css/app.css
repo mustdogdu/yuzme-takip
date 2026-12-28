@@ -1965,3 +1965,14 @@ nav.bottom { grid-template-columns: repeat(4, 1fr) !important; }
 
 /* Antrenör girişi yapılınca PIN kutusu gizlensin */
 #pinPanel.hidden { display: none !important; }
+
+/* Antrenör listesi: PB süresi ve hedefe kalan fark (küçük kutular) */
+.pb-mini-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-top:4px; }
+.pb-mini { display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; padding:5px 3px; border-radius:9px; border:1px solid rgba(255,255,255,.1); background:rgba(15,23,42,.6); color:#e2e8f0; min-width:0; font-variant-numeric:tabular-nums; }
+.pb-mini b { font-size:10.5px; color:#94a3b8; }
+.pb-mini > span { font-size:13px; font-weight:800; }
+.pb-mini .pb-gap { font-size:9.5px; margin-top:0; line-height:1.2; }
+.pb-mini.z-YESIL { border-color:rgba(16,185,129,.45); background:rgba(16,185,129,.10); color:#6ee7b7; }
+.pb-mini.z-SARI { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.10); color:#fcd34d; }
+.pb-mini.z-KIRMIZI { border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.10); color:#fca5a5; }
+.pb-mini.empty { color:#94a3b8; }
