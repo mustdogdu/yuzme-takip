@@ -178,7 +178,7 @@
 textarea { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:11px 12px; font-size:13px; line-height:1.58; resize:vertical; font-family:inherit; }
 .ann-view-body { background:#0b1220; border:1px solid rgba(255,255,255,.1); border-radius:14px; padding:14px; font-size:14px; line-height:1.65; color:#e2e8f0; white-space:pre-wrap; word-break:break-word; max-height:52dvh; overflow-y:auto; }
 :root { --bg:#0b1220; --card:#131d33; --card2:#192642; --text:#f1f5f9; --muted:#94a3b8; --accent:#0ea5e9; --header-h:62px; --top-nav-h:52px; --nav-h:84px; }
-*, *::before, *::after { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+*, *::before, *::after { box-sizing:border-box; font-family:"Nunito Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
 html, body { max-width:100%; overflow-x:hidden; }
 body { margin:0; background:var(--bg); color:var(--text); padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); overflow-x:clip; }
 body.subtab-active #ticker, body.subtab-active #birthdayPanel, body.subtab-active .kpis { display:none !important; }
@@ -2063,3 +2063,37 @@ body.subtab-active #gameMount { display:none !important; }
 .game-badges li i { font-style:normal; font-size:20px; filter:grayscale(1); opacity:.5; }
 .game-badges li.on { border-color:rgba(245,158,11,.5); color:#e2e8f0; }
 .game-badges li.on i { filter:none; opacity:1; }
+
+/* Yazı düzeni: yuvarlak başlık yazısı, daha büyük ve okunaklı metinler */
+.card-title, .goal-head, .goal-title, .week-tile strong, .dryland-task strong, .dry-surprise strong, .quiz-question, .brand-text strong { font-family:"Nunito","Nunito Sans",sans-serif; }
+.card-title, .goal-head { font-size:19px; font-weight:900; line-height:1.3; color:#f8fafc; display:block; }
+.card-sub { font-size:14px; color:var(--muted); line-height:1.4; }
+.quiz-question { font-size:17.5px; font-weight:800; }
+.quiz-opt { font-size:15.5px; font-weight:700; padding:13px 14px; }
+.quiz-note { font-size:14px; }
+.quiz-done-text { font-size:15px; }
+.goal-title { font-size:14.5px; }
+.goal-main .goal-title { font-size:18px; }
+.goal-badge { font-size:14px; }
+.goal-meta { font-size:13px; }
+.goal-card summary, .game-card summary { font-size:14px; }
+.week-tile span, .week-tile small { font-size:13px; }
+.week-tile strong { font-size:21px; font-weight:900; }
+.week-task span { font-size:15px; }
+.week-task small { font-size:13px; }
+.game-card .hint, .dryland-card .hint { font-size:13.5px; }
+.game-map li { font-size:12px; }
+.game-badges li { font-size:12px; }
+.dryland-task strong, .dry-surprise strong { font-size:16.5px; font-weight:800; }
+.dryland-task small, .dry-surprise small { font-size:14px; line-height:1.45; }
+.dryland-meta { font-size:13px; }
+.dry-actions button { font-size:13.5px; padding:8px 14px; }
+.dry-surprise .quiz-topic { font-size:13px; text-transform:none; letter-spacing:0; }
+.header-actions.is-capsule .role-badge .who-full, .header-actions.is-capsule .role-badge .who-short { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:220px; }
+.who-short { display:none; }
+@media (max-width:560px) {
+  .who-full { display:none; }
+  .header-actions.is-capsule .role-badge .who-full { display:none; }
+  .header-actions.is-capsule .role-badge .who-short { display:inline-block; max-width:110px; }
+}
+.game-card .quiz-rank-pill { display:none; }
