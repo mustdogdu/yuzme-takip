@@ -186,7 +186,7 @@ async function syncQuizProgressToSheets(state, athleteName, code, dateStr, profi
     const res = await postJson({
       action: 'save_quiz_progress',
       accessCode: code,
-      athleteHash: state?.athleteAuth?.athleteHash || '',
+      sessionToken: state?.athleteAuth?.sessionToken || '',
       athleteName: athleteName || '',
       date: dateStr,
       answeredToday,
