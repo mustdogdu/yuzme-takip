@@ -246,25 +246,20 @@ export function renderDailyDryland(state, isLifeguard) {
   const surpriseHtml =
     `<div class="dry-surprise${surpriseDone ? ' is-done' : ''}">` +
       `<div class="dry-fig">${figureSvg(surprise.pose, surprise.name)}</div>` +
-      `<div class="dryland-task-body"><span class="quiz-topic">🎁 Haftanın Sürpriz Görevi · +50 puan</span>` +
+      `<div class="dryland-task-body"><span class="quiz-topic">🎁 Sürpriz Görev · +50 puan</span>` +
       `<strong>${escapeHtml(surprise.name)}</strong><small>${escapeHtml(surprise.desc)}</small>` +
       `<span class="dry-actions"><button type="button" class="mini dry-done" data-surprise="${surprise.id}" ${surpriseDone ? 'disabled' : ''}>${surpriseDone ? '✓ Bu hafta tamam' : 'Yaptım'}</button></span></div>` +
     `</div>`;
 
   const statusHtml = isDone
-    ? `<div class="dryland-done-banner">✅ Bugünkü Kuru Alan Tamamlandı! Harika disiplin.</div>`
-    : `<div class="hint">Bugünün 3 hareketi · hepsini tamamlayınca bugünkü hedefin işaretlenir (${completedCount}/${totalTasks}).</div>`;
+    ? `<div class="dryland-done-banner">✅ Bugünkü antrenman tamam! Harikasın.</div>`
+    : `<div class="hint">Üçünü de yapınca bugün tamam (${completedCount}/${totalTasks}).</div>`;
 
   mount.classList.remove('hidden');
   mount.innerHTML =
     `<div class="dryland-card">` +
-      `<div class="row">` +
-        `<div>` +
-          `<div class="quiz-topic">🧘 Kuru Alan · Esneklik, Karın, Bacak</div>` +
-          `<strong style="font-size:14.5px;">Evde Esneklik &amp; Mobilite Görevleri</strong>` +
-        `</div>` +
-        `<span class="pill ${weeklyDays >= WEEKLY_TARGET_DAYS ? 'coach' : ''}">Bu Hafta: ${weeklyDays}/${WEEKLY_TARGET_DAYS} gün</span>` +
-      `</div>` +
+      `<strong class="card-title">🧘 Kuru Antrenman</strong>` +
+      `<div class="card-sub">Bugün 3 hareket · Bu hafta ${weeklyDays} / ${WEEKLY_TARGET_DAYS} gün</div>` +
       `<div class="dryland-progress-wrap">` +
         `<div class="dryland-progress-bar"><span class="dryland-progress-fill" style="width:${pct}%;"></span></div>` +
         `<span class="dryland-progress-meta">Toplam: <b>${totalDays} gün</b></span>` +
