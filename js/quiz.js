@@ -1,11 +1,13 @@
-import { ATH_AUTH_KEY, escapeHtml, postJson, todayIso } from './config.js';
+import { ATH_AUTH_KEY, ageLevel, escapeHtml, postJson, todayIso } from './config.js';
+import { QUIZ_POOL } from './questions.js';
+import { figureSvg } from './figures.js';
 
 const QUIZ_STORAGE_KEY = 'yt_daily_quiz_v1';
 const DAILY_COUNT = 4;
 const TARGET_CORRECT = 100; // 100 doğru = %100
 const STEP_SIZE = 4;      // Her 4 doğru = 1 kademe (25 kademe)
 
-let activeFeedback = null; // { sessionKey, qIdx }
+let activeFeedback = null; // { sessionKey, qId }
 
 const DAY_THEMES = {
   1: { key: 'start', label: 'Çıkış, Dönüş & Streamline' },
@@ -17,36 +19,15 @@ const DAY_THEMES = {
   0: { key: 'mix', label: 'Hafta Sonu Karışık Meydan Okuma' }
 };
 
-export const QUIZ_POOL = [
-  { type: 'ab', theme: 'free_back', topic: 'Serbest Teknik', q: 'Serbest yüzerken baş pozisyonu hangisi olmalı?', options: ['İleriye, karşı duvara bakmak', 'Aşağıya, havuz tabanına bakmak'], correct: 1, note: 'Aşağıya baktığında kalçan ve bacakların su yüzeyinde kalır; sürtünme azalır.' },
-  { type: 'ab', theme: 'free_back', topic: 'Nefes Ritmi', q: 'Nefes alırken hangisi daha doğrudur?', options: ['Başını öne kaldırmak', 'Başını yana çevirip çeneni omuz hizasında tutmak'], correct: 1, note: 'Öne bakmak bacakları batırır; yana döndüğünde vücudun düz kalır.' },
-  { type: 'ab', theme: 'start', topic: 'Dönüş & İtiş', q: 'Duvardan ittikten hemen sonra ne yapmalısın?', options: ['Streamline (ok) pozisyonunda süzülmek', 'Hemen kulaç atmaya başlamak'], correct: 0, note: 'En yüksek hız duvar itişinden gelir; önce ok gibi süzül.' },
-  { type: 'ab', theme: 'free_back', topic: 'Ayak Vuruşu', q: 'Serbest ve sırtüstü ayak vuruşunda hareket nereden başlar?', options: ['Dizden bükerek', 'Kalçadan uzun ve ritmik'], correct: 1, note: 'Dizden çok bükünce fren etkisi olur; kalçadan gelen vuruş ileri taşır.' },
-  { type: 'ab', theme: 'breast_fly', topic: 'Kurbağalama', q: 'Kurbağalamada her kulaçtan sonra ne önemlidir?', options: ['Kısa bir süzülme anı bırakmak', 'Durmadan hızlı hızlı kol çevirmek'], correct: 0, note: 'İtişten sonraki kısa süzülme kulacın mesafesini korur.' },
-  { type: 'ab', theme: 'free_back', topic: 'Sırtüstü', q: 'Sırtüstü yüzerken gözlerin nereye bakmalı?', options: ['Ayak parmaklarına doğru', 'Tavana / gökyüzüne dik'], correct: 1, note: 'Ayaklara bakmak kalçayı düşürür; tavana bakmak dengeyi korur.' },
-  { type: 'ab', theme: 'start', topic: 'Çıkış', q: 'Çıkışta eller ve parmaklar suya nasıl girmeli?', options: ['Üst üste kilitli ve sivri', 'Aralıklı ve açık'], correct: 0, note: 'Kilitli eller suyu mızrak gibi deler.' },
-  { type: 'ab', theme: 'free_back', topic: 'Nefes Verme', q: 'Suyun altında nefesinle ne yapmalısın?', options: ['Nefesini tutup kafanı çıkarınca vermek', 'Burundan/ağızdan yavaşça vermek'], correct: 1, note: 'Suyun altında boşaltılan nefes, yüzeyde zaman kazandırır.' },
-  { type: 'ab', theme: 'recovery', topic: 'Antrenman Disiplini', q: 'Zor bir sette yorulduğunda hangisi daha çok geliştirir?', options: ['Tekniği bozmadan bitirmek', 'Hızlı bitirmek için kulaçları kısaltmak'], correct: 0, note: 'Yorgunken korunan teknik yarış sonunda fark yaratır.' },
-  { type: 'ab', theme: 'rules', topic: 'Kulvar Kültürü', q: 'Öndeki arkadaşının arkasından yüzerken ne yapmalısın?', options: ['Güvenli mesafe bırakıp ritmini korumak', 'Ayaklarına değene kadar sıkıştırmak'], correct: 0, note: 'Mesafe hem güvenliği hem kendi ritmini korur.' },
-  { type: 'mcq', theme: 'start', topic: 'Yarış Anı', q: '50m yarışında dönüşten çıkarken biraz nefesin sıkıştı. İlk hamlen ne olur?', options: ['Nefesi tamamen tutup hızla kasılmak', 'İlk 2–3 vuruşta ok gibi çıkıp kontrollü açılmak', 'Hemen durup kenara bakmak'], correct: 1, note: 'Kasılmak hızı keser; itişten gelen akışla ritim bul.' },
-  { type: 'mcq', theme: 'recovery', topic: 'Hazırlık', q: 'Antrenmana başlamadan 5 dakika önce en faydalı davranış hangisidir?', options: ['Omuz ve ayak bileklerini hafifçe ısıtmak', 'Kenarda bekleyip hiç hareket etmemek', 'Doğrudan en hızlı çıkışları denemek'], correct: 0, note: 'Isınma hem performansı artırır hem sakatlık riskini azaltır.' },
-  { type: 'mcq', theme: 'rules', topic: 'Gözlük & Ekipman', q: 'Yarış başlarken gözlüğüne hafif su girdiğini fark ettin. Ne yaparsın?', options: ['Hemen durup gözlüğü düzeltirsin', 'Kulaç ritmini bozmadan devam edersin', 'Başını sudan çıkarıp yürürsün'], correct: 1, note: 'Küçük su kaçaklarında ritmi kesmemek en doğrusudur.' },
-  { type: 'mcq', theme: 'start', topic: 'Sırtüstü Bayraklar', q: 'Sırtüstü yüzerken tavandaki bayrakların altından geçtin. Bu ne anlama gelir?', options: ['Havuzun tam ortasındasın', 'Duvara çok yaklaştın, kulaçlarını saymalısın', 'Dönüşü kaçırdın'], correct: 1, note: 'Bayraklar duvara ~5m kala uyarır; dönüş hesabını hazırla.' },
-  { type: 'mcq', theme: 'start', topic: 'Hedef Belirleme', q: 'Yeni bir baraj derecesine 0.8 saniye kaldıysa en doğru odak hangisidir?', options: ['Çıkış, dönüş ve süzülmeyi iyileştirmek', 'Sadece kolları çok hızlı sallamak', 'Hiç nefes almadan yüzmeye çalışmak'], correct: 0, note: 'Kısa farklar en temiz çıkış ve dönüşle kapanır.' },
-  { type: 'mcq', theme: 'recovery', topic: 'Dinlenme & Toparlanma', q: 'Antrenman sonrası eve döndüğünde gelişimini en çok ne destekler?', options: ['Su içmek, dengeli beslenmek ve güzel uyumak', 'Geç saate kadar ekran başında kalmak', 'Su içmeyi tamamen unutmak'], correct: 0, note: 'Toparlanma havuz dışında uyku ve beslenmeyle tamamlanır.' },
-  { type: 'mcq', theme: 'recovery', topic: 'Duygu Kontrolü', q: 'Ölçümde istediğin süre gelmezse antrenörün senden ne ister?', options: ['Hemen üzülüp pes etmeni', 'Bir hata arayıp bir sonraki denemeye odaklanmanı', 'Yüzmeyi bırakmanı'], correct: 1, note: 'Her ölçüm bir sonraki adım için veridir.' },
-  { type: 'mcq', theme: 'free_back', topic: 'Kulaç Uzunluğu', q: 'Aynı mesafeyi daha az kulaçla yüzmek neyi gösterir?', options: ['Yavaşladığını', 'Her kulaçta suyu daha verimli ittiğini', 'Yorulduğunu'], correct: 1, note: 'Az kulaçla aynı mesafe daha iyi tutuş demektir.' },
-  { type: 'mcq', theme: 'free_back', topic: 'Set İçi Odak', q: 'Antrenör "bugün tekniğe odaklanın" dediğinde önceliğin ne olmalı?', options: ['Arkadaşını geçmek', 'Vücut duruşunu ve el girişini temiz tutmak', 'Mümkün olduğunca çok sıçratmak'], correct: 1, note: 'Temiz teknik kalıcı hızın temelidir.' },
-  { type: 'mcq', theme: 'recovery', topic: 'Takım Ruhu', q: 'Aynı kulvardaki arkadaşın zor bir seti bitirdiğinde ne yaparsın?', options: ['Görmezden gelirsin', 'Kısa bir alkış veya "harika yüzdün" dersin', 'Süreyle dalga geçersin'], correct: 1, note: 'Kulvar enerjisi birlikte yükselir.' },
-  { type: 'ab', theme: 'breast_fly', topic: 'Kurbağalama Kuralı', q: 'Kurbağalama dönüşünde ve bitişte duvara nasıl dokunulmalıdır?', options: ['İki el aynı anda duvara değmelidir', 'Tek elle dokunmak yeterlidir'], correct: 0, note: 'Kurbağalamada dönüş ve bitişte iki elin aynı anda duvara değmesi zorunludur.' },
-  { type: 'ab', theme: 'breast_fly', topic: 'Kelebek Kuralı', q: 'Kelebek stilinde bacak hareketi nasıl olmalıdır?', options: ['İki bacak birlikte, simetrik yunus vuruşu', 'Serbestteki gibi sırayla tek tek'], correct: 0, note: 'Kelebekte bacaklar aynı anda hareket etmelidir; makas vuruşu diskalifiye sebebidir.' },
-  { type: 'mcq', theme: 'breast_fly', topic: 'Kurbağalama Sualtı', q: 'Kurbağalama çıkışında ve her dönüşte su altında kaç tam kol çekişi yapılabilir?', options: ['İstediğin kadar', 'Sadece 1 kol çekişi ve 1 kurbağalama ayağı', 'Hiç çekiş yapılmaz'], correct: 1, note: 'Kural gereği çıkış/dönüş sonrası su altında en fazla 1 kol çekişi + 1 ayak yapılır.' },
-  { type: 'ab', theme: 'rules', topic: 'Çıkış Kuralı', q: 'Hakem "Yerlerinize (Take your marks)" dedikten sonra ne yapmalısın?', options: ['Çıkış sinyali gelene kadar tamamen hareketsiz kalmak', 'Sinyali tahmin edip hafifçe öne sallanmak'], correct: 0, note: 'Sinyalden önce hareket etmek hatalı çıkış (diskalifiye) sebebidir.' },
-  { type: 'mcq', theme: 'rules', topic: 'Sualtı Mesafe Kuralı', q: 'Serbest, sırtüstü ve kelebekte su altında en fazla kaç metre gidilebilir?', options: ['10 metre', '15 metre', '25 metre'], correct: 1, note: '15 metre işaretine kadar başın su yüzeyini kırması zorunludur.' },
-  { type: 'ab', theme: 'rules', topic: 'Yarış Bitişi', q: 'Yarışı bitirdiğinde diğer kulvarlardaki sporcular hâlâ yüzüyorsa ne yapmalısın?', options: ['Hakem işareti gelene kadar kulvarında sakin kalmak', 'Hemen kulvar ipinin altından çıkıp yürümek'], correct: 0, note: 'Yarış bitmeden havuzdan çıkmak veya kulvar değiştirmek kurallara aykırıdır.' },
-  { type: 'mcq', theme: 'recovery', topic: 'Yarış Öncesi Beslenme', q: 'Antrenman veya yarıştan 1.5–2 saat önce nasıl beslenmek en iyisidir?', options: ['Ağır kızartma ve gazlı içecek', 'Hafif, sindirimi kolay karbonhidrat ve su', 'Hiçbir şey yemeden aç girmek'], correct: 1, note: 'Hafif bir öğün mideyi yormadan kasa temiz enerji sağlar.' },
-  { type: 'ab', theme: 'start', topic: 'Takla Dönüşü', q: 'Serbest takla dönüşünde duvardan itiş hangi yöne doğru başlar?', options: ['Sırtüstü / yan pozisyonda itip süzülürken karın üstüne dönmek', 'Önce tamamen dönüp sonra itmek'], correct: 0, note: 'Duvardan yan/sırtüstü itip ok gibi süzülürken dönmek en hızlı geçiştir.' }
-];
+const POOL_BY_ID = new Map(QUIZ_POOL.map(item => [item.id, item]));
+const WRONG_WAIT_DAYS = 3;   // yanlış yapılan soru bu kadar gün sonra tekrar gelir
+const RIGHT_WAIT_DAYS = 30;  // doğru yapılan soru bu süre boyunca gelmez
+
+function addDays_(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const x = new Date(y, m - 1, d + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
 
 function getDailyTheme(dateStr) {
   const parts = String(dateStr || '').split('-').map(Number);
@@ -95,25 +76,58 @@ function shuffleWithSeed(arr, seed) {
   return list;
 }
 
-function getDailyQuestions(accessCode, dateStr) {
-  const seed = hashSeed(`${dateStr}|${String(accessCode || '').toUpperCase()}`);
-  const theme = getDailyTheme(dateStr);
-  const allIndices = QUIZ_POOL.map((_, i) => i);
-
-  if (theme.key === 'mix') {
-    return shuffleWithSeed(allIndices, seed)
-      .slice(0, Math.min(DAILY_COUNT, QUIZ_POOL.length))
-      .map(idx => ({ idx, ...QUIZ_POOL[idx] }));
+// Günün soruları bir kez seçilip saklanır; gün içinde cevap verdikçe değişmez
+function getDailyQuestions(accessCode, dateStr, level) {
+  const code = String(accessCode || '').toUpperCase();
+  const store = loadStore();
+  const key = `${dateStr}_${code}`;
+  const session = store[key] || { answers: {}, counted: {}, replayMode: false };
+  const valid = Array.isArray(session.ids) && session.level === level && session.ids.every(id => POOL_BY_ID.has(id));
+  if (!valid) {
+    const picked = pickQuestions_(store[`hist_${code}`] || {}, code, dateStr, level);
+    session.ids = picked.ids;
+    session.again = picked.again;
+    session.level = level;
+    store[key] = session;
+    saveStore(store);
   }
+  return session.ids.map(id => ({ ...POOL_BY_ID.get(id), again: (session.again || []).includes(id) }));
+}
 
-  const themed = allIndices.filter(i => QUIZ_POOL[i].theme === theme.key);
-  const others = allIndices.filter(i => QUIZ_POOL[i].theme !== theme.key);
-  const picked = [
-    ...shuffleWithSeed(themed, seed),
-    ...shuffleWithSeed(others, seed ^ 0x9e3779b9)
-  ].slice(0, Math.min(DAILY_COUNT, QUIZ_POOL.length));
+function pickQuestions_(history, code, dateStr, level) {
+  const seed = hashSeed(`${dateStr}|${code}`);
+  const theme = getDailyTheme(dateStr);
+  const mine = QUIZ_POOL.filter(x => x.level === level);
+  // Tekrar zamanı gelen yanlışlar (en fazla 2)
+  const again = mine.filter(x => history[x.id]?.due && history[x.id].due <= dateStr)
+    .sort((a, b) => history[a.id].due.localeCompare(history[b.id].due))
+    .slice(0, 2).map(x => x.id);
+  const fresh = x => {
+    const h = history[x.id];
+    if (!h) return true;
+    if (h.due) return false; // yanlış yapıldı, bekleme süresinde
+    return addDays_(h.seen, RIGHT_WAIT_DAYS) <= dateStr;
+  };
+  const themed = mine.filter(x => theme.key === 'mix' || x.theme === theme.key);
+  const ids = [...again];
+  const fill = (list, s) => shuffleWithSeed(list.map(x => x.id), s).forEach(id => {
+    if (ids.length < DAILY_COUNT && !ids.includes(id)) ids.push(id);
+  });
+  // Her gün bir resimli soru (bu konuda yeni olan varsa)
+  if (ids.length < DAILY_COUNT) {
+    const pics = mine.filter(x => x.type === 'pic' && fresh(x));
+    if (pics.length && seed % 2 === 0) fill([pics[seed % pics.length]], seed);
+  }
+  fill(themed.filter(fresh), seed);
+  fill(mine.filter(fresh), seed ^ 0x9e3779b9);
+  // Havuz tükenirse en eski görülenler
+  fill(mine, seed ^ 0x51ed);
+  return { ids, again };
+}
 
-  return picked.map(idx => ({ idx, ...QUIZ_POOL[idx] }));
+// Şıkların ekrandaki sırası (doğru cevap hep aynı yerde durmasın)
+function optionOrder_(q, code, dateStr) {
+  return shuffleWithSeed(q.options.map((_, i) => i), hashSeed(`${code}|${dateStr}|${q.id}`));
 }
 
 function loadStore() {
@@ -133,6 +147,7 @@ function getActiveAthleteForQuiz_(state, isLifeguard) {
     a => String(a.accessCode || '').trim().toUpperCase() === code
   ) || state.athleteAuth.athlete || null;
   return {
+    level: ageLevel(ath),
     code,
     name: ath?.name || code
   };
@@ -181,7 +196,7 @@ async function syncQuizProgressToSheets(state, athleteName, code, dateStr, profi
   if (!code) return;
   const answers = session?.answers || {};
   const answeredToday = Object.keys(answers).length;
-  const correctToday = Object.entries(answers).filter(([qIdx, val]) => QUIZ_POOL[Number(qIdx)]?.correct === val).length;
+  const correctToday = Object.entries(answers).filter(([id, val]) => POOL_BY_ID.get(id)?.correct === val).length;
   try {
     const res = await postJson({
       action: 'save_quiz_progress',
@@ -196,6 +211,10 @@ async function syncQuizProgressToSheets(state, athleteName, code, dateStr, profi
       targetCorrect: TARGET_CORRECT
     });
 
+    if (res?.game) {
+      state.game = res.game;
+      document.dispatchEvent(new Event('yt:tasks'));
+    }
     const nextTotal = Math.max(Number(profile?.totalCorrect || 0), Number(res?.totalCorrect || 0));
     const entry = {
       accessCode: code,
@@ -251,7 +270,22 @@ function renderSwimTrackHtml(totalCorrect, streak) {
   `;
 }
 
+// "Haftam" kartı için bugünkü quiz durumu
+export function getQuizToday(state) {
+  const active = getActiveAthleteForQuiz_(state, false);
+  if (!active) return null;
+  const dateStr = todayIso();
+  const questions = getDailyQuestions(active.code, dateStr, active.level);
+  const store = loadStore();
+  const profile = getMergedQuizProfile_(state, active.code, store);
+  const answers = store[`${dateStr}_${active.code}`]?.answers || {};
+  const answered = questions.filter(x => answers[x.id] !== undefined).length;
+  return { total: DAILY_COUNT, answered: profile.serverTodayDone ? DAILY_COUNT : answered };
+}
+
 export function renderDailyQuiz(state, isLifeguard) {
+  // Çizim bittikten sonra "Haftam" kartı da güncellensin
+  queueMicrotask(() => document.dispatchEvent(new Event('yt:tasks')));
   const mount = document.getElementById('dailyQuizMount');
   if (!mount) return;
 
@@ -266,27 +300,27 @@ export function renderDailyQuiz(state, isLifeguard) {
   const dateStr = todayIso();
   const theme = getDailyTheme(dateStr);
   const sessionKey = `${dateStr}_${code}`;
+  const questions = getDailyQuestions(code, dateStr, active.level);
   const store = loadStore();
   const profile = getMergedQuizProfile_(state, code, store);
   const session = store[sessionKey] || { answers: {}, counted: {}, replayMode: false };
   const savedAnswers = session.answers || {};
   const isReplay = Boolean(session.replayMode);
 
-  const questions = getDailyQuestions(code, dateStr);
-  const answeredCount = questions.filter(q => savedAnswers[q.idx] !== undefined).length;
+  const answeredCount = questions.filter(q => savedAnswers[q.id] !== undefined).length;
   const feedbackQ = (activeFeedback && activeFeedback.sessionKey === sessionKey)
-    ? questions.find(q => q.idx === activeFeedback.qIdx)
+    ? questions.find(q => q.id === activeFeedback.qId)
     : null;
 
   const isDone = !feedbackQ && (
     answeredCount === questions.length ||
     (!isReplay && profile.serverTodayDone)
   );
-  const currentQ = feedbackQ || questions.find(q => savedAnswers[q.idx] === undefined) || questions[questions.length - 1];
-  const currentPos = questions.findIndex(q => q.idx === currentQ.idx) + 1;
-  const picked = savedAnswers[currentQ.idx];
+  const currentQ = feedbackQ || questions.find(q => savedAnswers[q.id] === undefined) || questions[questions.length - 1];
+  const currentPos = questions.findIndex(q => q.id === currentQ.id) + 1;
+  const picked = savedAnswers[currentQ.id];
   const showFeedback = Boolean(feedbackQ && picked !== undefined);
-  const localCorrectToday = questions.filter(q => savedAnswers[q.idx] === q.correct).length;
+  const localCorrectToday = questions.filter(q => savedAnswers[q.id] === q.correct).length;
   const correctToday = (!isReplay && answeredCount < questions.length && profile.serverTodayDone)
     ? profile.serverCorrectToday
     : localCorrectToday;
@@ -303,17 +337,21 @@ export function renderDailyQuiz(state, isLifeguard) {
         <div class="quiz-note ok"><strong>Antrenör Notu:</strong> Harika ısındın; bugün suya girdiğinde temiz duruş ve nefesi hatırla.</div>
         <div class="row" style="justify-content:flex-end;"><button type="button" class="mini" data-quiz-reset="1">Bugünü Tekrar Çöz</button></div>
       ` : `
-        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill">${isReplay ? 'Pratik Modu · ' : ''}${currentQ.type === 'ab' ? 'O mu, Bu mu?' : 'Senaryo'} · ${currentPos}/${questions.length}</span></div>
-        <div class="quiz-topic">${escapeHtml(theme.label)} · ${escapeHtml(currentQ.topic)}</div>
+        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill">${isReplay ? 'Pratik Modu · ' : ''}${currentQ.again ? '🔁 Tekrar · ' : ''}${currentQ.type === 'pic' ? 'Resimli' : currentQ.type === 'ab' ? 'O mu, Bu mu?' : 'Senaryo'} · ${currentPos}/${questions.length}</span></div>
+        <div class="quiz-topic">${escapeHtml(theme.label)}</div>
         <div class="quiz-question">${escapeHtml(currentQ.q)}</div>
-        <div class="quiz-options">
-          ${currentQ.options.map((opt, i) => {
+        <div class="quiz-options${currentQ.type === 'pic' ? ' quiz-pics' : ''}">
+          ${optionOrder_(currentQ, code, dateStr).map((i, pos) => {
             let cls = 'quiz-opt';
             if (showFeedback) {
               if (i === currentQ.correct) cls += ' is-correct';
               else if (i === picked) cls += ' is-wrong';
             }
-            return `<button type="button" class="${cls}" data-quiz-q="${currentQ.idx}" data-quiz-opt="${i}" ${showFeedback ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
+            const letter = pos === 0 ? 'A' : 'B';
+            const inner = currentQ.type === 'pic'
+              ? `${figureSvg(currentQ.options[i], `${letter} çizimi`)}<b>${letter}</b>`
+              : escapeHtml(currentQ.options[i]);
+            return `<button type="button" class="${cls}" data-quiz-q="${currentQ.id}" data-quiz-opt="${i}" ${showFeedback ? 'disabled' : ''}>${inner}</button>`;
           }).join('')}
         </div>
         ${showFeedback ? `
@@ -355,6 +393,9 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
       activeFeedback = null;
       const prevSession = store[sessionKey] || {};
       store[sessionKey] = {
+        ids: prevSession.ids,
+        again: prevSession.again,
+        level: prevSession.level,
         answers: {},
         counted: prevSession.counted || {},
         replayMode: true
@@ -371,30 +412,33 @@ export function bindDailyQuizEvents(state, isLifeguardFn) {
       return;
     }
 
-    const qIdx = Number(optBtn.getAttribute('data-quiz-q'));
+    const qId = optBtn.getAttribute('data-quiz-q');
     const chosen = Number(optBtn.getAttribute('data-quiz-opt'));
-    const qObj = QUIZ_POOL[qIdx];
+    const qObj = POOL_BY_ID.get(qId);
     if (!qObj) return;
 
     if (!store[sessionKey]) store[sessionKey] = { answers: {}, counted: {}, replayMode: false };
     const session = store[sessionKey];
     session.counted = session.counted || {};
 
-    if (session.answers[qIdx] === undefined) {
-      session.answers[qIdx] = chosen;
-      activeFeedback = { sessionKey, qIdx };
+    if (session.answers[qId] === undefined) {
+      session.answers[qId] = chosen;
+      activeFeedback = { sessionKey, qId };
+      if (!session.replayMode) {
+        const hist = store[`hist_${code}`] = store[`hist_${code}`] || {};
+        hist[qId] = chosen === qObj.correct ? { seen: dateStr } : { seen: dateStr, due: addDays_(dateStr, WRONG_WAIT_DAYS) };
+      }
 
       if (!session.replayMode) {
         profile.totalAnswered = (profile.totalAnswered || 0) + 1;
-        if (chosen === qObj.correct && !session.counted[qIdx]) {
+        if (chosen === qObj.correct && !session.counted[qId]) {
           profile.totalCorrect = (profile.totalCorrect || 0) + 1;
-          session.counted[qIdx] = true;
+          session.counted[qId] = true;
         }
         profile.lastDate = dateStr;
 
-        const questions = getDailyQuestions(code, dateStr);
-        const answeredCount = questions.filter(q => session.answers[q.idx] !== undefined).length;
-        if (answeredCount >= questions.length && profile.lastCompletedDate !== dateStr) {
+        const answeredCount = (session.ids || []).filter(id => session.answers[id] !== undefined).length;
+        if (answeredCount >= DAILY_COUNT && profile.lastCompletedDate !== dateStr) {
           const yesterday = getYesterdayIso(dateStr);
           profile.streak = profile.lastCompletedDate === yesterday ? (Number(profile.streak || 0) + 1) : 1;
           profile.lastCompletedDate = dateStr;
