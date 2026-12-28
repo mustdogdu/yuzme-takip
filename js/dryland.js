@@ -65,6 +65,19 @@ function getStorageKey_(code) {
   return `${DRYLAND_STORAGE_PREFIX}${String(code || '').trim().toUpperCase()}`;
 }
 
+// Verilen tarihin ait olduğu haftanın (Pazartesi başlar) numarası
+function weekKey_(dateStr) {
+  const p = String(dateStr || '').slice(0, 10).split('-').map(Number);
+  if (p.length !== 3 || p.some(n => !n)) return null;
+  const days = Math.floor(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+  return days - ((days + 3) % 7);
+}
+
+function isSameWeek_(a, b) {
+  const key = weekKey_(a);
+  return key !== null && key === weekKey_(b);
+}
+
 function readLocalDryland_(code, dateStr) {
   try {
     const raw = JSON.parse(localStorage.getItem(getStorageKey_(code)) || '{}');
@@ -79,7 +92,7 @@ function readLocalDryland_(code, dateStr) {
     return {
       date: dateStr,
       checkedIds: [],
-      weeklyDays: Number(raw?.weeklyDays || 0),
+      weeklyDays: isSameWeek_(raw?.date, dateStr) ? Number(raw?.weeklyDays || 0) : 0,
       totalDays: Number(raw?.totalDays || 0)
     };
   } catch (_) {
@@ -130,8 +143,9 @@ export function renderDailyDryland(state, isLifeguard) {
 
   const sheetRec = getSheetDrylandRecord_(state, active.code);
   const serverSummary = state.athleteAuth?.drylandSummary || null;
-  const sheetTodayDone = Boolean(sheetRec?.todayDone);
-  const authTodayDone = Boolean(serverSummary?.todayDone);
+  // Eski günden/haftadan kalan sunucu özeti bugüne ve bu haftaya sayılmaz
+  const sheetTodayDone = Boolean(sheetRec?.todayDone && sheetRec?.lastDate === today);
+  const authTodayDone = Boolean(serverSummary?.todayDone && serverSummary?.lastDate === today);
 
   let checkedSet = new Set(local.checkedIds);
   if ((sheetTodayDone || authTodayDone) && checkedSet.size < program.tasks.length) {
@@ -143,8 +157,8 @@ export function renderDailyDryland(state, isLifeguard) {
   const isDone = completedCount >= totalTasks || sheetTodayDone || authTodayDone;
 
   const weeklyDays = Math.max(
-    Number(sheetRec?.weeklyDays || 0),
-    Number(serverSummary?.weeklyDays || 0),
+    isSameWeek_(sheetRec?.lastDate, today) ? Number(sheetRec.weeklyDays || 0) : 0,
+    isSameWeek_(serverSummary?.lastDate, today) ? Number(serverSummary.weeklyDays || 0) : 0,
     Number(local.weeklyDays || 0),
     isDone ? 1 : 0
   );
@@ -253,6 +267,7 @@ export function bindDrylandEvents(state, isLifeguardFn) {
           const entry = {
             accessCode: active.code,
             athleteName: active.name,
+            lastDate: res.summary.lastDate || '',
             todayDone: Boolean(res.summary.todayDone ?? isDone),
             todayCompleted: completedCount,
             todayTotal: totalTasks,
