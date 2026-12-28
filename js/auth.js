@@ -1,4 +1,4 @@
-import { ATH_AUTH_KEY, AUTH_RESET_LOG_KEY, escapeHtml, getBasePath, postJson } from './config.js';
+import { ATH_AUTH_KEY, AUTH_RESET_LOG_KEY, COACH_WHATSAPP, LAST_CODE_KEY, REMEMBER_KEY, escapeHtml, getBasePath, postJson } from './config.js';
 
 let gateMode = 'login';
 
@@ -53,6 +53,9 @@ export function setGateMode(mode) {
   document.getElementById('gateHint').classList.toggle('hidden', !isAct);
   document.getElementById('gateActCode').classList.toggle('hidden', !isAct);
   document.getElementById('gateSubmit').textContent = isAct ? 'Hesabı Aktifleştir ve Gir' : 'Giriş Yap';
+  document.getElementById('gateForgot').classList.toggle('hidden', isAct);
+  document.getElementById('gatePass').placeholder = isAct ? 'Yeni şifreniz (en az 6 karakter)' : 'Şifreniz';
+  document.getElementById('gatePass').autocomplete = isAct ? 'new-password' : 'current-password';
   document.getElementById('gateMsg').classList.add('hidden');
 }
 function showGateError(msg) {
@@ -63,7 +66,26 @@ export function openAuthModal(state, targetTabAfter = 'athletes') {
   state.pendingTabAfterAuth = targetTabAfter;
   document.getElementById('gateMsg').classList.add('hidden');
   document.getElementById('authModalBackdrop').classList.remove('hidden');
-  document.getElementById('gateCode').focus();
+  setPasswordVisible(false);
+  const codeEl = document.getElementById('gateCode');
+  if (!codeEl.value) {
+    try { codeEl.value = localStorage.getItem(LAST_CODE_KEY) || ''; } catch (_) {}
+  }
+  document.getElementById(codeEl.value ? 'gatePass' : 'gateCode').focus();
+}
+function setPasswordVisible(visible) {
+  ['gatePass', 'gatePassConfirm'].forEach(id => { document.getElementById(id).type = visible ? 'text' : 'password'; });
+  const eye = document.getElementById('gateEye');
+  eye.textContent = visible ? '🙈' : '👁';
+  eye.setAttribute('aria-pressed', String(visible));
+  eye.setAttribute('aria-label', visible ? 'Şifreyi gizle' : 'Şifreyi göster');
+}
+function forgotPassword() {
+  const code = document.getElementById('gateCode').value.trim();
+  const text = `Merhaba hocam, Yüzme Takip şifremi unuttum. Şifremi sıfırlayabilir misiniz?` +
+    (code ? `\nErişim kodum: ${code}` : '\nÇocuğumun adı: ');
+  const phone = normalizeWhatsAppPhone(COACH_WHATSAPP);
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 export function closeAuthModal() {
   document.getElementById('authModalBackdrop').classList.add('hidden');
@@ -110,12 +132,24 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
   document.getElementById('authModalClose').addEventListener('click', closeAuthModal);
   document.getElementById('gateModeLogin').addEventListener('click', () => setGateMode('login'));
   document.getElementById('gateModeActivate').addEventListener('click', () => setGateMode('activate'));
+  document.getElementById('gateEye').addEventListener('click', () => setPasswordVisible(document.getElementById('gatePass').type === 'password'));
+  document.getElementById('gateForgot').addEventListener('click', forgotPassword);
+  ['gateCode', 'gateActCode', 'gatePass', 'gatePassConfirm', 'gateHint'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('gateSubmit').click(); }
+    });
+  });
   document.getElementById('gateSubmit').addEventListener('click', async () => {
+    const submit = document.getElementById('gateSubmit');
+    if (submit.disabled) return;
     const accessCode = document.getElementById('gateCode').value.trim().toUpperCase();
     const password = document.getElementById('gatePass').value;
     const confirmPass = document.getElementById('gatePassConfirm').value;
     const recoveryHint = document.getElementById('gateHint').value.trim();
     if (!accessCode || !password) return showGateError('Erişim kodu ve şifre zorunludur.');
+    const idleLabel = submit.textContent;
+    const busy = label => { submit.disabled = true; submit.textContent = label; };
+    document.getElementById('gateMsg').classList.add('hidden');
     try {
       let role = 'athlete';
       if (gateMode === 'activate') {
@@ -123,16 +157,19 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
         if (password !== confirmPass) return showGateError('Şifreler eşleşmiyor.');
         const activationCode = document.getElementById('gateActCode').value.trim();
         if (!activationCode) return showGateError('Aktivasyon kodu zorunludur. Antrenörünüzden isteyin.');
+        busy('Aktifleştiriliyor…');
         const actRes = await postJson({ action: 'activate_athlete_auth', accessCode, password, recoveryHint, activationCode });
         role = actRes.role || 'athlete';
       }
-      const verRes = await postJson({ action: 'verify_athlete_auth', accessCode, password });
+      busy('Giriş yapılıyor…');
+      const remember = document.getElementById('gateRemember').checked;
+      const verRes = await postJson({ action: 'verify_athlete_auth', accessCode, password, remember });
       const resolvedRole = verRes.role || role;
       const ownAthlete = (resolvedRole !== 'lifeguard' && Array.isArray(verRes.athletes) && verRes.athletes.length)
         ? verRes.athletes[0]
         : null;
       const session = {
-        accessCode,
+        accessCode: verRes.accessCode || accessCode,
         role: resolvedRole,
         sessionToken: String(verRes.sessionToken || ''),
         athlete: ownAthlete,
@@ -141,13 +178,28 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
         verified: true
       };
       sessionStorage.setItem(ATH_AUTH_KEY, JSON.stringify(session));
+      try {
+        localStorage.setItem(LAST_CODE_KEY, session.accessCode);
+        // "L." ile başlayan anahtar, sunucunun uzun süreli oturum verdiğini gösterir
+        if (session.sessionToken.startsWith('L.')) {
+          localStorage.setItem(REMEMBER_KEY, JSON.stringify({ accessCode: session.accessCode, role: session.role, sessionToken: session.sessionToken }));
+        } else localStorage.removeItem(REMEMBER_KEY);
+      } catch (_) {}
+      document.getElementById('gatePass').value = '';
+      document.getElementById('gatePassConfirm').value = '';
       state.athleteAuth = session;
       if (Array.isArray(verRes.athletes) && verRes.athletes.length) state.athletes = verRes.athletes;
       if (verRes.quizSummary) state.quizProgress = [verRes.quizSummary];
       if (verRes.drylandSummary) state.drylandProgress = [verRes.drylandSummary];
       closeAuthModal();
       await onAuthenticated();
-    } catch (e) { showGateError(e.message); }
+    } catch (e) {
+      showGateError(e?.name === 'AbortError' ? 'Sunucu yanıt vermedi. Lütfen tekrar deneyin.' : e.message);
+    } finally {
+      submit.disabled = false;
+      // Başarısızsa düğme eski yazısına döner
+      if (submit.textContent.endsWith('…')) submit.textContent = idleLabel;
+    }
   });
   document.getElementById('resetAuthBtn').addEventListener('click', async () => {
     const code = document.getElementById('resetCodeInput').value.trim().toUpperCase();
