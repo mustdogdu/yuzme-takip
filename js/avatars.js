@@ -1,5 +1,5 @@
 // Sporcu karakterleri, baraj kahramanları, çerçeveler ve Dolabım. Fotoğraf kullanılmaz.
-import { computePoints } from './badges.js';
+import { computePoints, gameFor } from './badges.js';
 import { escapeHtml, isLaunched, postJson } from './config.js';
 
 // [kimlik, ad, açılacağı puan, zemin, çizim]
@@ -44,7 +44,27 @@ const HERO_RULE = {
   simsek: p => has(p, '50ser', '100ser'), geceyunusu: p => has(p, '50sirt', '100sirt'),
   ninja: p => has(p, '50kur'), efsane: p => p.length >= 5
 };
-const BY_ID = new Map([...AVATARS.map(a => [a[0], [a[3], a[4]]]), ...HEROES.map(h => [h[0], [h[3], h[4]]])]);
+// Takım sandığı ödülü
+const TEAM = ['altinbalina', 'Altın Balina', 'Takım sandığı', '#1e3a8a', "<path d=\"M100 56q0-30-26-34M100 56q0-30 26-34M100 56v-38\" stroke=\"#fff\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M18 200Q10 62 100 60Q190 62 182 200Z\" fill=\"#f59e0b\"/><path d=\"M36 200Q40 136 100 136T164 200Z\" fill=\"#fef3c7\"/><path d=\"M62 158v42M100 150v50M138 158v42\" stroke=\"#93c5fd\" stroke-width=\"4\"/><circle cx=\"56\" cy=\"104\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"59\" cy=\"101\" r=\"3\" fill=\"#fff\"/><circle cx=\"144\" cy=\"104\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"147\" cy=\"101\" r=\"3\" fill=\"#fff\"/><circle cx=\"62\" cy=\"124\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"124\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M82 116Q100 132 118 116\" stroke=\"#1e293b\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M40 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z\" fill=\"#fff\"/>"];
+// Antrenör özel: puanla açılmaz, yalnızca hediye edilir  [kimlik, ad, anlattığı beceri, zemin, çizim]
+const SPECIALS = [
+  ["kelebekustasi", "Kelebek Ustası", "kelebek stili", "#4c1d95", "<path d=\"M96 120C60 20 4 30 14 84C18 112 40 116 62 116C30 126 26 180 66 176C86 172 94 146 96 130Z\" fill=\"#f472b6\" stroke=\"#fbcfe8\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M104 120C140 20 196 30 186 84C182 112 160 116 138 116C170 126 174 180 134 176C114 172 106 146 104 130Z\" fill=\"#f472b6\" stroke=\"#fbcfe8\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"44\" cy=\"70\" r=\"9\" fill=\"#fde047\" /><circle cx=\"156\" cy=\"70\" r=\"9\" fill=\"#fde047\" /><g transform=\"translate(18.000000000000004 36.00000000000001) scale(0.82)\"><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#7c3aed\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#ffd7b5\"/><path d=\"M50 90Q28 150 52 172Q70 160 66 120ZM150 90Q172 150 148 172Q130 160 134 120Z\" fill=\"#3f2a1d\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#ffd7b5\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#ffd7b5\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#ffd7b5\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#7c3aed\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#f0abfc\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M50 72Q100 56 150 72\" stroke=\"#fbbf24\" stroke-width=\"6\" fill=\"none\"/><ellipse cx=\"80\" cy=\"68\" rx=\"17\" ry=\"12\" fill=\"#bae6fd\" stroke=\"#fbbf24\" stroke-width=\"6\"/><ellipse cx=\"120\" cy=\"68\" rx=\"17\" ry=\"12\" fill=\"#bae6fd\" stroke=\"#fbbf24\" stroke-width=\"6\"/><circle cx=\"80\" cy=\"108\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"83\" cy=\"105\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"108\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"123\" cy=\"105\" r=\"3\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M80 132Q100 162 120 132Z\" fill=\"#1e293b\"/><path d=\"M90 143Q100 136 110 143Q100 150 90 143\" fill=\"#fb7185\"/></g>"],
+  ["okdurusu", "Ok Duruşu", "streamline (ok duruşu)", "#0369a1", "<path d=\"M20 60v60M36 30v50M180 60v60M164 30v50\" fill=\"none\" stroke=\"#bae6fd\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M58 150Q44 70 94 18M142 150Q156 70 106 18\" fill=\"none\" stroke=\"#c68a5e\" stroke-width=\"17\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M100 0L84 22h32Z\" fill=\"#fde047\" /><g transform=\"translate(18.000000000000004 36.00000000000001) scale(0.82)\"><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#0f172a\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#c68a5e\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#c68a5e\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#c68a5e\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#c68a5e\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#0f172a\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#38bdf8\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M45 100Q100 86 155 100\" stroke=\"#38bdf8\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"77\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#38bdf8\" stroke-width=\"7\"/><circle cx=\"77\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"80\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"123\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#38bdf8\" stroke-width=\"7\"/><circle cx=\"123\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"126\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M82 132Q100 148 118 132\" stroke=\"#1e293b\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/></g>"],
+  ["yuksekdirsek", "Yüksek Dirsek", "çekiş tekniği", "#0f766e", "<g transform=\"translate(3.552713678800501e-15 32.00000000000001) scale(0.84)\"><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#dc2626\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#e8ad80\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#e8ad80\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#e8ad80\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#e8ad80\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#dc2626\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#fff\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M45 100Q100 86 155 100\" stroke=\"#1e3a8a\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"77\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#1e3a8a\" stroke-width=\"7\"/><circle cx=\"77\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"80\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"123\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#1e3a8a\" stroke-width=\"7\"/><circle cx=\"123\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"126\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M80 132Q100 162 120 132Z\" fill=\"#1e293b\"/><path d=\"M90 143Q100 136 110 143Q100 150 90 143\" fill=\"#fb7185\"/></g><path d=\"M132 176L178 82L142 34\" fill=\"none\" stroke=\"#e8ad80\" stroke-width=\"19\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"140\" cy=\"32\" r=\"13\" fill=\"#e8ad80\" /><path d=\"M186 62q10 18 4 36M158 24q16 2 24 14\" fill=\"none\" stroke=\"#99f6e4\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />"],
+  ["ayakmotoru", "Ayak Motoru", "güçlü ayak vuruşu", "#0ea5e9", "<path d=\"M46 168Q10 120 30 96Q34 132 62 148ZM154 168Q190 120 170 96Q166 132 138 148Z\" fill=\"#fff\" opacity=\".85\"/><circle cx=\"100\" cy=\"96\" r=\"56\" fill=\"#facc15\" /><path d=\"M45 78Q100 64 155 78\" stroke=\"#1d4ed8\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"77\" cy=\"84\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#1d4ed8\" stroke-width=\"7\"/><circle cx=\"77\" cy=\"85\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"80\" cy=\"82\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"123\" cy=\"84\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#1d4ed8\" stroke-width=\"7\"/><circle cx=\"123\" cy=\"85\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"126\" cy=\"82\" r=\"2.5\" fill=\"#fff\"/><path d=\"M70 108Q100 100 130 108Q124 134 100 136Q76 134 70 108Z\" fill=\"#f97316\" /><path d=\"M10 176q18-26 36 0t36 0t36 0t36 0t36 0v24H10Z\" fill=\"#e0f2fe\" /><circle cx=\"30\" cy=\"140\" r=\"6\" fill=\"#fff\" /><circle cx=\"172\" cy=\"146\" r=\"8\" fill=\"#fff\" />"],
+  ["nefesustasi", "Nefes Ustası", "nefes tekniği", "#155e75", "<g transform=\"translate(4.000000000000002 28.000000000000004) scale(0.86)\"><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#0891b2\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#ffd7b5\"/><path d=\"M50 90Q28 150 52 172Q70 160 66 120ZM150 90Q172 150 148 172Q130 160 134 120Z\" fill=\"#6b3e1f\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#ffd7b5\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#ffd7b5\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#ffd7b5\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#0891b2\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#a5f3fc\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M50 72Q100 56 150 72\" stroke=\"#f43f5e\" stroke-width=\"6\" fill=\"none\"/><ellipse cx=\"80\" cy=\"68\" rx=\"17\" ry=\"12\" fill=\"#bae6fd\" stroke=\"#f43f5e\" stroke-width=\"6\"/><ellipse cx=\"120\" cy=\"68\" rx=\"17\" ry=\"12\" fill=\"#bae6fd\" stroke=\"#f43f5e\" stroke-width=\"6\"/><circle cx=\"80\" cy=\"108\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"83\" cy=\"105\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"108\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"123\" cy=\"105\" r=\"3\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M82 132Q100 148 118 132\" stroke=\"#1e293b\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/></g><path d=\"M138 138h22V52\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"170\" cy=\"34\" r=\"13\" fill=\"none\" stroke=\"#cffafe\" stroke-width=\"4\"/><circle cx=\"146\" cy=\"22\" r=\"8\" fill=\"none\" stroke=\"#cffafe\" stroke-width=\"4\"/><circle cx=\"184\" cy=\"66\" r=\"7\" fill=\"none\" stroke=\"#cffafe\" stroke-width=\"4\"/><circle cx=\"36\" cy=\"40\" r=\"10\" fill=\"none\" stroke=\"#cffafe\" stroke-width=\"4\"/><circle cx=\"22\" cy=\"76\" r=\"6\" fill=\"none\" stroke=\"#cffafe\" stroke-width=\"4\"/>"],
+  ["takladonusu", "Takla Dönüşü", "hızlı dönüş", "#312e81", "<path d=\"M100 14A86 86 0 1 1 22 64\" fill=\"none\" stroke=\"#fbbf24\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M6 82L20 40L50 72Z\" fill=\"#fbbf24\" /><g transform=\"translate(30.000000000000004 42.00000000000001) scale(0.7)\"><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#4f46e5\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#c68a5e\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#c68a5e\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#c68a5e\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#c68a5e\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#4f46e5\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#c7d2fe\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M45 100Q100 86 155 100\" stroke=\"#22d3ee\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"77\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#22d3ee\" stroke-width=\"7\"/><circle cx=\"77\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"80\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"123\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#22d3ee\" stroke-width=\"7\"/><circle cx=\"123\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"126\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M80 132Q100 162 120 132Z\" fill=\"#1e293b\"/><path d=\"M90 143Q100 136 110 143Q100 150 90 143\" fill=\"#fb7185\"/></g>"],
+  ["roketcikis", "Roket Çıkış", "start çıkışı", "#1e1b4b", "<path d=\"M70 172Q100 216 130 172Z\" fill=\"#f97316\" /><path d=\"M84 172Q100 198 116 172Z\" fill=\"#fde047\" /><path d=\"M58 118L30 176L62 164ZM142 118L170 176L138 164Z\" fill=\"#ef4444\" /><path d=\"M100 8Q158 50 142 170H58Q42 50 100 8Z\" fill=\"#f1f5f9\" /><path d=\"M100 8Q122 24 132 46H68Q78 24 100 8Z\" fill=\"#ef4444\" /><path d=\"M45 84Q100 70 155 84\" stroke=\"#0f172a\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"78\" cy=\"90\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#0f172a\" stroke-width=\"7\"/><circle cx=\"78\" cy=\"91\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"81\" cy=\"88\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"122\" cy=\"90\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#0f172a\" stroke-width=\"7\"/><circle cx=\"122\" cy=\"91\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"125\" cy=\"88\" r=\"2.5\" fill=\"#fff\"/><path d=\"M80 122Q100 152 120 122Z\" fill=\"#1e293b\"/><path d=\"M90 133Q100 126 110 133Q100 140 90 133\" fill=\"#fb7185\"/><circle cx=\"24\" cy=\"40\" r=\"3\" fill=\"#fff\" /><circle cx=\"176\" cy=\"60\" r=\"3\" fill=\"#fff\" /><circle cx=\"38\" cy=\"100\" r=\"3\" fill=\"#fff\" /><circle cx=\"164\" cy=\"24\" r=\"3\" fill=\"#fff\" />"],
+  ["sonmetre", "Son Metre Aslanı", "bitiş atağı", "#7c2d12", "<circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(0 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(30 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(60 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(90 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(120 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(150 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(180 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(210 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(240 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(270 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(300 100 106)\"/><circle cx=\"100\" cy=\"24\" r=\"24\" fill=\"#c2410c\" transform=\"rotate(330 100 106)\"/><circle cx=\"100\" cy=\"106\" r=\"66\" fill=\"#fbbf24\" /><circle cx=\"52\" cy=\"54\" r=\"14\" fill=\"#fbbf24\" /><circle cx=\"148\" cy=\"54\" r=\"14\" fill=\"#fbbf24\" /><path d=\"M45 88Q100 74 155 88\" stroke=\"#dc2626\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"75\" cy=\"94\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#dc2626\" stroke-width=\"7\"/><circle cx=\"75\" cy=\"95\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"78\" cy=\"92\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"125\" cy=\"94\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#dc2626\" stroke-width=\"7\"/><circle cx=\"125\" cy=\"95\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"128\" cy=\"92\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"100\" cy=\"138\" rx=\"32\" ry=\"24\" fill=\"#fef3c7\"/><path d=\"M86 124h28l-14 14Z\" fill=\"#7c2d12\" /><path d=\"M84 146q16 18 32 0Z\" fill=\"#1e293b\" />"],
+  ["tempoustasi", "Tempo Ustası", "tempo / ritim", "#064e3b", "<path d=\"M100 34V16M82 14h36M152 52l14-12\" fill=\"none\" stroke=\"#e2e8f0\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"100\" cy=\"114\" r=\"76\" fill=\"#e2e8f0\" /><circle cx=\"100\" cy=\"114\" r=\"63\" fill=\"#fff\" /><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(0 100 114)\"/><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(45 100 114)\"/><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(90 100 114)\"/><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(135 100 114)\"/><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(180 100 114)\"/><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(225 100 114)\"/><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(270 100 114)\"/><path d=\"M100 56v10\" stroke=\"#94a3b8\" stroke-width=\"5\" transform=\"rotate(315 100 114)\"/><path d=\"M100 114L132 76\" fill=\"none\" stroke=\"#ef4444\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"78\" cy=\"108\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"81\" cy=\"105\" r=\"3\" fill=\"#fff\"/><circle cx=\"122\" cy=\"108\" r=\"8.5\" fill=\"#1e293b\"/><circle cx=\"125\" cy=\"105\" r=\"3\" fill=\"#fff\"/><circle cx=\"62\" cy=\"132\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"132\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M80 138Q100 168 120 138Z\" fill=\"#1e293b\"/><path d=\"M90 149Q100 142 110 149Q100 156 90 149\" fill=\"#fb7185\"/>"],
+  ["kulacmakinesi", "Kulaç Makinesi", "güç ve dayanıklılık", "#334155", "<path d=\"M46 162Q6 130 24 70M154 162Q194 130 176 70\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"17\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"24\" cy=\"66\" r=\"15\" fill=\"#38bdf8\" /><circle cx=\"176\" cy=\"66\" r=\"15\" fill=\"#38bdf8\" /><path d=\"M54 200v-30h92v30Z\" fill=\"#64748b\" /><path d=\"M100 40V18\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"100\" cy=\"16\" r=\"9\" fill=\"#ef4444\" /><rect x=\"46\" y=\"44\" width=\"108\" height=\"112\" rx=\"26\" fill=\"#cbd5e1\"/><rect x=\"58\" y=\"70\" width=\"84\" height=\"44\" rx=\"20\" fill=\"#0f172a\"/><circle cx=\"80\" cy=\"92\" r=\"10\" fill=\"#22d3ee\" /><circle cx=\"120\" cy=\"92\" r=\"10\" fill=\"#22d3ee\" /><path d=\"M76 134h48M88 128v12M100 128v12M112 128v12\" fill=\"none\" stroke=\"#475569\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />"],
+  ["taktikbaykusu", "Taktik Baykuşu", "yarış taktiği", "#78350f", "<path d=\"M40 200Q22 70 56 34L76 56Q100 48 124 56L144 34Q178 70 160 200Z\" fill=\"#a16207\" /><path d=\"M62 200Q56 130 100 128Q144 130 138 200Z\" fill=\"#fef3c7\" /><circle cx=\"72\" cy=\"94\" r=\"31\" fill=\"#fff\" /><circle cx=\"128\" cy=\"94\" r=\"31\" fill=\"#fff\" /><circle cx=\"72\" cy=\"94\" r=\"13\" fill=\"#1e293b\" /><circle cx=\"128\" cy=\"94\" r=\"13\" fill=\"#1e293b\" /><circle cx=\"77\" cy=\"89\" r=\"4\" fill=\"#fff\" /><circle cx=\"133\" cy=\"89\" r=\"4\" fill=\"#fff\" /><path d=\"M72 62a32 32 0 1 0 1 0M128 62a32 32 0 1 0 1 0M103 90h-6\" fill=\"none\" stroke=\"#1d4ed8\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M88 112h24l-12 20Z\" fill=\"#f59e0b\" /><path d=\"M68 140Q100 176 132 140\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><rect x=\"86\" y=\"156\" width=\"30\" height=\"18\" rx=\"9\" fill=\"#e2e8f0\"/>"],
+  ["flamingo", "Duruş Flamingosu", "vücut duruşu / denge", "#0e7490", "<path d=\"M94 146v46M94 192h18\" fill=\"none\" stroke=\"#fb7185\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M112 140l24 20l-28 8\" fill=\"none\" stroke=\"#fb7185\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><ellipse cx=\"96\" cy=\"124\" rx=\"50\" ry=\"34\" fill=\"#f472b6\"/><path d=\"M128 112Q170 86 130 62Q96 46 108 34\" fill=\"none\" stroke=\"#f472b6\" stroke-width=\"19\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"106\" cy=\"40\" r=\"25\" fill=\"#f472b6\" /><path d=\"M86 36Q56 38 58 66Q70 52 90 54Z\" fill=\"#fff\" /><path d=\"M58 66Q58 50 70 48L72 56Q62 58 58 66Z\" fill=\"#1e293b\" /><circle cx=\"104\" cy=\"34\" r=\"6\" fill=\"#1e293b\" /><circle cx=\"106\" cy=\"32\" r=\"2\" fill=\"#fff\" /><path d=\"M74 118q26 28 60 4\" fill=\"none\" stroke=\"#db2777\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />"],
+  ["dokunusustasi", "Dokunuş Ustası", "duvara dokunuş", "#1e3a8a", "<rect x=\"166\" y=\"0\" width=\"34\" height=\"200\" fill=\"#e2e8f0\"/><path d=\"M166 40h34M166 80h34M166 120h34M166 160h34\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><g transform=\"translate(-5.9999999999999964 32.00000000000001) scale(0.84)\"><path d=\"M42 200Q48 158 100 158T158 200Z\" fill=\"#059669\"/><path d=\"M86 150h28v18q-14 10-28 0Z\" fill=\"#ffd7b5\"/><circle cx=\"49\" cy=\"108\" r=\"10\" fill=\"#ffd7b5\"/><circle cx=\"151\" cy=\"108\" r=\"10\" fill=\"#ffd7b5\"/><ellipse cx=\"100\" cy=\"103\" rx=\"52\" ry=\"56\" fill=\"#ffd7b5\"/><path d=\"M47 92Q45 38 100 36Q155 38 153 92Q128 68 100 70Q72 68 47 92Z\" fill=\"#059669\"/><path d=\"M62 58Q100 34 138 58\" stroke=\"#a7f3d0\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M45 100Q100 86 155 100\" stroke=\"#f59e0b\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"77\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#f59e0b\" stroke-width=\"7\"/><circle cx=\"77\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"80\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"123\" cy=\"106\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#f59e0b\" stroke-width=\"7\"/><circle cx=\"123\" cy=\"107\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"126\" cy=\"104\" r=\"2.5\" fill=\"#fff\"/><circle cx=\"62\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><circle cx=\"138\" cy=\"128\" r=\"9\" fill=\"#fb7185\" opacity=\".45\"/><path d=\"M80 132Q100 162 120 132Z\" fill=\"#1e293b\"/><path d=\"M90 143Q100 136 110 143Q100 150 90 143\" fill=\"#fb7185\"/></g><path d=\"M116 172Q150 140 160 70\" fill=\"none\" stroke=\"#ffd7b5\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"160\" cy=\"64\" r=\"13\" fill=\"#ffd7b5\" /><path d=\"M150 30l5 11 12 1-9 9 3 12-11-6-11 6 3-12-9-9 12-1Z\" fill=\"#fde047\" />"],
+  ["vatoz", "Dalış Vatozu", "su altı vuruşu", "#082f49", "<path d=\"M100 150Q96 180 126 196\" fill=\"none\" stroke=\"#475569\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M100 40Q130 40 140 70Q176 80 196 132Q150 120 134 152Q118 170 100 168Q82 170 66 152Q50 120 4 132Q24 80 60 70Q70 40 100 40Z\" fill=\"#475569\" /><path d=\"M76 100Q100 92 124 100Q122 150 100 152Q78 150 76 100Z\" fill=\"#e2e8f0\" /><path d=\"M45 72Q100 58 155 72\" stroke=\"#22d3ee\" stroke-width=\"7\" fill=\"none\"/><ellipse cx=\"73\" cy=\"78\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#22d3ee\" stroke-width=\"7\"/><circle cx=\"73\" cy=\"79\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"76\" cy=\"76\" r=\"2.5\" fill=\"#fff\"/><ellipse cx=\"127\" cy=\"78\" rx=\"19\" ry=\"15\" fill=\"#e0f2fe\" stroke=\"#22d3ee\" stroke-width=\"7\"/><circle cx=\"127\" cy=\"79\" r=\"7\" fill=\"#1e293b\"/><circle cx=\"130\" cy=\"76\" r=\"2.5\" fill=\"#fff\"/><path d=\"M82 116Q100 132 118 116\" stroke=\"#1e293b\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"30\" cy=\"42\" r=\"8\" fill=\"none\" stroke=\"#7dd3fc\" stroke-width=\"3\"/><circle cx=\"172\" cy=\"36\" r=\"11\" fill=\"none\" stroke=\"#7dd3fc\" stroke-width=\"3\"/><circle cx=\"154\" cy=\"16\" r=\"5\" fill=\"none\" stroke=\"#7dd3fc\" stroke-width=\"3\"/>"]
+];
+const SPECIAL_IDS = new Set(SPECIALS.map(x => x[0]));
+const BY_ID = new Map([[TEAM[0], [TEAM[3], TEAM[4]]], ...SPECIALS.map(x => [x[0], [x[3], x[4]]]), ...AVATARS.map(a => [a[0], [a[3], a[4]]]), ...HEROES.map(h => [h[0], [h[3], h[4]]])]);
 
 const EGG_POINTS = 300;
 const SLOTS = { cap: 'Bone', goggle: 'Gözlük', crown: 'Taç' };
@@ -77,7 +97,7 @@ const GOGGLE_ON = { ...CAP_ON, prens: 10, prenses: 10, kral: 8, kralice: 8, efsa
 const CROWN_Y = {
   yildiz: 48, dalga: 48, turbo: 48, inci: 48, roket: 48, mercan: 48, super: 48, denizkizi: 48,
   yunus: 66, penguen: 54, fok: 60, kaplumbaga: 56, kurbaga: 72, yengec: 98, ahtapot: 50, balik: 62, denizati: 40,
-  kopekbaligi: 62, balonbaligi: 44, denizanasi: 48, balina: 70, simsek: 62, geceyunusu: 66, ninja: 58
+  altinbalina: 70, kopekbaligi: 62, balonbaligi: 44, denizanasi: 48, balina: 70, simsek: 62, geceyunusu: 66, ninja: 58
 };
 
 const piece = (slot, id) => ITEMS[slot].find(x => x[0] === id);
@@ -87,6 +107,7 @@ export function avatarSrc(a) {
   const id = a && a.avatar;
   const art = isLaunched() && BY_ID.get(String(id || ''));
   if (!art) return '';
+  if (!a.preview && HERO_RULE[id] && Array.isArray(a.passed) && !HERO_RULE[id](a.passed)) return '';
   let body = art[1];
   const cap = piece('cap', a.cap), goggle = piece('goggle', a.goggle), crown = piece('crown', a.crown);
   if (cap && id in CAP_ON) body += `<g transform="translate(0 ${CAP_ON[id]})">${cap[2]}</g>`;
@@ -94,6 +115,8 @@ export function avatarSrc(a) {
   if (crown && id in CROWN_Y) body += `<g transform="translate(0 ${CROWN_Y[id] - 48})">${crown[2]}</g>`;
   const ring = frameColor(a.passed || []);
   if (ring) body += `<circle cx="100" cy="100" r="94" fill="none" stroke="${ring}" stroke-width="12"/>`;
+  // Özel karakter işareti (baraj çerçevesi varsa onun içinde)
+  if (SPECIAL_IDS.has(id)) body += `<circle cx="100" cy="100" r="${ring ? 84 : 94}" fill="none" stroke="#e879f9" stroke-width="${ring ? 5 : 9}" stroke-dasharray="26 8"/>`;
   return svgUri(art[0], body);
 }
 function svgUri(bg, body) {
@@ -118,6 +141,8 @@ export function unlocks(state, athlete) {
   const points = computePoints(state, code).total;
   const passed = athlete.passed || [];
   const eggs = eggOrder(code);
+  const game = gameFor(state, code) || {};
+  const gifts = game.gifts || [];
   return {
     points,
     next: AVATARS.find(a => a[2] > points) || null,
@@ -125,19 +150,21 @@ export function unlocks(state, athlete) {
     ids: [
       ...AVATARS.filter(a => a[2] <= points).map(a => a[0]),
       ...HEROES.filter(h => HERO_RULE[h[0]](passed)).map(h => h[0]),
-      ...eggs.slice(0, Math.floor(points / EGG_POINTS))
+      ...eggs.slice(0, Math.floor(points / EGG_POINTS)),
+      ...gifts.filter(g => g.type !== 'star').map(g => g.value),
+      ...(game.chest?.won ? [TEAM[0]] : [])
     ]
   };
 }
 const nameOf = key => {
   if (key.includes(':')) { const [slot, id] = key.split(':'); return piece(slot, id)[1]; }
-  return (AVATARS.find(a => a[0] === key) || HEROES.find(h => h[0] === key))[1];
+  return (AVATARS.find(a => a[0] === key) || HEROES.find(h => h[0] === key) || SPECIALS.find(x => x[0] === key) || TEAM)[1];
 };
 const previewSrc = (athlete, key) => {
-  if (!key.includes(':')) return avatarSrc({ ...athlete, avatar: key, cap: '', goggle: '', crown: '', passed: [] });
+  if (!key.includes(':')) return avatarSrc({ ...athlete, avatar: key, cap: '', goggle: '', crown: '', passed: [], preview: true });
   const [slot, id] = key.split(':');
   const base = athlete.avatar && athlete.avatar in (slot === 'cap' ? CAP_ON : slot === 'goggle' ? GOGGLE_ON : CROWN_Y) ? athlete.avatar : 'yildiz';
-  return avatarSrc({ avatar: base, cap: '', goggle: '', crown: '', [slot]: id, passed: [] });
+  return avatarSrc({ avatar: base, cap: '', goggle: '', crown: '', [slot]: id, passed: [], preview: true });
 };
 
 const removeEl = id => document.getElementById(id)?.remove();
@@ -162,7 +189,9 @@ function openWardrobe(state, code, onChange, tab = 'avatar') {
     const open = new Set(u.ids);
     let grid;
     if (tab === 'avatar') {
-      grid = `<h4>Baraj kahramanları</h4><div class="ap-grid">${HEROES.map(h => card(h[0], athlete.avatar === h[0], open.has(h[0]), `🔒 ${h[2]}`, previewSrc(athlete, h[0]))).join('')}</div>` +
+      grid = `<h4>Takım ödülü</h4><div class="ap-grid">${card(TEAM[0], athlete.avatar === TEAM[0], open.has(TEAM[0]), '🔒 Takım sandığı', previewSrc(athlete, TEAM[0]))}</div>` +
+        `<h4>Antrenör özel</h4><div class="ap-grid">${SPECIALS.map(x => card(x[0], athlete.avatar === x[0], open.has(x[0]), `🎁 ${x[2]}`, previewSrc(athlete, x[0]))).join('')}</div>` +
+        `<h4>Baraj kahramanları</h4><div class="ap-grid">${HEROES.map(h => card(h[0], athlete.avatar === h[0], open.has(h[0]), `🔒 ${h[2]}`, previewSrc(athlete, h[0]))).join('')}</div>` +
         `<h4>Karakterler</h4><div class="ap-grid">${AVATARS.map(a => card(a[0], athlete.avatar === a[0], open.has(a[0]), `🔒 ${a[2]} puan`, previewSrc(athlete, a[0]))).join('')}</div>`;
     } else {
       const allowed = tab === 'cap' ? CAP_ON : tab === 'goggle' ? GOGGLE_ON : CROWN_Y;
@@ -219,11 +248,96 @@ export function renderHeroLine(state, athlete, onChange) {
   const prev = u.next ? Math.max(0, ...AVATARS.filter(a => a[2] <= u.points).map(a => a[2])) : 0;
   const pct = u.next ? Math.round((u.points - prev) / (u.next[2] - prev) * 100) : 100;
   const src = avatarSrc(athlete);
+  const game = state.game;
+  const gifts = game.gifts || [];
+  const stars = gifts.filter(g => g.type === 'star').length;
+  const chips = [`🔥 Görev serisi: ${game.streak || 0} gün`,
+    game.season.record ? `🏹 Rekor Avcısı ×${game.season.record}` : '',
+    stars ? `⭐ ${stars} antrenör yıldızı` : ''].filter(Boolean);
+  const giftsOpen = Boolean(mount.querySelector('details')?.open);
   mount.innerHTML = `<div class="hero-line"><button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(athlete.accessCode)}" aria-label="Dolabımı aç">${src ? `<img class="avatar" src="${src}" alt="">` : '<span class="avatar">?</span>'}<i>✏️</i></button>
     <div><b>${u.next ? `Sıradaki karakterine ${u.next[2] - u.points} puan kaldı` : 'Bütün karakterleri açtın! 🏆'}</b>
     <div class="goal-bar"><i style="width:${pct}%"></i></div>
-    <small>${src ? '' : 'Karakterini seçmek için dokun · '}${u.toEgg ? `🥚 Yumurtaya ${u.toEgg} puan` : '🥚 Bütün yumurtalar açıldı'}</small></div></div>`;
-  if (state.mode !== 'coach') celebrate(state, athlete, u, onChange);
+    <small>${src ? '' : 'Karakterini seçmek için dokun · '}${u.toEgg ? `🥚 Yumurtaya ${u.toEgg} puan` : '🥚 Bütün yumurtalar açıldı'}</small></div></div>
+    <div class="hero-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div>` +
+    (gifts.length ? `<details class="gift-list"${giftsOpen ? ' open' : ''}><summary>🎁 Hediye Kutum (${gifts.length})</summary>${gifts.slice(0, 20).map(g =>
+      `<div><b>${escapeHtml(giftName(g))}</b> <small>${escapeHtml(g.date.split('-').reverse().join('.'))}</small>${g.note ? `<br>${escapeHtml(g.note)}` : ''}</div>`).join('')}</details>` : '');
+  if (state.mode !== 'coach') {
+    showGifts(state, athlete, onChange);
+    celebrate(state, athlete, u, onChange);
+  }
+}
+
+const giftName = g => g.type === 'star' ? '⭐ Antrenör yıldızı' : nameOf(g.value);
+const giftImg = (athlete, g) => g.type === 'star' ? '<span class="up-star">⭐</span>' : `<img src="${previewSrc(athlete, g.value)}" alt="">`;
+const readList = key => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch (_) { return []; } };
+
+// Antrenörden gelen ve henüz görülmeyen hediyeler
+function showGifts(state, athlete, onChange) {
+  if (document.getElementById('unlockPopup')) return;
+  const key = `yt_seen_gifts_${athlete.accessCode}`;
+  const seen = new Set(readList(key));
+  const fresh = (state.game?.gifts || []).filter(g => !seen.has(g.id));
+  if (!fresh.length) return;
+  const el = document.createElement('div');
+  el.id = 'unlockPopup';
+  el.innerHTML = `<div class="ap-box up-box" role="dialog" aria-modal="true"><h3>🎁 Antrenöründen hediyen var!</h3>
+    <div class="up-imgs">${fresh.slice(0, 4).map(g => `<figure>${giftImg(athlete, g)}<figcaption>${escapeHtml(giftName(g))}</figcaption></figure>`).join('')}</div>
+    ${fresh.filter(g => g.note).slice(0, 4).map(g => `<p class="up-note">“${escapeHtml(g.note)}”</p>`).join('')}
+    <button type="button" class="primary" data-up="close">Teşekkürler!</button></div>`;
+  el.addEventListener('click', e => {
+    if (!e.target.closest('[data-up]')) return;
+    try {
+      localStorage.setItem(key, JSON.stringify([...seen, ...fresh.map(g => g.id)]));
+      // Hediye edilen parça ayrıca "yeni kazandın" diye kutlanmasın
+      const unlockKey = `yt_seen_unlocks_${athlete.accessCode}`;
+      const known = readList(unlockKey);
+      const base = known.length ? known : AVATARS.filter(a => a[2] === 0).map(a => a[0]);
+      localStorage.setItem(unlockKey, JSON.stringify([...new Set([...base, ...fresh.filter(g => g.type !== 'star').map(g => g.value)])]));
+    } catch (_) {}
+    el.remove();
+    renderHeroLine(state, athlete, onChange);
+  });
+  document.body.appendChild(el);
+}
+
+// Antrenör: sporcuya hediye gönderme penceresi
+function openGift(state, code, onChange) {
+  const athlete = (state.athletes || []).find(a => a.accessCode === code);
+  if (!athlete) return;
+  removeEl('giftBox');
+  const el = document.createElement('div');
+  el.id = 'giftBox';
+  const options = [['star', '⭐ Antrenör yıldızı'],
+    ...SPECIALS.map(x => [`avatar|${x[0]}`, `Özel: ${x[1]} (${x[2]})`]),
+    ...AVATARS.filter(a => a[2] > 0).map(a => [`avatar|${a[0]}`, `Karakter: ${a[1]}`]),
+    ...Object.entries(SLOTS).flatMap(([slot, label]) => ITEMS[slot].map(x => [`item|${slot}:${x[0]}`, `${label}: ${x[1]}`]))];
+  el.innerHTML = `<div class="ap-box" role="dialog" aria-modal="true" aria-label="Hediye gönder">
+    <div class="ap-head"><strong>🎁 ${escapeHtml(athlete.name)}</strong><button type="button" data-gift-close aria-label="Kapat">✕</button></div>
+    <label>Hediye<select id="giftKind">${options.map(([v, t]) => `<option value="${v}">${escapeHtml(t)}</option>`).join('')}</select></label>
+    <label>Kısa not<input id="giftNote" maxlength="80" placeholder="Bugün harika yüzdün!"></label>
+    <button type="button" class="primary" data-gift-send>Gönder</button><p class="ap-msg"></p></div>`;
+  el.addEventListener('click', async e => {
+    if (e.target === el || e.target.closest('[data-gift-close]')) return el.remove();
+    const button = e.target.closest('[data-gift-send]');
+    if (!button || button.disabled) return;
+    const [type, value] = el.querySelector('#giftKind').value.split('|');
+    const note = el.querySelector('#giftNote').value.trim();
+    const msg = el.querySelector('.ap-msg');
+    button.disabled = true;
+    msg.textContent = 'Gönderiliyor…';
+    try {
+      const res = await postJson({ action: 'send_gift', accessCode: code, type, value: value || '', note, pin: state.pin });
+      if (res.game) (state.gameByCode = state.gameByCode || {})[code] = res.game;
+      msg.textContent = 'Hediye gönderildi ✓';
+      el.querySelector('#giftNote').value = '';
+      onChange();
+    } catch (err) {
+      msg.textContent = `Gönderilemedi: ${err.message || 'bağlantı hatası'}`;
+    }
+    button.disabled = false;
+  });
+  document.body.appendChild(el);
 }
 
 function celebrate(state, athlete, u, onChange) {
@@ -255,5 +369,7 @@ export function initAvatarPicker(state, { onChange }) {
   document.addEventListener('click', e => {
     const button = e.target.closest('[data-avatar-pick]');
     if (button && isLaunched()) openWardrobe(state, button.getAttribute('data-avatar-pick'), onChange);
+    const gift = e.target.closest('[data-gift]');
+    if (gift && isLaunched() && state.mode === 'coach') openGift(state, gift.getAttribute('data-gift'), onChange);
   });
 }
