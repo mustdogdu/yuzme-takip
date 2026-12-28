@@ -232,7 +232,7 @@ export function bindDrylandEvents(state, isLifeguardFn) {
       const res = await postJson({
         action: 'save_dryland_progress',
         accessCode: active.code,
-        athleteHash: state?.athleteAuth?.athleteHash || '',
+        sessionToken: state?.athleteAuth?.sessionToken || '',
         athleteName: active.name,
         date: today,
         dayType,
