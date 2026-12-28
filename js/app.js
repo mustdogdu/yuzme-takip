@@ -2,7 +2,7 @@ import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AU
 import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
-import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderParentRosterHtml, zoneKind } from './cards.js';
+import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { serializeScienceJson } from './science.js';
 import { bindDrylandEvents, renderCoachDrylandTable, renderDailyDryland } from './dryland.js';
@@ -454,6 +454,11 @@ function renderAll() {
     kpiGrid.classList.toggle('kpi-strip-compact', isStaffOrCoach);
   }
 
+  const ownCode = String(state.athleteAuth?.accessCode || '').toUpperCase();
+  const goalAthlete = (!isCoach && !isLifeguard && hasAthleteOrStaffSession())
+    ? (state.athletes || []).find(a => String(a.accessCode || '').toUpperCase() === ownCode)
+    : null;
+  renderGoalCard(state, goalAthlete);
   renderDailyQuiz(state, isLifeguard);
   renderDailyDryland(state, isLifeguard);
 
