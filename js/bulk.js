@@ -72,12 +72,17 @@ function parseNum(raw, min, max) {
 
 const measureDate = () => $('bulkDate')?.value || todayIso();
 
+const bulkContext = a => ({
+  kind: view.kind, date: measureDate(), get: field => getVal(codeOf(a), field),
+  stroke: $('bulkStroke').value, pushType: $('bulkPush').value, hrContext: $('bulkHrContext').value
+});
+
 // Bir sporcunun yazılanlarını değerlendirir: { entry, note, cls, error, warn }
-function evaluate(a) {
+function evaluate(a, ctx = bulkContext(a)) {
   const code = codeOf(a);
-  const date = measureDate();
-  if (view.kind === 'pb') {
-    const raw = getVal(code, 't');
+  const date = ctx.date;
+  if (ctx.kind === 'pb') {
+    const raw = ctx.get('t');
     if (!raw) return null;
     const t = parseTimeInput(raw);
     if (!t) return { error: true, note: 'Süre anlaşılamadı (ör. 4315 ya da 1:35.00)', cls: 'miss' };
@@ -106,17 +111,17 @@ function evaluate(a) {
   }
 
   const base = scienceOf(a);
-  const fields = view.kind === 'anthro' ? ANTHRO_FIELDS : [...TECH_FIELDS, ...HR_FIELDS];
+  const fields = ctx.kind === 'anthro' ? ANTHRO_FIELDS : [...TECH_FIELDS, ...HR_FIELDS];
   const num = {};
   for (const [key, label, min, max] of fields) {
-    const raw = getVal(code, key);
+    const raw = ctx.get(key);
     if (!raw) continue;
     num[key] = parseNum(raw, min, max);
     if (num[key] === null) return { error: true, note: `${label}: geçersiz değer`, cls: 'miss' };
   }
   if (!Object.keys(num).length) return null;
 
-  if (view.kind === 'anthro') {
+  if (ctx.kind === 'anthro') {
     const old = base.anthro || {};
     const older = Boolean(old.measuredAt && old.measuredAt > date);
     const anthro = mergeAnthroWithHistory(old, {
@@ -146,12 +151,12 @@ function evaluate(a) {
   const measured = { ...num };
   if (TECH_FIELDS.some(([k]) => num[k] !== undefined)) {
     TECH_FIELDS.forEach(([k]) => { next[k] = num[k] ?? null; });
-    next.stroke = measured.stroke = $('bulkStroke').value;
-    next.pushType = measured.pushType = $('bulkPush').value;
+    next.stroke = measured.stroke = ctx.stroke;
+    next.pushType = measured.pushType = ctx.pushType;
   }
   if (HR_FIELDS.some(([k]) => num[k] !== undefined)) {
     HR_FIELDS.forEach(([k]) => { next[k] = num[k] ?? null; });
-    next.hrContext = measured.hrContext = $('bulkHrContext').value;
+    next.hrContext = measured.hrContext = ctx.hrContext;
   }
   const m = computeScienceMetrics(next);
   const parts = [];
@@ -366,4 +371,120 @@ export function initBulk(state, { onSaved }) {
   $('bulkOnlyPresent').addEventListener('change', e => { view.onlyPresent = e.target.checked; loadPresent(); });
   $('bulkDate').addEventListener('change', loadPresent);
   ['bulkStroke', 'bulkPush', 'bulkHrContext'].forEach(id => $(id).addEventListener('change', () => renderBulk(appState)));
+}
+
+// --- Tek sporcu: "Düzenle" ekranındaki Boy & Kilo ve Kulaç & Nabız sekmeleri ---
+const solo = { code: '', tab: 'info', saving: false };
+const soloAthlete = () => (appState?.athletes || []).find(a => codeOf(a) === solo.code);
+const soloPane = kind => document.querySelector(`[data-edit-pane="${kind}"]`);
+const soloInput = (pane, key) => pane.querySelector(`input[data-solo="${key}"]`);
+
+function soloContext(kind) {
+  const pane = soloPane(kind);
+  return {
+    kind,
+    date: pane.querySelector('[data-solo-date]').value || todayIso(),
+    get: key => soloInput(pane, key)?.value.trim() || '',
+    stroke: $('editStroke').value, pushType: $('editPush').value, hrContext: $('editHrContext').value
+  };
+}
+
+function updateSolo(kind) {
+  const a = soloAthlete();
+  if (!a) return;
+  const pane = soloPane(kind);
+  const res = evaluate(a, soloContext(kind));
+  const note = pane.querySelector('.bulk-note');
+  note.textContent = res?.note || '';
+  note.className = `bulk-note pb-gap ${res?.cls || ''}`;
+  const btn = pane.querySelector('[data-solo-save]');
+  btn.disabled = solo.saving || !res || Boolean(res.error);
+  btn.textContent = solo.saving ? 'Kaydediliyor…' : 'Ölçümü Kaydet';
+}
+
+// Girişleri boşaltır, soluk yazılara sporcunun son ölçümünü koyar
+function fillSolo(kind) {
+  const a = soloAthlete();
+  if (!a) return;
+  const sci = scienceOf(a);
+  const old = (kind === 'anthro' ? sci.anthro : sci) || {};
+  const fields = kind === 'anthro' ? ANTHRO_FIELDS : [...TECH_FIELDS, ...HR_FIELDS];
+  const pane = soloPane(kind);
+  pane.querySelector('.bulk-fields').innerHTML = fields.map(([key, label]) =>
+    `<label class="bulk-field"><small>${label}</small><input type="text" inputmode="decimal" autocomplete="off" data-solo="${key}" placeholder="${escapeHtml(String(old[key] ?? '—'))}" /></label>`).join('');
+  pane.querySelector('[data-solo-last]').textContent = old.measuredAt
+    ? `Son ölçüm: ${old.measuredAt}. Soluk yazılar son değerlerdir.`
+    : 'Henüz ölçüm yok.';
+  updateSolo(kind);
+}
+
+function showSoloTab(tab) {
+  solo.tab = tab;
+  document.querySelectorAll('[data-edit-tab]').forEach(b => b.classList.toggle('active', b.dataset.editTab === tab));
+  document.querySelectorAll('[data-edit-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.editPane !== tab));
+}
+
+// athlete yoksa (yeni sporcu) sekmeler gizlenir
+export function setEditAthlete(athlete) {
+  solo.code = athlete ? codeOf(athlete) : '';
+  $('editTabs')?.classList.toggle('hidden', !solo.code);
+  showSoloTab('info');
+  if (!solo.code) return;
+  const sci = scienceOf(athlete);
+  $('editStroke').value = sci.stroke || 'Serbest';
+  $('editPush').value = sci.pushType || 'duvar';
+  $('editHrContext').value = sci.hrContext || 'sabah';
+  ['anthro', 'science'].forEach(kind => {
+    soloPane(kind).querySelector('[data-solo-date]').value = todayIso();
+    fillSolo(kind);
+  });
+}
+
+async function saveSolo(kind, onSaved) {
+  const a = soloAthlete();
+  if (!a || solo.saving) return;
+  const ctx = soloContext(kind);
+  const res = evaluate(a, ctx);
+  if (!res || res.error) return;
+  if (ctx.date > todayIso()) return alert('Ölçüm tarihi ileri bir gün olamaz.');
+  solo.saving = true;
+  updateSolo(kind);
+  let ok = false;
+  try {
+    const out = await postJson({ action: 'bulk_measure', pin: appState.pin, kind, event: '', date: ctx.date, entries: [res.entry] });
+    if (!out.saved) throw new Error('Sporcu tabloda bulunamadı');
+    ok = true;
+    alert(`${a.name}: ölçüm kaydedildi.`);
+    await onSaved();
+  } catch (err) {
+    const reason = err?.name === 'AbortError'
+      ? 'Sunucu zamanında yanıt vermedi. Tekrar kaydedebilirsiniz, kayıt çoğalmaz.'
+      : err.message;
+    alert(`Kaydedilemedi: ${reason}\nYazdıklarınız duruyor.`);
+  } finally {
+    solo.saving = false;
+    if (ok) fillSolo(kind); else updateSolo(kind);
+  }
+}
+
+export function initAthleteMeasure(state, { onSaved }) {
+  appState = state;
+  const form = $('upsertForm');
+  if (!form) return;
+  form.addEventListener('click', e => {
+    const tab = e.target.closest('[data-edit-tab]');
+    if (tab) showSoloTab(tab.dataset.editTab);
+    const btn = e.target.closest('[data-solo-save]');
+    if (btn) saveSolo(btn.dataset.soloSave, onSaved);
+  });
+  const refresh = e => {
+    const pane = e.target.closest('[data-edit-pane]');
+    if (pane && pane.dataset.editPane !== 'info') updateSolo(pane.dataset.editPane);
+  };
+  form.addEventListener('input', refresh);
+  form.addEventListener('change', refresh);
+  // Ölçüm kutusunda Enter'a basmak sporcu bilgilerini kaydetmesin
+  form.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('input') && solo.tab !== 'info') e.preventDefault();
+  });
 }
