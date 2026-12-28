@@ -742,19 +742,49 @@ document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
 document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
 document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
 document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; state.editingScience = null; loadData('').then(() => activateTab('coach')); });
+function showPinMsg(msg) {
+  const el = document.getElementById('pinMsg');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('hidden', !msg);
+}
+function setPinVisible(visible) {
+  const input = document.getElementById('pinInput');
+  const toggle = document.getElementById('pinToggle');
+  if (input) input.type = visible ? 'text' : 'password';
+  if (toggle) {
+    toggle.setAttribute('aria-pressed', String(visible));
+    toggle.setAttribute('aria-label', visible ? 'PIN kodunu gizle' : 'PIN kodunu göster');
+    toggle.textContent = visible ? '🙈' : '👁';
+  }
+}
+document.getElementById('pinToggle')?.addEventListener('click', () => setPinVisible(document.getElementById('pinInput')?.type === 'password'));
+document.getElementById('pinInput')?.addEventListener('input', () => showPinMsg(''));
 document.getElementById('loginBtn')?.addEventListener('click', async () => {
-  const pin = document.getElementById('pinInput')?.value.trim() || '';
-  if (!pin) return showApiNotice('PIN giriniz.');
+  const btn = document.getElementById('loginBtn');
+  const input = document.getElementById('pinInput');
+  const pin = input?.value.trim() || '';
+  if (btn.disabled) return;
+  if (!pin) return showPinMsg('PIN kodunu girin.');
+  showPinMsg('');
+  btn.disabled = true;
+  btn.textContent = 'Giriş yapılıyor…';
   try {
     await loadData(pin);
     if (state.mode === 'coach') {
       sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+      // PIN alanda kalmasın: çıkıştan sonra başkası göremesin
+      if (input) input.value = '';
+      setPinVisible(false);
       activateTab('coach');
     } else {
-      showApiNotice('PIN hatalı.');
+      showPinMsg('PIN hatalı.');
     }
   } catch (err) {
-    showApiNotice(err?.message || 'PIN hatalı.');
+    showPinMsg(err?.name === 'AbortError' ? 'Sunucu yanıt vermedi. Tekrar deneyin.' : (err?.message || 'PIN hatalı.'));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Giriş Yap';
   }
 });
 document.getElementById('pinInput')?.addEventListener('keydown', (e) => {
