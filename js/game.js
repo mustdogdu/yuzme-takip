@@ -1,7 +1,7 @@
 // Kulvar Macerası: puan, havuz haritası, rozetler ve takım hedefi
-import { escapeHtml, postJson } from './config.js';
+import { escapeHtml, isLaunched, postJson } from './config.js';
 import { calcStarSystem, getAttendanceInfo } from './cards.js';
-import { POINTS, POOLS, computeAthleteBadges, computePoints, medalFor, poolFor, renderBadgesBoxHtml } from './badges.js';
+import { RECORD_POINTS, POINTS, POOLS, computeAthleteBadges, computePoints, medalFor, poolFor, renderBadgesBoxHtml } from './badges.js';
 
 const sentBadges = new Set();
 
@@ -23,6 +23,15 @@ function syncBadges_(state, code, badges) {
       document.dispatchEvent(new Event('yt:tasks'));
     }
   }).catch(() => {});
+}
+
+// Takım sandığı: isim göstermeden kaç sporcunun katıldığı
+function chestHtml(c) {
+  const pct = c.need ? Math.min(100, Math.round(c.joined / c.need * 100)) : 0;
+  const mine = c.mine >= c.min && c.mineHome >= c.minHome ? 'Senin payın tamam ✓' : `Senin payın: ${c.mine} / ${c.min} görev, evde ${c.mineHome} / ${c.minHome}`;
+  return `<div class="game-team"><div class="goal-title">${c.open ? '🎉 Takım sandığı açıldı!' : '🧰 Takım sandığı'} · bu ay ${c.tasks} görev</div>` +
+    `<div class="goal-bar"><i style="width:${pct}%"></i></div>` +
+    `<div class="hint">${c.joined} / ${c.active} sporcu katıldı · sandık için ${c.need} sporcu ayda ${c.min} görev yapmalı (en az ${c.minHome}'i evde) · ${mine}</div></div>`;
 }
 
 export function renderGameCard(state, athlete) {
@@ -50,7 +59,8 @@ export function renderGameCard(state, athlete) {
     `</div>`;
 
   const game = state.game;
-  const team = game && game.teamTarget
+  const chest = isLaunched() && game?.chest;
+  const team = chest ? chestHtml(chest) : game && game.teamTarget
     ? `<div class="game-team"><div class="goal-title">🤝 Takım hedefi: bu ay ${game.teamMonth} / ${game.teamTarget} görev</div>` +
       `<div class="goal-bar"><i style="width:${Math.min(100, Math.round(game.teamMonth / game.teamTarget * 100))}%"></i></div>` +
       `<div class="hint">${game.teamMonth >= game.teamTarget ? '🎉 Takım hedefe ulaştı!' : `Hep birlikte ${game.teamTarget - game.teamMonth} görev daha!`}</div></div>`
@@ -65,7 +75,7 @@ export function renderGameCard(state, athlete) {
     team +
     badgeRow +
     `<details><summary>🏅 Tüm rozetleri gör</summary>${renderBadgesBoxHtml(state, athlete, star, att)}</details>` +
-    `<details><summary>Puan nasıl kazanılır?</summary><div class="hint">Doğru quiz cevabı ${POINTS.quiz} (${pts.quiz} doğru) · Kuru antrenman günü ${POINTS.dryland} (${pts.dry} gün) · Derse katılım ${POINTS.lesson} (${pts.lesson} ders) · Sürpriz görev ${POINTS.surprise} (${pts.surprise})</div></details></div>`;
+    `<details><summary>Puan nasıl kazanılır?</summary><div class="hint">Doğru quiz cevabı ${POINTS.quiz} (${pts.quiz} doğru) · Kuru antrenman günü ${POINTS.dryland} (${pts.dry} gün) · Derse katılım ${POINTS.lesson} (${pts.lesson} ders) · Sürpriz görev ${POINTS.surprise} (${pts.surprise})${isLaunched() ? ` · Yeni rekor ${RECORD_POINTS} (${pts.record || 0})` : ''}</div></details></div>`;
   mount.querySelectorAll('details').forEach((d, i) => { d.open = Boolean(open[i]); });
   syncBadges_(state, code, badges);
   const now = mount.querySelector('.game-map .now');
