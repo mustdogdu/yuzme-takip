@@ -1,7 +1,7 @@
 import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
-import { initBulk, renderBulk } from './bulk.js';
+import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
 import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderParentRosterHtml, zoneKind } from './cards.js';
 import { bindDailyQuizEvents, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { serializeScienceJson } from './science.js';
@@ -197,10 +197,11 @@ function moveQuizCardToCoachPanelBottom() {
   }
 }
 // Sporcu formu normalde kapalıdır; "Düzenle" ya da "Yeni Sporcu Ekle" ile açılır
-function openAthleteForm(title) {
+function openAthleteForm(title, athlete = null) {
   const form = document.getElementById('upsertForm');
   if (!form) return;
   document.getElementById('upsertTitle').textContent = title;
+  setEditAthlete(athlete);
   form.classList.remove('form-closed');
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -580,7 +581,7 @@ document.addEventListener('click', async (e) => {
     setPb('pb50sirt', '50sirt');
     setPb('pb100sirt', '100sirt');
     setPb('pb50kur', '50kur');
-    openAthleteForm(`Düzenle: ${a.name}`);
+    openAthleteForm(`Düzenle: ${a.name}`, a);
     return;
   }
   const pngBtn = e.target.closest('[data-png-name]');
@@ -664,6 +665,7 @@ bindAuthEvents(state, {
 });
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
 initBulk(state, { onSaved: () => loadData(state.pin) });
+initAthleteMeasure(state, { onSaved: () => loadData(state.pin) });
 bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 
@@ -737,6 +739,7 @@ document.getElementById('newAthleteBtn')?.addEventListener('click', () => {
   openAthleteForm('Yeni Sporcu Ekle');
 });
 document.getElementById('upsertCancel')?.addEventListener('click', closeAthleteForm);
+document.querySelectorAll('[data-edit-cancel]').forEach(b => b.addEventListener('click', closeAthleteForm));
 const annModalClose = document.getElementById('annModalClose');
 const annModalCancel = document.getElementById('annModalCancel');
 if (annModalClose && annModalCancel) {
