@@ -1,7 +1,12 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-28-11';
+export const SW_VERSION = '2026-12-28-13';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
+export const REMEMBER_KEY = 'yt_remember_v1';
+export const LAST_CODE_KEY = 'yt_last_code_v1';
+// "Şifremi unuttum" mesajının gideceği numara, ör. '905321234567'.
+// Boş bırakılırsa veli WhatsApp'ta kişiyi kendisi seçer; numaranız sitede görünmez.
+export const COACH_WHATSAPP = '';
 export const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
 export const ATT_DRAFT_KEY = 'yt_attendance_draft_v1';
 export const TAB_PATHS = { overview: 'Barajlar', athletes: 'Sporcular', coach: 'Antrenor' };
@@ -116,6 +121,7 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
 export function handleSessionExpired(data) {
   if (!data || !data.sessionExpired) return false;
   sessionStorage.removeItem(ATH_AUTH_KEY);
+  try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
   sessionStorage.removeItem('yt_staff_cache_v1');
   sessionStorage.setItem('yt_session_expired', '1');
   location.reload();
