@@ -1,8 +1,10 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-28-32';
+export const SW_VERSION = '2026-12-29-33';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const REMEMBER_KEY = 'yt_remember_v1';
+// Sporcunun son gelen bilgileri: uygulama açılınca beklemeden gösterilir
+export const DATA_CACHE_KEY = 'yt_athlete_data_v1';
 export const LAST_CODE_KEY = 'yt_last_code_v1';
 // "Şifremi unuttum" mesajının gideceği numara, ör. '905321234567'.
 // Boş bırakılırsa veli WhatsApp'ta kişiyi kendisi seçer; numaranız sitede görünmez.
@@ -135,14 +137,15 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
 export function handleSessionExpired(data) {
   if (!data || !data.sessionExpired) return false;
   sessionStorage.removeItem(ATH_AUTH_KEY);
-  try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
+  try { localStorage.removeItem(REMEMBER_KEY); localStorage.removeItem(DATA_CACHE_KEY); } catch (_) {}
+  sessionStorage.removeItem(DATA_CACHE_KEY);
   sessionStorage.removeItem('yt_staff_cache_v1');
   sessionStorage.setItem('yt_session_expired', '1');
   location.reload();
   return true;
 }
-export async function postJson(payload) {
-  const res = await fetchWithTimeout(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+export async function postJson(payload, timeoutMs) {
+  const res = await fetchWithTimeout(API_URL, { method: 'POST', body: JSON.stringify(payload) }, timeoutMs);
   const text = await res.text();
   let data = {};
   try { data = JSON.parse(text); } catch (e) { throw new Error('API JSON yanıtı vermedi'); }
