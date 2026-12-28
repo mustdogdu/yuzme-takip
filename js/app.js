@@ -1,4 +1,4 @@
-import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
+import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
@@ -235,6 +235,7 @@ function clearAthleteSessionState() {
   const token = state.athleteAuth?.sessionToken;
   if (token) postJson({ action: 'revoke_session', sessionToken: token }).catch(() => {});
   sessionStorage.removeItem(ATH_AUTH_KEY);
+  try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
   clearStaffCache_();
   state.athleteAuth = null;
   state.selectedAthlete = '';
@@ -832,6 +833,14 @@ if ('serviceWorker' in navigator) {
     } catch (_) {}
   });
 }
+
+// "Oturumum açık kalsın": uygulama yeniden açıldığında veli oturumunu geri yükler
+try {
+  const remembered = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null');
+  if (remembered?.sessionToken && !sessionStorage.getItem(ATH_AUTH_KEY) && !sessionStorage.getItem(PIN_STORAGE_KEY)) {
+    sessionStorage.setItem(ATH_AUTH_KEY, JSON.stringify({ ...remembered, verified: true }));
+  }
+} catch (_) {}
 
 try {
   const s = JSON.parse(sessionStorage.getItem(ATH_AUTH_KEY) || 'null');
