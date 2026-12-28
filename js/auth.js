@@ -134,8 +134,7 @@ export function bindAuthEvents(state, { onAuthenticated, onReloadCoach }) {
       const session = {
         accessCode,
         role: resolvedRole,
-        staffHash: String(verRes.staffHash || ''),
-        athleteHash: String(verRes.athleteHash || ''),
+        sessionToken: String(verRes.sessionToken || ''),
         athlete: ownAthlete,
         quizSummary: verRes.quizSummary || null,
         drylandSummary: verRes.drylandSummary || null,
