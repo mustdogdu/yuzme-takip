@@ -2,7 +2,8 @@ import { API_URL, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AU
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
-import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
+import { cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
+import { downloadSharePng } from './sharecard.js';
 import { bindDailyQuizEvents, getQuizToday, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { serializeScienceJson } from './science.js';
 import { renderGameCard } from './game.js';
