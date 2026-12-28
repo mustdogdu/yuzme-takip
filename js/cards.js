@@ -607,12 +607,21 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         return `<span class="pb-chip ${cls}"><b>${lbl}</b><span>${val}${gapText ? `<small class="pb-gap ${gapCls}">${escapeHtml(gapText)}</small>` : ''}</span></span>`;
       }).join('')}</div>`
     : '';
-  const zonesHtml = (!isFocus && entries.length)
+  const zonesHtml = (!isFocus && !isCoach && entries.length)
     ? `<div class="zones">${entries.map(([k, v]) => { const zk = zoneKind(v); return `<span class="z z-${zk.cls}">${normalizeEventLabel(k)} ${zk.label}</span>`; }).join('')}</div>`
     : '';
   const nameEl = isFocus
     ? `<strong class="athlete-name" style="font-size:20px;">${escapeHtml(a.name)}</strong>`
     : `<button type="button" class="name-link athlete-name" data-focus-name="${escapeHtml(a.name)}">${escapeHtml(a.name)}</button>`;
+  // Antrenör listesi sade görünüm: stil kutularında doğrudan PB değerleri, odak ve aylık geçmiş yalnızca sporcu kartında
+  const isCoachList = isCoach && !isFocus;
+  const coachPbHtml = isCoachList
+    ? `<div class="zones">${EVENT_META.map(([k, rawLbl]) => {
+        const val = cleanTime(rawPbs && rawPbs[k]);
+        const cls = val === '—' ? 'BOS' : zoneKind(a.zones && a.zones[k]).cls;
+        return `<span class="z z-${cls}">${normalizeEventLabel(rawLbl)} <b>${escapeHtml(val)}</b></span>`;
+      }).join('')}</div>`
+    : '';
   const star = calcStarSystem(state, a);
   const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">· ${escapeHtml(star.hint)}</span></div>`;
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
@@ -620,7 +629,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
   const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo) : '';
   const monthlyHistoryFocusHtml = renderMonthlyHistoryHtml_(attInfo, false);
-  const monthlyHistoryCompactHtml = !isFocus ? renderMonthlyHistoryHtml_(attInfo, true) : '';
+  const monthlyHistoryCompactHtml = (!isFocus && !isCoach) ? renderMonthlyHistoryHtml_(attInfo, true) : '';
   const summaryHtml = isFocus
     ? `<div class="focus-summary">` +
         `<div class="summary-box sci-box">` +
@@ -643,7 +652,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     ? `<div class="row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote && !isCoachList ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
 }
 
 function roundRectPath_(ctx, x, y, w, h, r) {
