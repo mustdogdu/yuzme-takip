@@ -1950,3 +1950,18 @@ body.subtab-active #dailyDrylandMount { display: none !important; }
   text-transform: uppercase;
   color: #94a3b8;
 }
+
+/* Ana Sayfa sekmesi: üst menü 4 sütun */
+.top-nav-inner { grid-template-columns: repeat(4, 1fr) !important; }
+nav.bottom { grid-template-columns: repeat(4, 1fr) !important; }
+
+/* Telefonda tek menü: alttaki yeterli */
+@media (max-width: 760px) {
+  nav.top-nav { display: none !important; }
+  nav.bottom button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; white-space: nowrap; }
+  /* Takım listesindeki stil kutuları alt satıra geçsin, kesilmesin */
+  .parent-roster-card .parent-roster-zones { flex-wrap: wrap !important; overflow: visible !important; }
+}
+
+/* Antrenör girişi yapılınca PIN kutusu gizlensin */
+#pinPanel.hidden { display: none !important; }
