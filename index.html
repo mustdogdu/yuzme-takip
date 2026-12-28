@@ -302,20 +302,25 @@
   <div id="authModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="gate-card" style="margin:0;width:100%;">
       <div class="row">
-        <strong id="authModalTitle" style="color:#38bdf8;">🔒 Veli / Sporcu Girişi</strong>
+        <strong id="authModalTitle" style="color:#38bdf8;">🔒 Veli / Sporcu / Cankurtaran Girişi</strong>
         <button id="authModalClose" type="button" class="mini">✕</button>
       </div>
       <div class="gate-tabs">
         <button id="gateModeLogin" type="button" class="active">Giriş Yap</button>
         <button id="gateModeActivate" type="button">Hesabını Aktifleştir</button>
       </div>
-      <input id="gateCode" placeholder="Erişim Kodu (örn. ÖİD2018)" autocomplete="username" />
+      <input id="gateCode" placeholder="Erişim Kodu (örn. ÖİD2018)" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" />
       <input id="gateActCode" class="hidden" placeholder="Çocuğun doğum yılı (örn. 2018)" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
-      <input id="gatePass" type="password" placeholder="Şifreniz" autocomplete="current-password" />
+      <div class="pass-wrap">
+        <input id="gatePass" type="password" placeholder="Şifreniz" autocomplete="current-password" />
+        <button id="gateEye" type="button" aria-label="Şifreyi göster" aria-pressed="false">👁</button>
+      </div>
       <input id="gatePassConfirm" type="password" class="hidden" placeholder="Şifreyi Tekrar Yazın (en az 6 karakter)" />
       <input id="gateHint" class="hidden" placeholder="Kurtarma ipucu (isteğe bağlı, örn. İlk havuz)" />
+      <label class="gate-remember"><input id="gateRemember" type="checkbox" checked /> Bu cihazda oturumum açık kalsın</label>
       <div id="gateMsg" class="err hidden"></div>
-      <button id="gateSubmit" type="button" class="primary">Devam Et</button>
+      <button id="gateSubmit" type="button" class="primary">Giriş Yap</button>
+      <button id="gateForgot" type="button" class="gate-forgot">Şifremi unuttum: Antrenöre mesaj gönderin<br><small style="color:#94a3b8;">WhatsApp açılınca antrenörünüzü seçin</small></button>
       <div class="hint">
         Yeni eklendiyseniz <b>Hesabını Aktifleştir</b> sekmesinden <span id="gateActHint">erişim kodunuz ve çocuğunuzun doğum yılıyla</span> kendi şifrenizi belirleyin.
       </div>
