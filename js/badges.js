@@ -131,7 +131,7 @@ export function poolFor(points) {
 }
 
 // ---- Rozetler ----
-export const BADGE_GROUPS = [['swim', '🏊 Havuzda'], ['team', '📅 Devam'], ['home', '🏠 Evde']];
+export const BADGE_GROUPS = [['swim', '🏊 Havuzda'], ['team', '🗓️ Devam'], ['home', '🏠 Evde']];
 const MEDALS = ['🥉', '🥈', '🥇'];
 export const medalFor = b => (b.tier ? (b.max === 1 ? '🥇' : MEDALS[b.tier - 1]) : '');
 
@@ -165,7 +165,7 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
     ['yildiz', 'swim', '👑', 'Yıldız', '3 · 4 · 5 yıldıza ulaş', stars, [3, 4, 5]],
     ['ust_yas', 'swim', '🚀', 'Üst Yaş Sürprizi', 'Bir üst yaş barajını geç', upperAge, [1]],
     ['hiz', 'swim', '⚡', 'Hız Makinesi', `SWOLF ≤ ${swolfTarget} veya 1 dk nabız ↓${HR_RECOVERY_TARGET}+`, fast ? 1 : 0, [1]],
-    ['ders', 'team', '📅', 'Ders Ustası', '10 · 50 · 150 derse katıl', Number(game.lessons || 0), [10, 50, 150]],
+    ['ders', 'team', '🗓️', 'Ders Ustası', '10 · 50 · 150 derse katıl', Number(game.lessons || 0), [10, 50, 150]],
     ['tam', 'team', '🎯', 'Tam Katılım', '4 derste, sonra 4 hafta boyunca hiç "Yok" yazmasın', fourWeeks ? 2 : seamless ? 1 : 0, [1, 2]],
     ['soru', 'home', '🧠', 'Soru Ustası', '25 · 100 · 250 doğru cevap', getQuizTotalCorrect_(state, code), [25, 100, 250]],
     ['kuru', 'home', '🧘', 'Kuru Antrenman Ustası', '3 · 15 · 50 gün antrenman', getDrylandStats_(state, code).total, [3, 15, 50]],
