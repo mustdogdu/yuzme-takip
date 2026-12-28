@@ -240,6 +240,7 @@ function clearAthleteSessionState() {
   clearStaffCache_();
   state.athleteAuth = null;
   state.game = null;
+  state.gameByCode = null;
   state.selectedAthlete = '';
  
   syncAttendanceMount(state);
