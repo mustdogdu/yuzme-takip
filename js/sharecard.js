@@ -1,6 +1,7 @@
 // Paylaşım görselleri: sporcu kartı ve doğum günü kartı (1080×1350)
+import { avatarSrc } from './avatars.js';
 import { BIRTHDAY_WISHES, EVENT_META, escapeHtml } from './config.js';
-import { calcStarSystem, cleanTime, getAttendanceInfo, getAvatarUrl, getBirthdayInfo, getDefaultStrongStroke, getInitials, parseSec } from './cards.js';
+import { calcStarSystem, cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getInitials, parseSec } from './cards.js';
 
 const W = 1080, H = 1350;
 const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -54,7 +55,7 @@ function lines_(ctx, value, maxWidth, maxLines) {
   return out;
 }
 
-// Yuvarlak fotoğraf; fotoğraf yoksa adın baş harfleri
+// Yuvarlak karakter resmi; seçilmemişse adın baş harfleri
 function photo_(ctx, img, initials, cx, cy, r, ring) {
   ctx.save();
   ctx.beginPath();
@@ -223,7 +224,7 @@ export async function downloadSharePng(state, name, options = {}) {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  const img = await loadImage_(getAvatarUrl(a));
+  const img = await loadImage_(avatarSrc(a));
   if (options.birthday) drawBirthdayCard_(ctx, a, img, options);
   else drawAthleteCard_(ctx, state, a, img);
 
