@@ -2016,3 +2016,50 @@ body.subtab-active #goalMount { display:none !important; }
 .goal-card summary { cursor:pointer; font-size:12.5px; font-weight:700; color:#7dd3fc; }
 .goal-card details .goal-row { margin-top:10px; }
 .pb-chip { white-space:normal; flex-wrap:wrap; max-width:100%; }
+
+/* Ana sayfa: Haftam */
+body.subtab-active #weekMount { display:none !important; }
+.week-card { background:var(--card); border:1px solid rgba(56,189,248,.3); border-radius:16px; padding:14px; display:grid; gap:8px; margin-bottom:12px; }
+.week-tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.week-tile { background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:10px; display:grid; gap:2px; text-align:center; }
+.week-tile span { font-size:11.5px; color:#94a3b8; }
+.week-tile strong { font-size:19px; }
+.week-tile small { font-size:11px; color:#94a3b8; }
+.week-task { display:flex; align-items:center; gap:9px; width:100%; text-align:left; padding:9px 10px; }
+.week-task i { width:20px; height:20px; flex:none; border-radius:6px; border:2px solid rgba(148,163,184,.5); display:grid; place-items:center; font-style:normal; font-size:13px; font-weight:900; }
+.week-task.is-done i { background:#10b981; border-color:#10b981; color:#06231a; }
+.week-task span { flex:1; font-size:13px; }
+.week-task small { font-size:11.5px; color:#94a3b8; }
+
+/* Resimli sorular ve çizimler */
+.fig { width:100%; height:auto; max-height:96px; display:block; }
+.fig-body polyline { fill:none; stroke:#e2e8f0; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.fig-head { fill:#38bdf8; }
+.fig-water { fill:none; stroke:#0ea5e9; stroke-width:1.2; opacity:.7; }
+.fig-floor { fill:none; stroke:#64748b; stroke-width:1.5; }
+.quiz-options.quiz-pics { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.quiz-pics .quiz-opt { display:grid; gap:4px; justify-items:center; }
+/* Kuru antrenman */
+.dryland-task { display:grid; grid-template-columns:92px minmax(0,1fr); gap:10px; align-items:center; cursor:default; }
+.dry-fig { background:rgba(2,6,23,.5); border-radius:10px; padding:4px; }
+.dry-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.dry-timer.running { background:#f59e0b; border-color:#f59e0b; color:#1c1300; font-weight:800; }
+.dryland-task.is-done .dry-done, .dry-surprise.is-done .dry-done { background:#10b981; border-color:#10b981; color:#06231a; }
+.dry-surprise { display:grid; grid-template-columns:92px minmax(0,1fr); gap:10px; align-items:center; border:1px dashed rgba(245,158,11,.6); border-radius:12px; padding:10px; margin-top:8px; }
+/* Kulvar Macerası */
+body.subtab-active #gameMount { display:none !important; }
+.game-card { background:var(--card); border:1px solid rgba(245,158,11,.3); border-radius:16px; padding:14px; display:grid; gap:9px; margin-bottom:12px; min-width:0; }
+.game-map { display:flex; gap:6px; overflow-x:auto; margin:0; padding:2px 0 6px; list-style:none; position:relative; min-width:0; }
+.game-map li { flex:0 0 78px; display:grid; gap:3px; justify-items:center; text-align:center; font-size:10.5px; color:#94a3b8; }
+.game-map li i { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:21px; border:2px solid rgba(148,163,184,.3); }
+.game-map li.done i { border-color:#10b981; }
+.game-map li.now i { border-color:#f59e0b; box-shadow:0 0 0 4px rgba(245,158,11,.25); }
+.game-map li.now span { color:#fff; font-weight:800; }
+.game-map li.locked i { opacity:.5; font-size:15px; }
+.game-team { border-top:1px solid rgba(255,255,255,.08); padding-top:9px; display:grid; gap:5px; }
+.game-card summary { cursor:pointer; font-size:12.5px; font-weight:700; color:#7dd3fc; }
+.game-badges { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.game-badges li { display:grid; gap:2px; justify-items:center; text-align:center; padding:7px 3px; border-radius:10px; border:1px solid rgba(255,255,255,.08); font-size:10.5px; color:#94a3b8; }
+.game-badges li i { font-style:normal; font-size:20px; filter:grayscale(1); opacity:.5; }
+.game-badges li.on { border-color:rgba(245,158,11,.5); color:#e2e8f0; }
+.game-badges li.on i { filter:none; opacity:1; }
