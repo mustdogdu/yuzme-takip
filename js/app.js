@@ -6,6 +6,7 @@ import { cleanTime, downloadSharePng, getAttendanceInfo, getBirthdayInfo, getDef
 import { bindDailyQuizEvents, getQuizToday, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { serializeScienceJson } from './science.js';
 import { renderGameCard } from './game.js';
+import { renderBenchView } from './bench.js';
 import { bindDrylandEvents, getDrylandWeek, renderCoachDrylandTable, renderDailyDryland } from './dryland.js';
 
 const CUSTOM_STROKE_VALUE = '__CUSTOM__';
@@ -242,6 +243,7 @@ function clearAthleteSessionState() {
   state.game = null;
   state.gameByCode = null;
   state.selectedAthlete = '';
+  Object.assign(state, { athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], drylandProgress: [] });
  
   syncAttendanceMount(state);
 }
@@ -289,8 +291,9 @@ async function loadData(pin = '') {
     ? data.athletes
     : (isLifeguardSession(state) ? state.athletes : (data.athletes || []));
 
-  let nextAthletes = mergeAthleteList_(rawList, prevPool);
-  let nextRoster = nextAthletes.length > 1 ? nextAthletes : mergeAthleteList_(state.rosterAthletes || [], nextAthletes);
+  const isGuest = !pin && !hasAthleteOrStaffSession();
+  let nextAthletes = isGuest ? [] : mergeAthleteList_(rawList, prevPool);
+  let nextRoster = isGuest ? [] : nextAthletes.length > 1 ? nextAthletes : mergeAthleteList_(state.rosterAthletes || [], nextAthletes);
 
   if (!pin && hasAthleteOrStaffSession() && !isLifeguardSession(state)) {
     const authCode = String(state.athleteAuth.accessCode || '').toUpperCase();
@@ -315,16 +318,6 @@ async function loadData(pin = '') {
 
   if (state.mode === 'coach' || isLifeguardSession(state)) {
     saveStaffCache_();
-  } else if (!pin && !hasAthleteOrStaffSession()) {
-    try {
-      localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({
-        ts: Date.now(),
-        announcements: state.announcements || [],
-        benchmarks: state.benchmarks || [],
-        attendanceCycleStart: state.attendanceCycleStart || '',
-        athletes: (nextRoster && nextRoster.length) ? nextRoster : nextAthletes
-      }));
-    } catch (_) {}
   }
 
   renderAll();
@@ -406,7 +399,9 @@ function renderAll() {
     ticker.classList.add('ann-feed');
     ticker.removeAttribute('title');
     if (!activeAnn.length) {
-      ticker.innerHTML = '<div class="ann-empty">Şu an aktif duyuru yok.</div>';
+      ticker.innerHTML = state.mode !== 'coach' && !hasAthleteOrStaffSession()
+        ? '<div class="guest-lock"><i>🔒</i><strong>Çerkeş Yüzme sporcu ve velilerine özel</strong><span>Duyurular ve takım bilgileri için giriş yapın.</span><button type="button" class="primary" data-open-login>Giriş Yap</button></div>'
+        : '<div class="ann-empty">Şu an aktif duyuru yok.</div>';
       ticker.onclick = null;
     } else {
       ticker.innerHTML = activeAnn.map((a, idx) => {
@@ -470,13 +465,15 @@ function renderAll() {
   renderDailyDryland(state, isLifeguard);
 
   if (state.activeTab === 'overview') {
+    const view = isCoach ? 'coach' : isLifeguard ? 'staff' : hasAthleteOrStaffSession() ? 'athlete' : 'guest';
+    renderBenchView(state, view, view === 'athlete' ? ownAthlete_() : null, athletes);
     const benchTable = document.getElementById('benchTable');
     if (benchTable) {
       const ownYear = (!isCoach && !isLifeguard && hasAthleteOrStaffSession() && athletes.length === 1)
         ? Number(athletes[0].birthYear || 0)
         : 0;
       const sorted = [...(state.benchmarks || [])].sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
-      const thead = '<thead><tr><th>Yıl</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr></thead>';
+      const thead = '<thead><tr><th>Doğum</th><th>50Serb</th><th>100Serb</th><th>50Sırt</th><th>100Sırt</th><th>50Kur</th></tr></thead>';
       const tbody = '<tbody>' + sorted.map(b => {
         const v = (b.values || []).map(cleanTime);
         const isOwn = ownYear && Number(b.year) === ownYear;
@@ -673,6 +670,8 @@ bindAuthEvents(state, {
       state.rosterAthletes = mergeAthleteList_(state.rosterAthletes, [state.athleteAuth.athlete]);
     }
     renderAll();
+    // Duyuru, baraj ve takım bilgileri yalnızca girişten sonra gelir
+    await loadData(state.pin).catch(e => showApiNotice(e.message));
   },
   onReloadCoach: () => loadData(state.pin)
 });
@@ -933,27 +932,9 @@ if (sessionStorage.getItem('yt_session_expired')) {
 if (hydratedFromStaffCache) {
   renderAll();
 } else {
-  try {
-    const cached = JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY) || 'null');
-    if (cached && Array.isArray(cached.announcements)) {
-      state.announcements = cached.announcements;
-      state.benchmarks = cached.benchmarks || [];
-      state.attendanceCycleStart = cached.attendanceCycleStart || '';
-      if (Array.isArray(cached.athletes) && cached.athletes.length) {
-        if (!hasAthleteOrStaffSession()) {
-          state.rosterAthletes = cached.athletes;
-          state.athletes = cached.athletes;
-        } else if (!isLifeguardSession(state)) {
-          const ownSeed = state.athleteAuth?.athlete ? [state.athleteAuth.athlete] : [];
-          state.rosterAthletes = mergeAthleteList_(cached.athletes, ownSeed);
-          if (!state.athletes.length && ownSeed.length) state.athletes = ownSeed;
-        }
-      }
-      renderAll();
-    } else if (hasAthleteOrStaffSession() && !isLifeguardSession(state)) {
-      renderAll();
-    }
-  } catch (_) {}
+  // Eski sürümün cihazda bıraktığı herkese açık veri silinir
+  try { localStorage.removeItem(PUBLIC_CACHE_KEY); } catch (_) {}
+  if (hasAthleteOrStaffSession() && !isLifeguardSession(state)) renderAll();
 }
 
 loadData(savedPin).catch(e => { showApiNotice(e.message); renderAll(); });
