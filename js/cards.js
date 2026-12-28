@@ -250,7 +250,44 @@ function renderMonthlyHistoryHtml_(attInfo, isCompact = false) {
     `</details>`
   );
 }
+// Bir doğum yılının baraj süresi (sn). Küçük yıl = büyük yaş grubu = daha zor baraj.
+function barajSec_(state, year, idx) {
+  const bench = (state.benchmarks || []).find(b => Number(b.year) === Number(year));
+  return bench && bench.values ? parseSec(bench.values[idx]) : null;
+}
+const fmtDiff_ = d => (d < 0.095 ? d.toFixed(2) : d.toFixed(1));
+
+// Sporcunun bir stilde sıradaki barajı: kendi yaşından başlayıp geçtiklerini atlar
+export function getNextBaraj(state, athlete, key) {
+  const meta = EVENT_META.find(e => e[0] === key);
+  const pbs = athlete.pbs || athlete.personalBests || athlete.pb || {};
+  const pbSec = parseSec(pbs[key]);
+  const own = Number(athlete.birthYear);
+  if (!meta || pbSec === null || barajSec_(state, own, meta[2]) === null) return null;
+  const years = (state.benchmarks || []).map(b => Number(b.year)).filter(y => y <= own).sort((a, b) => b - a);
+  let passed = null;
+  for (const year of years) {
+    const sec = barajSec_(state, year, meta[2]);
+    if (sec === null) continue;
+    if (pbSec > sec) return { key, year, sec, pbSec, diff: pbSec - sec, passed, own };
+    passed = { year, sec };
+  }
+  return { key, done: true, pbSec, passed, own };
+}
+
 export function getGapEntries(state, athlete) {
+  return ownAgeGaps_(state, athlete).map(g => {
+    if (g.text !== 'Hedef') return g;
+    const meta = EVENT_META.find(e => normalizeEventLabel(e[1]) === g.lbl);
+    const next = meta && getNextBaraj(state, athlete, meta[0]);
+    // Bir üst barajı yoksa (en büyük yaş grubu) ya da PB girilmemişse "Hedef" kalır
+    if (!next || !next.passed) return g;
+    if (next.done) return next.passed.year === next.own ? g : { ...g, text: 'Tüm barajlar geçildi 🏆' };
+    return { ...g, text: `${next.year} barajı için ${fmtDiff_(next.diff)} sn kaldı` };
+  });
+}
+
+function ownAgeGaps_(state, athlete) {
   if (Array.isArray(athlete.gaps) && athlete.gaps.length) return athlete.gaps.map(g => ({ lbl: normalizeEventLabel(g.lbl || g.key), text: g.text, cls: g.cls || '' }));
   const bench = (state.benchmarks || []).find(b => Number(b.year) === Number(athlete.birthYear));
   const zones = athlete.zones || {}, pbs = athlete.pbs || athlete.personalBests || athlete.pb || {};
@@ -1027,4 +1064,51 @@ export async function downloadSharePng(state, name, options = {}) {
   link.download = `${slug}-${isBirthday ? 'dogum-gunu' : 'kart'}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
+}
+
+const GOAL_NAMES = { '50ser': '50 Serbest', '100ser': '100 Serbest', '50sirt': '50 Sırtüstü', '100sirt': '100 Sırtüstü', '50kur': '50 Kurbağalama' };
+
+// Çubuk: son geçilen barajdan (yoksa hedefin %30 gerisinden) sıradaki baraja ne kadar yaklaşıldı
+function goalPercent_(n) {
+  const start = n.passed ? n.passed.sec : n.sec * 1.3;
+  const p = (start - n.pbSec) / (start - n.sec) * 100;
+  return Math.round(Math.min(98, Math.max(4, p || 0)));
+}
+
+function goalRow_(n, main) {
+  const name = GOAL_NAMES[n.key];
+  const title = n.done
+    ? `${name}: tüm barajlar geçildi 🏆`
+    : n.year === n.own
+      ? `${name} barajına ${fmtDiff_(n.diff)} sn kaldı`
+      : `${name}: ${n.year} barajı için ${fmtDiff_(n.diff)} sn kaldı`;
+  const pct = n.done ? 100 : goalPercent_(n);
+  return `<div class="goal-row${main ? ' goal-main' : ''}">` +
+    `<div class="goal-title">${escapeHtml(title)}</div>` +
+    `<div class="goal-bar"><i style="width:${pct}%"></i></div>` +
+    `<div class="goal-meta"><span>Rekorun ${escapeHtml(formatGoalTime_(n.pbSec))}</span>` +
+    `<span>${n.done ? '' : `Hedef ${escapeHtml(formatGoalTime_(n.sec))}`}</span></div></div>`;
+}
+
+function formatGoalTime_(sec) {
+  const total = Math.round(sec * 100) / 100;
+  const m = Math.floor(total / 60);
+  return `${String(m).padStart(2, '0')}:${(total - m * 60).toFixed(2).padStart(5, '0')}`;
+}
+
+// Ana sayfadaki "Benim Hedefim" kartı; athlete yoksa gizlenir
+export function renderGoalCard(state, athlete) {
+  const mount = document.getElementById('goalMount');
+  if (!mount) return;
+  const open = Boolean(mount.querySelector('details[open]'));
+  const list = athlete ? EVENT_META.map(([key]) => getNextBaraj(state, athlete, key)).filter(Boolean) : [];
+  mount.classList.toggle('hidden', !list.length);
+  if (!list.length) { mount.innerHTML = ''; return; }
+  // En yakın hedef (süreye oranla en küçük fark) büyük gösterilir
+  list.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.diff / a.sec) - (b.diff / b.sec));
+  const [first, ...rest] = list;
+  const passedNote = !first.done && first.passed ? `<div class="goal-badge">✓ ${first.passed.year} barajını geçtin, sıradaki ${first.year}</div>` : '';
+  mount.innerHTML = `<div class="goal-card"><div class="goal-head">🎯 Benim Hedefim</div>${passedNote}${goalRow_(first, true)}` +
+    (rest.length ? `<details${open ? ' open' : ''}><summary>Diğer stiller (${rest.length})</summary>${rest.map(n => goalRow_(n, false)).join('')}</details>` : '') +
+    `</div>`;
 }
