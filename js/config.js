@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-28-24';
+export const SW_VERSION = '2026-12-28-26';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const REMEMBER_KEY = 'yt_remember_v1';
@@ -78,6 +78,12 @@ export function ageLevel(athlete) {
   if (!year) return 2;
   const age = new Date().getFullYear() - year;
   return age <= 7 ? 1 : age <= 10 ? 2 : 3;
+}
+
+// Karakter sistemi bu tarihte (Türkiye saati) kendiliğinden açılır
+export const LAUNCH_DATE = '2027-01-01';
+export function isLaunched() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) >= LAUNCH_DATE;
 }
 
 export function escapeHtml(val) {
