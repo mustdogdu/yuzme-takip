@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-28-01';
+export const SW_VERSION = '2026-12-28-02';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const AUTH_RESET_LOG_KEY = 'yt_coach_reset_log_v1';
@@ -112,11 +112,21 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   try { return await fetch(url, { ...options, redirect: 'follow', signal: controller.signal }); }
   finally { clearTimeout(timer); }
 }
+// Sunucu oturumu geçersiz saydığında cihazdaki oturumu kapatıp giriş ekranına döner
+export function handleSessionExpired(data) {
+  if (!data || !data.sessionExpired) return false;
+  sessionStorage.removeItem(ATH_AUTH_KEY);
+  sessionStorage.removeItem('yt_staff_cache_v1');
+  sessionStorage.setItem('yt_session_expired', '1');
+  location.reload();
+  return true;
+}
 export async function postJson(payload) {
   const res = await fetchWithTimeout(API_URL, { method: 'POST', body: JSON.stringify(payload) });
   const text = await res.text();
   let data = {};
   try { data = JSON.parse(text); } catch (e) { throw new Error('API JSON yanıtı vermedi'); }
+  handleSessionExpired(data);
   if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
   return data;
 }
