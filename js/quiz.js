@@ -240,7 +240,7 @@ async function syncQuizProgressToSheets(state, athleteName, code, dateStr, profi
   } catch (_) {}
 }
 
-function renderSwimTrackHtml(totalCorrect, streak) {
+export function renderSwimTrackHtml(totalCorrect, streak) {
   const clamped = Math.max(0, Math.min(TARGET_CORRECT, Number(totalCorrect || 0)));
   const steps = Math.floor(clamped / STEP_SIZE);
   const maxSteps = TARGET_CORRECT / STEP_SIZE; // 25
@@ -329,16 +329,15 @@ export function renderDailyQuiz(state, isLifeguard) {
   mount.classList.remove('hidden');
   mount.innerHTML = `
     <div class="quiz-card">
-      ${renderSwimTrackHtml(profile.totalCorrect || 0, profile.streak || 0)}
       ${isDone ? `
-        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill coach">${isReplay ? 'Pratik Tamamlandı' : 'Tamamlandı'}</span></div>
-        <div class="quiz-topic">Günün Teması: ${escapeHtml(theme.label)}</div>
+        <div class="row"><strong class="card-title">🎯 Günün Soruları</strong><span class="pill coach">${isReplay ? 'Pratik Tamamlandı' : 'Tamamlandı'}</span></div>
+        <div class="card-sub">${escapeHtml(theme.label)}</div>
         <p class="quiz-done-text">${isReplay ? 'Bugünkü tekrar (pratik) turunu bitirdin' : `Bugünkü ${questions.length} soruyu bitirdin`} (${correctToday}/${questions.length} doğru).</p>
         <div class="quiz-note ok"><strong>Antrenör Notu:</strong> Harika ısındın; bugün suya girdiğinde temiz duruş ve nefesi hatırla.</div>
         <div class="row" style="justify-content:flex-end;"><button type="button" class="mini" data-quiz-reset="1">Bugünü Tekrar Çöz</button></div>
       ` : `
-        <div class="row"><strong>🎯 Günün Mini Kulvar Isınması</strong><span class="pill">${isReplay ? 'Pratik Modu · ' : ''}${currentQ.again ? '🔁 Tekrar · ' : ''}${currentQ.type === 'pic' ? 'Resimli' : currentQ.type === 'ab' ? 'O mu, Bu mu?' : 'Senaryo'} · ${currentPos}/${questions.length}</span></div>
-        <div class="quiz-topic">${escapeHtml(theme.label)}</div>
+        <strong class="card-title">🎯 Günün Soruları</strong>
+        <div class="card-sub">${isReplay ? 'Pratik · ' : ''}${currentQ.again ? '🔁 Tekrar · ' : ''}Soru ${currentPos} / ${questions.length} · ${escapeHtml(theme.label)}</div>
         <div class="quiz-question">${escapeHtml(currentQ.q)}</div>
         <div class="quiz-options${currentQ.type === 'pic' ? ' quiz-pics' : ''}">
           ${optionOrder_(currentQ, code, dateStr).map((i, pos) => {
@@ -363,6 +362,14 @@ export function renderDailyQuiz(state, isLifeguard) {
       `}
     </div>
   `;
+}
+
+export function getQuizLevel(state) {
+  const active = getActiveAthleteForQuiz_(state, false);
+  if (!active) return null;
+  const profile = getMergedQuizProfile_(state, active.code, loadStore());
+  const correct = Number(profile.totalCorrect || 0);
+  return { correct, streak: Number(profile.streak || 0), rank: getQuizRank(Math.min(TARGET_CORRECT, correct)) };
 }
 
 export function bindDailyQuizEvents(state, isLifeguardFn) {
