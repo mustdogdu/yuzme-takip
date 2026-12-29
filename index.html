@@ -46,6 +46,7 @@
       <button data-tab="overview" type="button">Barajlar</button>
       <button data-tab="athletes" type="button">Sporcular</button>
       <button data-tab="coach" type="button">Antrenör</button>
+      <button data-tab="analysis" type="button" class="hidden">Analiz</button>
     </div>
   </nav>
 
@@ -110,30 +111,6 @@
         </div>
         <div id="coachStale" class="coach-stale hidden" role="status">Güncel bilgiler alınıyor… Düzenleme birkaç saniye sonra açılacak.</div>
         <div id="feelSummary" class="card hidden" style="display:grid;gap:6px;background:var(--card2);"></div>
-        <div id="coachQuizCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Mini Kulvar Testi · Kim Çözdü?</strong>
-          <div id="coachQuizSummary" class="hint"></div>
-          <div class="coach-table-wrap">
-            <table class="coach-table">
-              <thead>
-                <tr><th>Sporcu</th><th>Kod</th><th>Bugün</th><th>Son Tarih</th><th>Toplam Doğru</th></tr>
-              </thead>
-              <tbody id="coachQuizTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-        <div id="coachDrylandCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>🧘 Kuru Alan · Bu Hafta Kim Yaptı?</strong>
-          <div id="coachDrylandSummary" class="hint"></div>
-          <div class="coach-table-wrap">
-            <table class="coach-table">
-              <thead>
-                <tr><th>Sporcu</th><th>Kod</th><th>Bugün</th><th>Bu Hafta</th><th>Toplam Gün</th></tr>
-              </thead>
-              <tbody id="coachDrylandTableBody"></tbody>
-            </table>
-          </div>
-        </div>
         <div id="lifeguardHeaderBar" class="row hidden">
           <span id="lifeguardModeBadge" class="pill staff">Cankurtaran Yoklama Modu</span>
           <button id="lifeguardLogoutBtn" type="button" class="mini">Çıkış</button>
@@ -155,31 +132,6 @@
           </div>
           <div id="attDraftList" class="att-row-list"></div>
           <div class="hint">İstediğin günün yoklamasını düzenleyip <b>Sheets'e Kaydet</b> dersen aynı Tarih + Kod satırı güncellenir (çoğalmaz).</div>
-        </div>
-
-        <div id="bulkCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>⏱️ Toplu Ölçüm</strong>
-          <div class="bulk-tabs">
-            <button type="button" data-bulk-kind="pb">Süre (PB)</button>
-            <button type="button" data-bulk-kind="anthro">Boy &amp; Kilo</button>
-            <button type="button" data-bulk-kind="science">Kulaç &amp; Nabız</button>
-          </div>
-          <div class="bulk-filters">
-            <input id="bulkDate" type="date" aria-label="Ölçüm tarihi" />
-            <select id="bulkYear" aria-label="Doğum yılı"></select>
-          </div>
-          <div id="bulkEvents" class="bulk-tabs bulk-events"><button type="button" data-bulk-event="50ser">50Serb</button><button type="button" data-bulk-event="100ser">100Serb</button><button type="button" data-bulk-event="50sirt">50Sırt</button><button type="button" data-bulk-event="100sirt">100Sırt</button><button type="button" data-bulk-event="50kur">50Kur</button></div>
-          <div id="bulkSciSettings" class="bulk-filters hidden">
-            <select id="bulkStroke" aria-label="Stil"><option value="Serbest">Serbest</option> <option value="Sırtüstü">Sırtüstü</option> <option value="Kurbağalama">Kurbağalama</option></select>
-            <select id="bulkPush" aria-label="Çıkış tipi"><option value="duvar">Duvar İtişi</option> <option value="blok">Blok Çıkışı</option></select>
-            <select id="bulkHrContext" aria-label="Nabız ölçüm koşulu"><option value="sabah">Sabah (Yatakta)</option> <option value="kenar">Havuz Kenarı</option></select>
-          </div>
-          <label class="bulk-check"><input id="bulkOnlyPresent" type="checkbox" /> Yalnızca o gün yoklamada gelenler</label>
-          <div id="bulkHint" class="hint"></div>
-          <div id="bulkDayInfo" class="bulk-day"></div>
-          <div id="bulkList"></div>
-          <div id="bulkSummary" class="hint"></div>
-          <button id="bulkSave" type="button" class="primary">Kaydet</button>
         </div>
 
         <div class="coach-only add-athlete-row"><button id="newAthleteBtn" type="button" class="mini">＋ Yeni Sporcu Ekle</button></div>
@@ -245,32 +197,36 @@
           </div>
         </form>
 
-        <form id="annForm" class="card coach-only" style="display:grid;gap:10px;background:var(--card2);">
-          <div class="row">
-            <strong>Yeni Duyuru</strong>
-            <select id="annType"><option>Yarış</option><option>Ölçüm</option><option>Tatil</option><option>Duyuru</option></select>
-          </div>
-          <input id="annTitle" placeholder="Başlık" required />
-          <textarea id="annDetail" rows="6" placeholder="Detay metni (Enter ile alt satıra geçebilirsin, satır sonları korunur)..." style="width:100%;min-height:140px;"></textarea>
-          <div class="row" style="justify-content:flex-end;">
-            <button class="primary" type="submit">Yayınla</button>
-          </div>
-        </form>
+        <details id="attSummaryCard" class="card coach-only" style="background:var(--card2);">
+          <summary>📅 Katılım Özeti</summary>
+          <select id="attSummaryMonth" aria-label="Ay"><option value="0">Bu ay</option><option value="1">Geçen ay</option></select>
+          <div id="attSummaryBody"></div>
+        </details>
 
-        <div id="coachAnnCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Mevcut Duyurular</strong>
-          <div id="coachAnnList" class="ann-list"></div>
+        <div id="coachQuizCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Mini Kulvar Testi · Kim Çözdü?</strong>
+          <div id="coachQuizSummary" class="hint"></div>
+          <div class="coach-table-wrap">
+            <table class="coach-table">
+              <thead>
+                <tr><th>Sporcu</th><th>Kod</th><th>Bugün</th><th>Son Tarih</th><th>Toplam Doğru</th></tr>
+              </thead>
+              <tbody id="coachQuizTableBody"></tbody>
+            </table>
+          </div>
         </div>
-
-        <div id="coachBackupCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Yedek / Dışa Aktarım</strong>
-          <div class="row">
-            <button id="exportCsvBtn" type="button" class="primary">Sporcu Yedek CSV İndir</button>
-            <button id="exportJsonBtn" type="button">Tam JSON Yedek İndir</button>
+        <div id="coachDrylandCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>🧘 Kuru Alan · Bu Hafta Kim Yaptı?</strong>
+          <div id="coachDrylandSummary" class="hint"></div>
+          <div class="coach-table-wrap">
+            <table class="coach-table">
+              <thead>
+                <tr><th>Sporcu</th><th>Kod</th><th>Bugün</th><th>Bu Hafta</th><th>Toplam Gün</th></tr>
+              </thead>
+              <tbody id="coachDrylandTableBody"></tbody>
+            </table>
           </div>
-          <div class="hint">Sezon sonu veya veli toplantısı öncesi sporcu listesi, PB süreleri, bölgeler, yıldız ve katılım oranlarını tek dosyada alır.</div>
         </div>
-
         <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Sporcu / Cankurtaran Şifre Sıfırlama &amp; Durum Tablosu</strong>
           <div class="row">
@@ -297,7 +253,60 @@
             </table>
           </div>
         </div>
+        <div id="coachAnnCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Mevcut Duyurular</strong>
+          <div id="coachAnnList" class="ann-list"></div>
+        </div>
+
+        <form id="annForm" class="card coach-only" style="display:grid;gap:10px;background:var(--card2);">
+          <div class="row">
+            <strong>Yeni Duyuru</strong>
+            <select id="annType"><option>Yarış</option><option>Ölçüm</option><option>Tatil</option><option>Duyuru</option></select>
+          </div>
+          <input id="annTitle" placeholder="Başlık" required />
+          <textarea id="annDetail" rows="6" placeholder="Detay metni (Enter ile alt satıra geçebilirsin, satır sonları korunur)..." style="width:100%;min-height:140px;"></textarea>
+          <div class="row" style="justify-content:flex-end;">
+            <button class="primary" type="submit">Yayınla</button>
+          </div>
+        </form>
+
+        <div id="coachBackupCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>Yedek / Dışa Aktarım</strong>
+          <div class="row">
+            <button id="exportCsvBtn" type="button" class="primary">Sporcu Yedek CSV İndir</button>
+            <button id="exportJsonBtn" type="button">Tam JSON Yedek İndir</button>
+          </div>
+          <div class="hint">Sezon sonu veya veli toplantısı öncesi sporcu listesi, PB süreleri, bölgeler, yıldız ve katılım oranlarını tek dosyada alır.</div>
+        </div>
+
       </div>
+    </section>
+
+    <section id="tab-analysis" class="card hidden">
+        <div id="bulkCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          <strong>⏱️ Toplu Ölçüm</strong>
+          <div class="bulk-tabs">
+            <button type="button" data-bulk-kind="pb">Süre (PB)</button>
+            <button type="button" data-bulk-kind="anthro">Boy &amp; Kilo</button>
+            <button type="button" data-bulk-kind="science">Kulaç &amp; Nabız</button>
+          </div>
+          <div class="bulk-filters">
+            <input id="bulkDate" type="date" aria-label="Ölçüm tarihi" />
+            <select id="bulkYear" aria-label="Doğum yılı"></select>
+          </div>
+          <div id="bulkEvents" class="bulk-tabs bulk-events"><button type="button" data-bulk-event="50ser">50Serb</button><button type="button" data-bulk-event="100ser">100Serb</button><button type="button" data-bulk-event="50sirt">50Sırt</button><button type="button" data-bulk-event="100sirt">100Sırt</button><button type="button" data-bulk-event="50kur">50Kur</button></div>
+          <div id="bulkSciSettings" class="bulk-filters hidden">
+            <select id="bulkStroke" aria-label="Stil"><option value="Serbest">Serbest</option> <option value="Sırtüstü">Sırtüstü</option> <option value="Kurbağalama">Kurbağalama</option></select>
+            <select id="bulkPush" aria-label="Çıkış tipi"><option value="duvar">Duvar İtişi</option> <option value="blok">Blok Çıkışı</option></select>
+            <select id="bulkHrContext" aria-label="Nabız ölçüm koşulu"><option value="sabah">Sabah (Yatakta)</option> <option value="kenar">Havuz Kenarı</option></select>
+          </div>
+          <label class="bulk-check"><input id="bulkOnlyPresent" type="checkbox" /> Yalnızca o gün yoklamada gelenler</label>
+          <div id="bulkHint" class="hint"></div>
+          <div id="bulkDayInfo" class="bulk-day"></div>
+          <div id="bulkList"></div>
+          <div id="bulkSummary" class="hint"></div>
+          <button id="bulkSave" type="button" class="primary">Kaydet</button>
+        </div>
     </section>
   </main>
 
@@ -412,6 +421,7 @@
     <button data-tab="overview" type="button">Barajlar</button>
     <button data-tab="athletes" type="button">Sporcular</button>
     <button data-tab="coach" type="button">Antrenör</button>
+      <button data-tab="analysis" type="button" class="hidden">Analiz</button>
   </nav>
 
   <script>
