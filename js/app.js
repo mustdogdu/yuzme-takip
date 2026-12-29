@@ -1,5 +1,6 @@
 import { clearCoachCache, openCoachCache, saveCoachCache } from './coachcache.js';
 import { bindFeel, renderFeel } from './feel.js';
+import { bindAttendanceSummary, resetAttendanceSummary } from './summary.js';
 import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
@@ -188,7 +189,7 @@ function showApiNotice(msg) {
 function parseTabFromLocation() {
   const h = location.hash.replace(/^#/, '').toLowerCase();
   if (PATH_TABS[h]) return PATH_TABS[h];
-  if (['overview', 'athletes', 'coach'].includes(h)) return h;
+  if (['overview', 'athletes', 'coach', 'analysis'].includes(h)) return h;
   let last = location.pathname.split('/').filter(Boolean).pop() || '';
   try { last = decodeURIComponent(last); } catch (_) {}
   last = last.toLowerCase();
@@ -200,8 +201,10 @@ function promptGuestLogin_() {
   openAuthModal(state, '');
 }
 function activateTab(tabName, options = {}) {
-  const valid = ['overview', 'athletes', 'coach'];
+  const valid = ['overview', 'athletes', 'coach', 'analysis'];
   let target = valid.includes(tabName) ? tabName : '';
+  // Analiz yalnızca antrenöre açıktır
+  if (target === 'analysis' && state.mode !== 'coach' && !sessionStorage.getItem(PIN_STORAGE_KEY)) target = 'coach';
   // Barajlar ve Sporcular: giriş yapılmamışsa doğrudan giriş penceresi açılır
   if ((target === 'athletes' || target === 'overview') && state.mode !== 'coach' && !hasAthleteOrStaffSession()) {
     openAuthModal(state, target);
@@ -220,24 +223,6 @@ function activateTab(tabName, options = {}) {
     const desired = target ? `${base}/${TAB_PATHS[target]}` : `${base}/`;
     if (location.pathname !== desired || location.hash) history.replaceState(null, '', desired + (location.search || ''));
   }
-}
-function moveQuizCardToCoachPanelBottom() {
-  const coachPanel = document.getElementById('coachPanel');
-  const quizBody = document.getElementById('coachQuizTableBody');
-  if (!coachPanel || !quizBody) return;
-  const quizCard = document.getElementById('coachQuizCard') || quizBody.closest('.card, section, [data-quiz-card]');
-  if (quizCard && quizCard.parentElement && coachPanel.contains(quizCard)) {
-    coachPanel.appendChild(quizCard);
-  }
-  const drylandCard = document.getElementById('coachDrylandCard');
-  if (drylandCard && drylandCard.parentElement && coachPanel.contains(drylandCard)) {
-    coachPanel.appendChild(drylandCard);
-  }
-  // Az kullanılan kartlar en altta
-  ['coachAnnCard', 'annForm', 'coachBackupCard'].forEach(id => {
-    const card = document.getElementById(id);
-    if (card) coachPanel.appendChild(card);
-  });
 }
 // Sporcu formu normalde kapalıdır; "Düzenle" ya da "Yeni Sporcu Ekle" ile açılır
 function openAthleteForm(title, athlete = null) {
@@ -366,6 +351,7 @@ function leaveCoach_() {
   setCoachStale_(false);
   state.selectedAthlete = '';
   state.feelSummary = null;
+  resetAttendanceSummary();
 }
 // Performans grubu: program günlerinde Çarşamba ya da Perşembe yazan sporcu
 function isPerformance_(a) {
@@ -437,6 +423,10 @@ function renderAll() {
   const isCoach = state.mode === 'coach', isLifeguard = isLifeguardSession(state);
   const canAccessCoachTab = isCoach || isLifeguard;
   renderFeel(state);
+  const coachNow = state.mode === 'coach';
+  document.body.classList.toggle('is-coach', coachNow);
+  document.querySelectorAll('[data-tab="analysis"]').forEach(b => b.classList.toggle('hidden', !coachNow));
+  if (!coachNow && state.activeTab === 'analysis' && !sessionStorage.getItem(PIN_STORAGE_KEY)) activateTab('coach');
   const actions = document.getElementById('headerActions');
   const badge = document.getElementById('modeBadge');
   const headerBtn = document.getElementById('headerAuthBtn');
@@ -640,14 +630,13 @@ function renderAll() {
       }
     }
   }
+  if (isCoach && state.activeTab === 'analysis') renderBulk(state);
   if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
     if (isCoach) {
-      renderBulk(state);
       renderCoachAuthTable(state, handleResetAthleteAuth);
       renderCoachQuizStatusTable(state);
       renderCoachDrylandTable(state);
-      moveQuizCardToCoachPanelBottom();
       const annListEl = document.getElementById('coachAnnList');
       if (annListEl) {
         annListEl.innerHTML = (state.announcements || []).map(item => `<div class="ann-item"><div class="ann-meta"><div class="row"><strong>[${escapeHtml(item.type)}] ${escapeHtml(item.title)}</strong><span class="pill ${item.active ? 'coach' : ''}">${item.active ? 'Aktif' : 'Pasif'}</span></div><div class="ann-detail-preview">${escapeHtml(normalizeNewlines(item.detail || ''))}</div></div><div class="ann-actions"><button type="button" class="mini" data-ann-toggle="${item.rowIndex}">${item.active ? 'Pasif Yap' : 'Aktif Yap'}</button><button type="button" class="mini primary" data-ann-edit="${item.rowIndex}">Düzenle</button><button type="button" class="mini danger" data-ann-del="${item.rowIndex}">Sil</button></div></div>`).join('') || '<span class="hint">Duyuru yok.</span>';
@@ -804,6 +793,7 @@ document.getElementById('weekMount')?.addEventListener('click', e => {
 bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 bindFeel(state);
+bindAttendanceSummary(state);
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); if (!btn.dataset.tab) promptGuestLogin_(); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
