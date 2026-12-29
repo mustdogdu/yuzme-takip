@@ -367,6 +367,10 @@ function leaveCoach_() {
   state.selectedAthlete = '';
   state.feelSummary = null;
 }
+// Performans grubu: program günlerinde Çarşamba ya da Perşembe yazan sporcu
+function isPerformance_(a) {
+  return /çarşamba|perşembe/.test(String(a.programDays || '').toLocaleLowerCase('tr-TR'));
+}
 function applyData_(data, pin) {
   state.hasData = true;
   showApiNotice('');
@@ -592,13 +596,26 @@ function renderAll() {
         const visible = isCoach ? athletes : athletes.filter(a => String(a.accessCode || '').toUpperCase() === String(state.athleteAuth.accessCode || '').toUpperCase());
         const yearFilter = document.getElementById('yearFilter');
         const curY = yearFilter ? yearFilter.value : '';
-        if (yearFilter) {
+        if (yearFilter && isCoach) {
+          // Antrenör: sıralama ve grup seçimi
+          const perf = visible.filter(isPerformance_).length;
+          const options = [['', 'Tümü'], ['name', 'İsme göre (A-Z)'], ['year', 'Doğum yılına göre'],
+            ['perf', `Performans (${perf})`], ['mid', `Orta Seviye (${visible.length - perf})`]];
+          yearFilter.innerHTML = options.map(([v, label]) => `<option value="${v}" ${v === curY ? 'selected' : ''}>${label}</option>`).join('');
+        } else if (yearFilter) {
           const years = [...new Set(visible.map(a => a.birthYear).filter(Boolean))].sort((a, b) => b - a);
           yearFilter.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
         }
+        const pick = yearFilter ? yearFilter.value : '';
         const searchInput = document.getElementById('searchInput');
-        const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-        const filtered = visible.filter(a => (!q || a.name.toLowerCase().includes(q) || String(a.accessCode || '').toLowerCase().includes(q)) && (!curY || String(a.birthYear) === curY));
+        const q = searchInput ? searchInput.value.trim().toLocaleLowerCase('tr-TR') : '';
+        const filtered = visible.filter(a => (!q || a.name.toLocaleLowerCase('tr-TR').includes(q) || String(a.accessCode || '').toLocaleLowerCase('tr-TR').includes(q))
+          && (isCoach ? (pick !== 'perf' || isPerformance_(a)) && (pick !== 'mid' || !isPerformance_(a)) : (!pick || String(a.birthYear) === pick)));
+        if (isCoach && pick) {
+          // Doğum yılında küçük yaş üstte; aynı yıl içinde ve diğer seçimlerde isim sırası
+          filtered.sort((a, b) => (pick === 'year' ? (Number(b.birthYear) || 0) - (Number(a.birthYear) || 0) : 0)
+            || String(a.name).localeCompare(String(b.name), 'tr'));
+        }
         const focusName = isCoach ? state.selectedAthlete : (visible[0] ? visible[0].name : '');
         const focusA = focusName ? visible.find(a => a.name === focusName) : null;
         document.getElementById('listView')?.classList.toggle('hidden', Boolean(focusA));
