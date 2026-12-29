@@ -2126,3 +2126,13 @@ body.subtab-active #heroMount { display:none !important; }
 .badges-more > summary::-webkit-details-marker { display: none; }
 .badges-more > summary::after { content: 'Tüm madalyaları göster ▾'; }
 .badges-more[open] > summary::after { content: 'Madalyaları gizle ▴'; }
+/* Sporcu kartları: içerik karttan taşmasın, isimler tek satırda kalsın */
+.athlete { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.athlete .athlete-head .athlete-name { font-size: 13.5px; }
+.athlete .row > .pill { flex-shrink: 0; }
+.pb-mini-grid .edit-icon { align-self: end; justify-self: end; }
+.athlete .athlete-head { gap: 8px; }
+.athlete .athlete-head .avatar { width: 34px; height: 34px; font-size: 12px; }
+.athlete .row > .pill { font-size: 11px; padding: 3px 7px; }
+.athlete .row { gap: 6px; }
+@media (max-width: 360px) { .athlete .athlete-head .athlete-name { font-size: 12px; } }
