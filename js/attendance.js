@@ -57,7 +57,7 @@ export function syncAttendanceMount(state) {
     if (card.parentElement !== mount) mount.appendChild(card);
     mount.classList.remove('hidden');
   } else {
-    if (card.parentElement !== coachPanel) coachPanel.prepend(card);
+    if (card.parentElement !== coachPanel) coachPanel.insertBefore(card, coachPanel.querySelector('.add-athlete-row'));
     mount.classList.add('hidden');
   }
 }
