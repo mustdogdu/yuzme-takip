@@ -2165,3 +2165,21 @@ body.is-coach nav.bottom { grid-template-columns: repeat(5, 1fr) !important; }
 .prog-days button { padding: 7px 0; font-size: 11.5px; }
 .prog-days button.on { background: #0ea5e9; color: #04131f; font-weight: 800; }
 #programSave { width: 100%; margin-top: 8px; }
+
+/* Derece defteri */
+.results-card > summary { cursor: pointer; font-weight: 700; }
+.res-events { display: flex; gap: 5px; flex-wrap: wrap; margin: 10px 0 6px; }
+.res-list { max-height: 340px; overflow-y: auto; }
+.res-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+.res-row small { display: block; color: #94a3b8; font-size: 11px; }
+.res-row select { font-size: 11.5px; padding: 5px 4px; max-width: 122px; }
+.res-title { display: block; margin: 12px 0 4px; font-size: 13px; }
+.bulk-pb.bulk-split { grid-template-columns: 1fr; }
+.bulk-pb.bulk-split .bulk-fields { grid-template-columns: 1fr 1fr; }
+.bulk-pb.bulk-split .bulk-field small { display: block; }
+.bulk-kick .bulk-fields { grid-template-columns: 1fr 1fr; }
+
+.bulk-race { display:grid; gap:6px; }
+.bulk-race.hidden { display:none; }
+#bulkCard > .bulk-tabs:first-of-type { display:grid; grid-template-columns:1fr 1fr; }
+.focus-wrap, .focus-card { grid-template-columns:minmax(0,1fr); }
