@@ -1,4 +1,5 @@
-import { API_URL, ATT_DRAFT_KEY, csvEscape, escapeHtml, fetchWithTimeout, handleSessionExpired, postJson, todayIso, triggerDownload } from './config.js';
+import { API_URL, ATT_DRAFT_KEY, escapeHtml, fetchWithTimeout, handleSessionExpired, postJson, todayIso } from './config.js';
+import { downloadXlsx } from './xlsx.js';
 
 const DAY_NAMES_TR = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
@@ -255,15 +256,21 @@ export function bindAttendanceEvents(state, { onSaved }) {
 
   const exportCsvBtn = document.getElementById('attExportCsvBtn');
   if (exportCsvBtn) {
-    exportCsvBtn.addEventListener('click', () => {
+    exportCsvBtn.textContent = 'Excel İndir';
+    exportCsvBtn.addEventListener('click', async () => {
       const dateStr = document.getElementById('attDateInput').value || todayIso();
       const dayDraft = (getAttendanceDrafts()[dateStr] && getAttendanceDrafts()[dateStr].records) || {};
-      const lines = [['Tarih', 'Ad Soyad', 'Doğum Yılı', 'Erişim Kodu', 'Program Günleri', 'Durum'].map(csvEscape).join(';')];
+      // Başka cihazdan girilen yoklama da dosyaya girsin diye kayıtlı olan okunur
+      let remote = null;
+      exportCsvBtn.disabled = true;
+      try { remote = await fetchAttendanceForDate(state, dateStr); } catch (_) {} finally { exportCsvBtn.disabled = false; }
+      if (!remote && !Object.keys(dayDraft).length) return alert('Kayıtlı yoklama okunamadı. İnternet bağlantısını kontrol edip tekrar deneyin.');
+      const rows = [['Tarih', 'Ad Soyad', 'Doğum Yılı', 'Erişim Kodu', 'Program Günleri', 'Durum']];
       getFilteredAthletes(state, dateStr, '', false).forEach(a => {
         const k = normKey(a.accessCode || a.name);
-        lines.push([dateStr, a.name, a.birthYear || '', a.accessCode || '', a.programDays || '', dayDraft[k] || 'Var'].map(csvEscape).join(';'));
+        rows.push([dateStr.split('-').reverse().join('.'), a.name, a.birthYear || '', a.accessCode || '', a.programDays || '', remote?.[k] || dayDraft[k] || 'Girilmedi']);
       });
-      triggerDownload(`yuzme-yoklama-${dateStr}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
+      downloadXlsx(`yuzme-yoklama-${dateStr}.xlsx`, rows, [12, 30, 11, 16, 24, 11]);
     });
   }
 }
