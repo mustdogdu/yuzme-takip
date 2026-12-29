@@ -110,7 +110,7 @@
         </div>
         <div id="coachStale" class="coach-stale hidden" role="status">Güncel bilgiler alınıyor… Düzenleme birkaç saniye sonra açılacak.</div>
         <div id="feelSummary" class="card hidden" style="display:grid;gap:6px;background:var(--card2);"></div>
-        <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+        <div id="coachQuizCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Mini Kulvar Testi · Kim Çözdü?</strong>
           <div id="coachQuizSummary" class="hint"></div>
           <div class="coach-table-wrap">
@@ -257,12 +257,12 @@
           </div>
         </form>
 
-        <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+        <div id="coachAnnCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Mevcut Duyurular</strong>
           <div id="coachAnnList" class="ann-list"></div>
         </div>
 
-        <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+        <div id="coachBackupCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Yedek / Dışa Aktarım</strong>
           <div class="row">
             <button id="exportCsvBtn" type="button" class="primary">Sporcu Yedek CSV İndir</button>
@@ -285,12 +285,13 @@
               <option value="Kurulum Bekliyor">Kurulum Bekliyor</option>
               <option value="Sıfırlandı">Sıfırlandı</option>
               <option value="Aktif">Aktif</option>
+              <option value="Pasif">Pasif</option>
             </select>
           </div>
           <div class="coach-table-wrap">
-            <table class="coach-table">
+            <table class="coach-table auth-table">
               <thead>
-                <tr><th>Sporcu</th><th>Yıl</th><th>Kod</th><th>Durum</th><th>İşlem</th></tr>
+                <tr><th>Sporcu</th><th>Durum</th><th>Kod</th><th>İşlem</th></tr>
               </thead>
               <tbody id="authStatusTableBody"></tbody>
             </table>
