@@ -3,6 +3,7 @@ import { bindFeel, renderFeel } from './feel.js';
 import { bindAttendanceSummary, resetAttendanceSummary } from './summary.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { initProgram, renderProgram, resetProgram } from './program.js';
+import { initResults, resetResults, resultsCardHtml } from './results.js';
 import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
@@ -276,6 +277,7 @@ function clearAthleteSessionState() {
   state.game = null;
   state.gameByCode = null;
   state.feel = null;
+  resetResults();
   state.selectedAthlete = '';
   Object.assign(state, { athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], drylandProgress: [] });
  
@@ -356,6 +358,8 @@ function leaveCoach_() {
   state.feelSummary = null;
   resetAttendanceSummary();
   resetProgram();
+  resetResults();
+  state.kickByCode = null;
 }
 function applyData_(data, pin) {
   state.hasData = true;
@@ -613,6 +617,7 @@ function renderAll() {
             fv.innerHTML =
               (isCoach ? `<div class="row"><button type="button" id="backListBtn" class="mini">← Tüm Sporcular</button></div>` : '') +
               renderAthleteCardHtml(state, focusA, isCoach, true) +
+              resultsCardHtml(state, focusA) +
               rosterHtml;
           }
         } else {
@@ -764,8 +769,8 @@ bindAuthEvents(state, {
   onReloadCoach: () => loadData(state.pin)
 });
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
-initBulk(state, { onSaved: () => loadData(state.pin) });
-initAthleteMeasure(state, { onSaved: () => loadData(state.pin) });
+initBulk(state, { onSaved: () => { resetResults(); return loadData(state.pin); } });
+initAthleteMeasure(state, { onSaved: () => { resetResults(); return loadData(state.pin); } });
 initAvatarPicker(state, { onChange: () => renderAll() });
 // Veli/sporcu girişindeki kendi sporcusu (ana sayfa kartları için)
 function ownAthlete_() {
@@ -789,6 +794,7 @@ bindDrylandEvents(state, isLifeguardSession);
 bindFeel(state);
 bindAttendanceSummary(state);
 initProgram(state, { onSaved: () => loadData(state.pin) });
+initResults(state);
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); if (!btn.dataset.tab) promptGuestLogin_(); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
