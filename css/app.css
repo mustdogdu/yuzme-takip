@@ -2142,3 +2142,12 @@ body.subtab-active #feelMount { display:none !important; }
 .feel-row i { font-style: normal; font-size: 30px; line-height: 1.1; }
 .feel-line { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
 .coach-stale { padding: 8px 12px; border-radius: 10px; background: rgba(245,158,11,.14); color: #fcd34d; font-size: 13px; }
+
+/* Analiz sekmesi (yalnızca antrenör) ve Katılım Özeti */
+body.is-coach .top-nav-inner { grid-template-columns: repeat(5, 1fr) !important; }
+body.is-coach nav.bottom { grid-template-columns: repeat(5, 1fr) !important; }
+@media (max-width: 420px) { body.is-coach nav.bottom button { padding-left: 0; padding-right: 0; font-size: 11.5px; } }
+#attSummaryCard > summary { cursor: pointer; font-weight: 700; }
+#attSummaryCard select { width: max-content; margin: 8px 0; }
+.att-sum-list { max-height: 370px; overflow-y: auto; }
+.att-away { padding: 8px 12px; margin-bottom: 8px; border-radius: 10px; background: rgba(245,158,11,.14); color: #fcd34d; font-size: 13px; display: grid; gap: 4px; }
