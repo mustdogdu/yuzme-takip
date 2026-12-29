@@ -95,30 +95,36 @@ export function renderCoachAuthTable(state, onReset) {
   const q = (document.getElementById('authSearchInput').value || '').trim().toLowerCase();
   const statusFilter = document.getElementById('authStatusFilter').value || '';
   const rows = athletes.filter(a => {
-    const st = getEffectiveAuthStatus(a);
+    const st = a.status === 'Pasif' && statusFilter !== 'Sıfırlandı' && statusFilter !== 'Kurulum Bekliyor' ? 'Pasif' : getEffectiveAuthStatus(a);
     return (!q || String(a.name || '').toLowerCase().includes(q) || String(a.accessCode || '').toLowerCase().includes(q))
       && (!statusFilter || st === statusFilter);
   });
   const pendingCount = athletes.filter(a => getEffectiveAuthStatus(a) === 'Kurulum Bekliyor').length;
   const resetCount = athletes.filter(a => getEffectiveAuthStatus(a) === 'Sıfırlandı').length;
+  const passiveCount = athletes.filter(a => a.status === 'Pasif').length;
   document.getElementById('coachAuthSummary').textContent =
-    `Toplam: ${athletes.length} · Kurulum Bekliyor: ${pendingCount} · Sıfırlandı: ${resetCount}`;
+    `Toplam: ${athletes.length} · Pasif: ${passiveCount} · Kurulum Bekliyor: ${pendingCount} · Sıfırlandı: ${resetCount}`;
   const tbody = document.getElementById('authStatusTableBody');
   tbody.innerHTML = rows.length
     ? rows.map(a => {
         const st = getEffectiveAuthStatus(a);
         const cls = st === 'Kurulum Bekliyor' ? 'status-pending' : st === 'Sıfırlandı' ? 'status-reset' : 'status-active';
         const code = String(a.accessCode || '');
+        const passive = a.status === 'Pasif';
+        const pill = (c, t) => `<span class="status-pill ${c}">${escapeHtml(t)}</span>`;
+        // Pasif sporcuda şifre durumu yalnızca "Aktif" değilse ayrıca yazılır
+        const pills = passive ? pill('status-passive', 'Pasif') + (st !== 'Aktif' ? ' ' + pill(cls, st) : '') : pill(cls, st);
         return `<tr>
-          <td>${escapeHtml(a.name)}</td><td>${a.birthYear || '-'}</td><td><code>${escapeHtml(code || '-')}</code></td>
-          <td><span class="status-pill ${cls}">${escapeHtml(st)}</span>${a.activationCode ? `<div class="hint">Aktivasyon: <code>${escapeHtml(a.activationCode)}</code></div>` : ''}</td>
+          <td>${escapeHtml(a.name)}</td>
+          <td>${pills}</td>
+          <td><code>${escapeHtml(code || '-')}</code>${a.activationCode ? `<div class="hint">Aktivasyon: <code>${escapeHtml(a.activationCode)}</code></div>` : ''}</td>
           <td style="display:flex;gap:4px;">
             <button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WP</button>
             <button type="button" class="mini" data-reset-code="${escapeHtml(code)}">Sıfırla</button>
           </td>
         </tr>`;
       }).join('')
-    : '<tr><td colspan="5" class="hint">Kayıt bulunamadı.</td></tr>';
+    : '<tr><td colspan="4" class="hint">Kayıt bulunamadı.</td></tr>';
   const authWrap = tbody.closest('.coach-table-wrap, .table-wrap');
   if (authWrap) authWrap.classList.add('auth-table-scroll');
   tbody.onclick = (e) => {
