@@ -388,15 +388,18 @@ function renderParentScienceBoxHtml(sci) {
     (summary.measuredAt ? `<span style="color:var(--muted);">Ölçüm Tarihi: ${escapeHtml(summary.measuredAt)}</span>` : '') +
     `</div>`;
 }
-function renderAnthroBoxHtml(sci) {
+function renderAnthroBoxHtml(sci, isCoach) {
   const summary = buildAnthroSummary(sci);
   if (!summary) return '';
+  // Veliler kilo ve BKİ görmez
+  const chips = isCoach ? summary.chips : summary.chips.filter(c => !/^(Kilo|BKİ) /.test(c.label));
+  if (!chips.length) return '';
   const dateLine = summary.measuredAt
     ? `<div class="sci-card-foot"><span>Ölçüm: ${escapeHtml(summary.measuredAt)}${summary.prevMeasuredAt ? ` · Önceki: ${escapeHtml(summary.prevMeasuredAt)}` : ''}</span></div>`
     : '';
   return `<div class="summary-box sci-box">` +
     `<div class="sci-card-head"><b>Antropometrik Gelişim</b></div>` +
-    `<div class="sci-badges">${summary.chips.map(c => `<span class="sci-chip sci-${escapeHtml(c.tone || 'info')}">${escapeHtml(c.label)}</span>`).join('')}</div>` +
+    `<div class="sci-badges">${chips.map(c => `<span class="sci-chip sci-${escapeHtml(c.tone || 'info')}">${escapeHtml(c.label)}</span>`).join('')}</div>` +
     dateLine +
     `</div>`;
 }
@@ -645,7 +648,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const star = calcStarSystem(state, a);
   const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">· ${escapeHtml(star.hint)}</span></div>`;
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
-  const anthroHtml = renderAnthroBoxHtml(sci);
+  const anthroHtml = renderAnthroBoxHtml(sci, isCoach);
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
   const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo, true) : '';
   const monthlyHistoryFocusHtml = renderMonthlyHistoryHtml_(attInfo, false);
