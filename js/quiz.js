@@ -493,7 +493,7 @@ export function renderCoachQuizStatusTable(state) {
   const athletes = Array.isArray(state.athletes) ? state.athletes : [];
   let solvedToday = 0;
 
-  const rowsHtml = athletes.map(a => {
+  const rows = athletes.map(a => {
     const code = String(a.accessCode || '').toUpperCase();
     const rec = byCode.get(code) || {};
     const doneToday = rec.date === today && Number(rec.answeredToday || 0) >= DAILY_COUNT;
@@ -503,7 +503,8 @@ export function renderCoachQuizStatusTable(state) {
     const statusText = doneToday ? `Çözdü (${rec.answeredToday}/${DAILY_COUNT})` : (rec.date === today ? `Eksik (${rec.answeredToday || 0}/${DAILY_COUNT})` : 'Çözmedi');
     const statusCls = doneToday ? 'status-active' : (rec.date === today ? 'status-reset' : 'status-pending');
 
-    return `
+    const rank = doneToday ? 0 : (rec.date === today ? 1 : 2);
+    const html = `
       <tr>
         <td>${escapeHtml(a.name || '')}</td>
         <td>${escapeHtml(code || '—')}</td>
@@ -512,7 +513,10 @@ export function renderCoachQuizStatusTable(state) {
         <td><b>${totalCorrect}</b> / ${TARGET_CORRECT} (Kademe ${steps}/25)</td>
       </tr>
     `;
-  }).join('');
+    return { rank, html };
+  });
+  // Bugün çözenler üstte, sonra yarım bırakanlar, sonra çözmeyenler
+  const rowsHtml = rows.sort((a, b) => a.rank - b.rank).map(r => r.html).join('');
 
   tbody.innerHTML = rowsHtml || '<tr><td colspan="5">Sporcu kaydı yok.</td></tr>';
   const quizWrap = tbody.closest('.coach-table-wrap, .table-wrap, [data-quiz-wrap]') || tbody.parentElement;
