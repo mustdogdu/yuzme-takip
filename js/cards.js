@@ -565,21 +565,22 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
   });
 
   const rows = enriched.map(({ athlete: a, isOwn, star }) => {
-    const ownBadgeHtml = isOwn ? `<span class="own-roster-tag">Senin Sporcun</span>` : '';
     const starsHtml = Array.from({ length: 5 }, (_, i) =>
       `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`
     ).join('');
     const zonesHtml = EVENT_META.map(([key, rawLbl]) => {
-      const lbl = normalizeEventLabel(rawLbl);
       const zk = zoneKind(a.zones && a.zones[key]);
-      return `<span class="z z-${zk.cls}">${lbl} ${zk.label}</span>`;
+      return `<span class="pr-z pr-z-${zk.cls}">${normalizeEventLabel(rawLbl)}</span>`;
     }).join('');
+    // Cankurtaran listesinde (kendi sporcusu olmayan görünüm) odak gösterilmez
+    const focus = ownCode ? String(a.focusNote || (isOwn ? getFocusNote(state, a) : '') || '').trim() : '';
 
     return (
-      `<div class="parent-roster-row${isOwn ? ' is-own' : ''}">` +
-        `<div class="parent-roster-person">${renderAvatarHtml(a)}<span class="parent-roster-name">${escapeHtml(a.name || '')}</span>${ownBadgeHtml}</div>` +
-        `<div class="zones parent-roster-zones">${zonesHtml}</div>` +
-        `<span class="parent-roster-stars" title="${escapeHtml(star.hint)}">${starsHtml}</span>` +
+      `<div class="pr-row${isOwn ? ' is-own' : ''}"${isOwn ? ' aria-label="Senin sporcun"' : ''}>` +
+        `<div class="pr-top">${renderAvatarHtml(a)}<span class="pr-name">${escapeHtml(a.name || '')}</span>` +
+        `<span class="pr-stars" title="${escapeHtml(star.hint)}">${starsHtml}</span></div>` +
+        `<div class="pr-zones">${zonesHtml}</div>` +
+        (focus ? `<div class="pr-focus">🎯 <b>Odak:</b> ${escapeHtml(focus)}</div>` : '') +
       `</div>`
     );
   }).join('');
@@ -592,11 +593,6 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
           `<div class="parent-roster-sub">Baraj ve üst yaş performansına göre güncel liste</div>` +
         `</div>` +
         `<span class="parent-roster-count">${enriched.length} Sporcu</span>` +
-      `</div>` +
-      `<div class="parent-roster-head">` +
-        `<span>Sporcu</span>` +
-        `<span>Branş &amp; Barajlar</span>` +
-        `<span>Yıldız</span>` +
       `</div>` +
       `<div class="parent-roster-body">${rows}</div>` +
     `</section>`
@@ -613,6 +609,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const actionBtn = isCoach
     ? `<button type="button" class="mini primary" data-edit-name="${escapeHtml(a.name)}">Düzenle</button>`
     : `<span class="pill">${escapeHtml(a.accessCode || '')}</span>`;
+  const editIcon = `<button type="button" class="edit-icon" data-edit-name="${escapeHtml(a.name)}" aria-label="Düzenle" title="Düzenle">✏️</button>`;
   const gaps = getGapEntries(state, a);
   const gapMap = new Map(gaps.map(g => [normalizeEventLabel(g.lbl), g]));
   const rawPbs = a.pbs || a.personalBests || a.pb || null;
@@ -641,7 +638,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         const val = cleanTime(rawPbs && rawPbs[k]);
         const cls = val === '—' ? 'empty' : `z-${zoneKind(a.zones && a.zones[k]).cls}`;
         const gap = gapMap.get(lbl);
-        const gapHtml = gap && gap.text ? `<small class="pb-gap ${gap.cls || ''}">${escapeHtml(gap.text)}</small>` : '';
+        const gapHtml = gap && gap.text ? `<small class="pb-gap ${gap.cls || ''}">${escapeHtml(gap.text.replace(' barajı için ', ' barajına ').replace(' kaldı', ''))}</small>` : '';
         return `<span class="pb-mini ${cls}"><b>${lbl}</b><span>${escapeHtml(val)}</span>${gapHtml}</span>`;
       }).join('')}</div>`
     : '';
@@ -672,10 +669,10 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
       `</div>`
     : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
   const shareBox = (isCoach && isFocus)
-    ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button>${isLaunched() ? `<button type="button" class="mini" data-gift="${escapeHtml(a.accessCode)}">🎁 Hediye Gönder</button>` : ''}<button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button></div>`
+    ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button>${isLaunched() ? `<button type="button" class="mini" data-gift="${escapeHtml(a.accessCode)}">🎁 Hediye Gönder</button>` : ''}<button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button>${actionBtn}</div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote && !isCoachList ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span>${isCoachList ? editIcon : ''}</div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${isCoachList ? '' : starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}${isCoach ? '' : `<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>`}${shareBox}</div>`;
 }
 
 const GOAL_NAMES = { '50ser': '50 Serbest', '100ser': '100 Serbest', '50sirt': '50 Sırtüstü', '100sirt': '100 Sırtüstü', '50kur': '50 Kurbağalama' };
