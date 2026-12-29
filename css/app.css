@@ -73,7 +73,6 @@
 /* Mini Kulvar Testi & Kuru Alan tabloları (~10 sporcu + kaydırma, Kod sütunu gizli) */
 #coachQuizCard .coach-table-wrap,
 #coachQuizCard .table-wrap,
-.card:has(#coachQuizTableBody) .coach-table-wrap,
 #coachDrylandCard .coach-table-wrap,
 .quiz-status-wrap {
   max-height: 370px !important;
@@ -82,7 +81,6 @@
 }
 
 #coachQuizCard table th,
-.card:has(#coachQuizTableBody) table th,
 #coachDrylandCard table th,
 .quiz-status-wrap table th {
   position: sticky;
@@ -93,8 +91,6 @@
 
 #coachQuizCard table th,
 #coachQuizCard table td,
-.card:has(#coachQuizTableBody) table th,
-.card:has(#coachQuizTableBody) table td,
 #coachDrylandCard table th,
 #coachDrylandCard table td,
 .quiz-status-wrap table th,
@@ -107,8 +103,6 @@
 /* Her iki tabloda 2. sütunu (Kod) gizle */
 #coachQuizCard table th:nth-child(2),
 #coachQuizCard table td:nth-child(2),
-.card:has(#coachQuizTableBody) table th:nth-child(2),
-.card:has(#coachQuizTableBody) table td:nth-child(2),
 #coachDrylandCard table th:nth-child(2),
 #coachDrylandCard table td:nth-child(2) {
   display: none !important;
@@ -117,7 +111,7 @@
 /* Sporcu / Cankurtaran Şifre Sıfırlama & Durum Tablosu (~4 sporcu + kaydırma) */
 #coachAuthTableWrap,
 .auth-table-scroll {
-  max-height: 236px;
+  max-height: 370px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -140,6 +134,9 @@
 .status-active { background:rgba(16,185,129,.2); color:#6ee7b7; }
 .status-pending { background:rgba(245,158,11,.2); color:#fcd34d; }
 .status-reset { background:rgba(56,189,248,.2); color:#7dd3fc; }
+.status-passive { background:rgba(239,68,68,.22); color:#fca5a5; }
+/* İsim ile durum telefonda kaydırmadan yan yana görünsün */
+.auth-table td:first-child { white-space:normal; min-width:118px; }
 .att-row-list { display:grid; gap:6px; max-height:360px; overflow-y:auto; padding-right:2px; }
 .att-row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:rgba(15,23,42,.65); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:8px 10px; }
 .att-seg { display:inline-flex; gap:4px; flex-wrap:wrap; }
