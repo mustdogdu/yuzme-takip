@@ -1,3 +1,5 @@
+import { clearCoachCache, openCoachCache, saveCoachCache } from './coachcache.js';
+import { bindFeel, renderFeel } from './feel.js';
 import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
@@ -280,6 +282,7 @@ function clearAthleteSessionState() {
   clearDataCache_();
   state.game = null;
   state.gameByCode = null;
+  state.feel = null;
   state.selectedAthlete = '';
   Object.assign(state, { athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], drylandProgress: [] });
  
@@ -305,10 +308,17 @@ function mergeAthleteList_(rawList, prevAthletes) {
 }
 async function loadData(pin = '') {
   state.pin = pin;
+  const session = state.coachSession || 0;
   let data;
   if (pin) {
     data = await postJson({ action: 'get_coach_data', pin }, 30000)
       .catch(err => { throw isNetworkError_(err) ? connectionError_() : err; });
+    if (session !== (state.coachSession || 0)) return; // bu arada çıkış yapıldı
+    if (!data.ok) {
+      throw new Error(data.error || 'Veri alınamadı');
+    }
+    setCoachStale_(false);
+    saveCoachCache(pin, data);
   } else {
     let url = `${API_URL}?action=public&_t=${Date.now()}`;
     if (isLifeguardSession(state) && state.athleteAuth.sessionToken) {
@@ -326,6 +336,31 @@ async function loadData(pin = '') {
   state.live = true;
   if (!pin && hasAthleteOrStaffSession() && !isLifeguardSession(state)) saveDataCache_(data);
   applyData_(data, pin);
+}
+function setCoachStale_(on) {
+  state.coachStale = on;
+  const banner = document.getElementById('coachStale');
+  if (banner && on) banner.textContent = 'Güncel bilgiler alınıyor… Düzenleme birkaç saniye sonra açılacak.';
+  banner?.classList.toggle('hidden', !on);
+}
+// Eski bilgiyle yeni kaydın üstüne yazılmasın: güncel veri gelene kadar düzenleme kapalı
+['click', 'submit'].forEach(type => document.addEventListener(type, e => {
+  if (!state.coachStale) return;
+  const t = e.target;
+  const hit = type === 'submit' ? (t.id === 'upsertForm' || t.id === 'annForm')
+    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #upsertForm [type="submit"]');
+  if (!hit) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  alert('Güncel bilgiler henüz gelmedi. Birkaç saniye sonra tekrar deneyin.');
+}, true));
+function leaveCoach_() {
+  state.coachSession = (state.coachSession || 0) + 1;
+  sessionStorage.removeItem(PIN_STORAGE_KEY);
+  clearStaffCache_();
+  setCoachStale_(false);
+  state.selectedAthlete = '';
+  state.feelSummary = null;
 }
 function applyData_(data, pin) {
   state.hasData = true;
@@ -392,6 +427,7 @@ function renderBirthdayPanel(athletes) {
 function renderAll() {
   const isCoach = state.mode === 'coach', isLifeguard = isLifeguardSession(state);
   const canAccessCoachTab = isCoach || isLifeguard;
+  renderFeel(state);
   const actions = document.getElementById('headerActions');
   const badge = document.getElementById('modeBadge');
   const headerBtn = document.getElementById('headerAuthBtn');
@@ -745,16 +781,17 @@ document.getElementById('weekMount')?.addEventListener('click', e => {
 });
 bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
+bindFeel(state);
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); if (!btn.dataset.tab) promptGuestLogin_(); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
-  if (state.mode === 'coach') { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; loadData('').then(() => activateTab('')); }
+  if (state.mode === 'coach') { leaveCoach_(); loadData('').then(() => activateTab('')); }
   else if (hasAthleteOrStaffSession()) { clearAthleteSessionState(); activateTab(''); renderAll(); }
   else openAuthModal(state, state.activeTab || '');
 });
 document.getElementById('athleteLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
 document.getElementById('lifeguardLogoutBtn')?.addEventListener('click', () => { clearAthleteSessionState(); activateTab(''); renderAll(); });
-document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(PIN_STORAGE_KEY); clearStaffCache_(); state.selectedAthlete = ''; loadData('').then(() => activateTab('coach')); });
+document.getElementById('logoutBtn')?.addEventListener('click', () => { leaveCoach_(); loadData('').then(() => activateTab('coach')); });
 function showPinMsg(msg) {
   const el = document.getElementById('pinMsg');
   if (!el) return;
@@ -783,6 +820,19 @@ document.getElementById('loginBtn')?.addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'Giriş yapılıyor…';
   try {
+    // Bu cihazda daha önce giriş yapıldıysa son bilgiler hemen açılır, güncel hali arkadan gelir
+    const cached = await openCoachCache(pin);
+    if (cached?.mode === 'coach') {
+      setCoachStale_(true);
+      applyData_(cached, pin);
+      sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+      if (input) input.value = '';
+      setPinVisible(false);
+      activateTab('coach');
+      renderAll();
+      refreshCoach_(pin);
+      return;
+    }
     await loadData(pin);
     if (state.mode === 'coach') {
       sessionStorage.setItem(PIN_STORAGE_KEY, pin);
@@ -800,6 +850,26 @@ document.getElementById('loginBtn')?.addEventListener('click', async () => {
     btn.textContent = 'Giriş Yap';
   }
 });
+async function refreshCoach_(pin) {
+  try {
+    await loadData(pin);
+  } catch (err) {
+    if (/PIN|deneme/.test(err?.message || '')) {
+      // PIN değişmiş ya da kilitli: eski bilgiler ekranda kalmaz
+      leaveCoach_();
+      clearCoachCache();
+      state.athletes = [];
+      state.rosterAthletes = [];
+      state.mode = 'public';
+      activateTab('coach');
+      renderAll();
+    }
+    showPinMsg(err.message);
+    showApiNotice(err.message);
+    const banner = document.getElementById('coachStale');
+    if (state.coachStale && banner) banner.textContent = 'Güncel bilgiler alınamadı. ↻ simgesine dokunup tekrar deneyin.';
+  }
+}
 document.getElementById('pinInput')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
