@@ -233,6 +233,11 @@ function moveQuizCardToCoachPanelBottom() {
   if (drylandCard && drylandCard.parentElement && coachPanel.contains(drylandCard)) {
     coachPanel.appendChild(drylandCard);
   }
+  // Az kullanılan kartlar en altta
+  ['coachAnnCard', 'annForm', 'coachBackupCard'].forEach(id => {
+    const card = document.getElementById(id);
+    if (card) coachPanel.appendChild(card);
+  });
 }
 // Sporcu formu normalde kapalıdır; "Düzenle" ya da "Yeni Sporcu Ekle" ile açılır
 function openAthleteForm(title, athlete = null) {
