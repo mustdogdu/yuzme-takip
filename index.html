@@ -197,6 +197,17 @@
           </div>
         </form>
 
+        <details id="programCard" class="card coach-only" style="background:var(--card2);">
+          <summary>👥 Program Günleri (Grup)</summary>
+          <div class="prog-tools">
+            <input id="programSearch" placeholder="Ad ara..." />
+            <select id="programPick" aria-label="Sıralama ve grup"><option value="">Tümü</option></select>
+          </div>
+          <div class="hint">Günlere dokunun, sonra Kaydet. Çarşamba ya da Perşembe seçili olan Performans grubundadır.</div>
+          <div id="programList"></div>
+          <button id="programSave" type="button" class="primary" disabled>Kaydet</button>
+        </details>
+
         <details id="attSummaryCard" class="card coach-only" style="background:var(--card2);">
           <summary>📅 Katılım Özeti</summary>
           <select id="attSummaryMonth" aria-label="Ay"><option value="0">Bu ay</option><option value="1">Geçen ay</option></select>
@@ -292,7 +303,7 @@
           </div>
           <div class="bulk-filters">
             <input id="bulkDate" type="date" aria-label="Ölçüm tarihi" />
-            <select id="bulkYear" aria-label="Doğum yılı"></select>
+            <select id="bulkYear" aria-label="Sıralama ve grup"></select>
           </div>
           <div id="bulkEvents" class="bulk-tabs bulk-events"><button type="button" data-bulk-event="50ser">50Serb</button><button type="button" data-bulk-event="100ser">100Serb</button><button type="button" data-bulk-event="50sirt">50Sırt</button><button type="button" data-bulk-event="100sirt">100Sırt</button><button type="button" data-bulk-event="50kur">50Kur</button></div>
           <div id="bulkSciSettings" class="bulk-filters hidden">
