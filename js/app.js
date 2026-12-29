@@ -59,7 +59,7 @@ function initSeasonGoalsControl() {
   if (!selectEl) return;
 
   selectEl.innerHTML =
-    `<option value="">Sezon Hedefi Seç (${SEASON_GOALS.length} seçenek)</option>` +
+    `<option value="">Odak yok (silmek için bunu seçin)</option>` +
     SEASON_GOALS.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('') +
     `<option value="${CUSTOM_GOAL_VALUE}">Özel hedef yaz...</option>`;
 
@@ -238,6 +238,7 @@ function openAthleteForm(title, athlete = null) {
   if (!form) return;
   document.getElementById('upsertTitle').textContent = title;
   setEditAthlete(athlete);
+  form.dataset.hadFocus = athlete && getFocusNote(state, athlete) ? '1' : '';
   form.classList.remove('form-closed');
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -870,9 +871,11 @@ document.getElementById('bdayModalDownload')?.addEventListener('click', async ()
 document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const getV = (id) => document.getElementById(id)?.value ?? '';
+  const clearFocus = !getFocusGoalControlValue() && e.target.dataset.hadFocus === '1';
   const saved = await tryPost({
     pin: state.pin,
     action: 'upsert_athlete',
+    clearFocus,
     name: getV('aName').trim(),
     birthYear: Number(getV('aYear')),
     birthDate: getV('aBirthDate').trim(),
@@ -881,6 +884,11 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
     pbs: { '50ser': getV('pb50ser'), '100ser': getV('pb100ser'), '50sirt': getV('pb50sirt'), '100sirt': getV('pb100sirt'), '50kur': getV('pb50kur') }
   });
   if (!saved) return;
+  if (clearFocus) {
+    // Cihazda kalmış eski not geri gelmesin
+    state.notes = {};
+    try { localStorage.removeItem('yt_focus_notes_v1'); } catch (_) {}
+  }
   closeAthleteForm();
   alert('Kaydedildi');
   await loadData(state.pin);
