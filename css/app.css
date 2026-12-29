@@ -2136,3 +2136,12 @@ body.subtab-active #heroMount { display:none !important; }
 .athlete .row > .pill { font-size: 11px; padding: 3px 7px; }
 .athlete .row { gap: 6px; }
 @media (max-width: 360px) { .athlete .athlete-head .athlete-name { font-size: 12px; } }
+
+/* Ders sonrası dokunuşu */
+body.subtab-active #feelMount { display:none !important; }
+.feel-card { display: grid; gap: 10px; }
+.feel-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.feel-row button { display: grid; gap: 4px; justify-items: center; padding: 10px 2px; font-size: 12px; font-weight: 700; }
+.feel-row i { font-style: normal; font-size: 30px; line-height: 1.1; }
+.feel-line { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+.coach-stale { padding: 8px 12px; border-radius: 10px; background: rgba(245,158,11,.14); color: #fcd34d; font-size: 13px; }
