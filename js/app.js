@@ -1,6 +1,8 @@
 import { clearCoachCache, openCoachCache, saveCoachCache } from './coachcache.js';
 import { bindFeel, renderFeel } from './feel.js';
 import { bindAttendanceSummary, resetAttendanceSummary } from './summary.js';
+import { applyPick, pickOptionsHtml } from './groups.js';
+import { initProgram, renderProgram, resetProgram } from './program.js';
 import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
@@ -230,6 +232,7 @@ function openAthleteForm(title, athlete = null) {
   if (!form) return;
   document.getElementById('upsertTitle').textContent = title;
   setEditAthlete(athlete);
+  form.dataset.originalName = athlete?.name || '';
   form.dataset.hadFocus = athlete && getFocusNote(state, athlete) ? '1' : '';
   form.classList.remove('form-closed');
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -338,7 +341,7 @@ function setCoachStale_(on) {
   if (!state.coachStale) return;
   const t = e.target;
   const hit = type === 'submit' ? (t.id === 'upsertForm' || t.id === 'annForm')
-    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #upsertForm [type="submit"]');
+    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #programCard button, #upsertForm [type="submit"]');
   if (!hit) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -352,10 +355,7 @@ function leaveCoach_() {
   state.selectedAthlete = '';
   state.feelSummary = null;
   resetAttendanceSummary();
-}
-// Performans grubu: program günlerinde Çarşamba ya da Perşembe yazan sporcu
-function isPerformance_(a) {
-  return /çarşamba|perşembe/.test(String(a.programDays || '').toLocaleLowerCase('tr-TR'));
+  resetProgram();
 }
 function applyData_(data, pin) {
   state.hasData = true;
@@ -588,10 +588,7 @@ function renderAll() {
         const curY = yearFilter ? yearFilter.value : '';
         if (yearFilter && isCoach) {
           // Antrenör: sıralama ve grup seçimi
-          const perf = visible.filter(isPerformance_).length;
-          const options = [['', 'Tümü'], ['name', 'İsme göre (A-Z)'], ['year', 'Doğum yılına göre'],
-            ['perf', `Performans (${perf})`], ['mid', `Orta Seviye (${visible.length - perf})`]];
-          yearFilter.innerHTML = options.map(([v, label]) => `<option value="${v}" ${v === curY ? 'selected' : ''}>${label}</option>`).join('');
+          yearFilter.innerHTML = pickOptionsHtml(visible, curY);
         } else if (yearFilter) {
           const years = [...new Set(visible.map(a => a.birthYear).filter(Boolean))].sort((a, b) => b - a);
           yearFilter.innerHTML = '<option value="">Tüm Yıllar</option>' + years.map(y => `<option ${String(y) === curY ? 'selected' : ''}>${y}</option>`).join('');
@@ -599,13 +596,9 @@ function renderAll() {
         const pick = yearFilter ? yearFilter.value : '';
         const searchInput = document.getElementById('searchInput');
         const q = searchInput ? searchInput.value.trim().toLocaleLowerCase('tr-TR') : '';
-        const filtered = visible.filter(a => (!q || a.name.toLocaleLowerCase('tr-TR').includes(q) || String(a.accessCode || '').toLocaleLowerCase('tr-TR').includes(q))
-          && (isCoach ? (pick !== 'perf' || isPerformance_(a)) && (pick !== 'mid' || !isPerformance_(a)) : (!pick || String(a.birthYear) === pick)));
-        if (isCoach && pick) {
-          // Doğum yılında küçük yaş üstte; aynı yıl içinde ve diğer seçimlerde isim sırası
-          filtered.sort((a, b) => (pick === 'year' ? (Number(b.birthYear) || 0) - (Number(a.birthYear) || 0) : 0)
-            || String(a.name).localeCompare(String(b.name), 'tr'));
-        }
+        let filtered = visible.filter(a => (!q || a.name.toLocaleLowerCase('tr-TR').includes(q) || String(a.accessCode || '').toLocaleLowerCase('tr-TR').includes(q))
+          && (isCoach || !pick || String(a.birthYear) === pick));
+        if (isCoach) filtered = applyPick(filtered, pick);
         const focusName = isCoach ? state.selectedAthlete : (visible[0] ? visible[0].name : '');
         const focusA = focusName ? visible.find(a => a.name === focusName) : null;
         document.getElementById('listView')?.classList.toggle('hidden', Boolean(focusA));
@@ -634,6 +627,7 @@ function renderAll() {
   if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
     if (isCoach) {
+      renderProgram(state);
       renderCoachAuthTable(state, handleResetAthleteAuth);
       renderCoachQuizStatusTable(state);
       renderCoachDrylandTable(state);
@@ -794,6 +788,7 @@ bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 bindFeel(state);
 bindAttendanceSummary(state);
+initProgram(state, { onSaved: () => loadData(state.pin) });
 
 document.querySelectorAll('nav.top-nav button, nav.bottom button').forEach(btn => btn.addEventListener('click', () => { activateTab(state.activeTab === btn.dataset.tab ? '' : btn.dataset.tab); if (!btn.dataset.tab) promptGuestLogin_(); renderAll(); }));
 document.getElementById('headerAuthBtn')?.addEventListener('click', () => {
@@ -954,6 +949,14 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const getV = (id) => document.getElementById(id)?.value ?? '';
   const clearFocus = !getFocusGoalControlValue() && e.target.dataset.hadFocus === '1';
+  // İsim değiştiyse önce tüm kayıtlardaki isim değiştirilir, yoksa ikinci bir sporcu açılırdı
+  const oldName = e.target.dataset.originalName || '';
+  const newName = getV('aName').trim();
+  if (oldName && newName && oldName !== newName) {
+    if (!confirm(`"${oldName}" adı "${newName}" olarak değiştirilsin mi?\n\nTablodaki tüm kayıtlarda değişir. Erişim kodu ve şifre aynı kalır.`)) return;
+    if (!await tryPost({ pin: state.pin, action: 'rename_athlete', oldName, newName })) return;
+    e.target.dataset.originalName = newName;
+  }
   const saved = await tryPost({
     pin: state.pin,
     action: 'upsert_athlete',
