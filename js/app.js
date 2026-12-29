@@ -3,7 +3,7 @@ import { bindFeel, renderFeel } from './feel.js';
 import { bindAttendanceSummary, resetAttendanceSummary } from './summary.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { initProgram, renderProgram, resetProgram } from './program.js';
-import { initResults, resetResults, resultsCardHtml } from './results.js';
+import { initResults, resetResults } from './results.js';
 import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
@@ -617,7 +617,6 @@ function renderAll() {
             fv.innerHTML =
               (isCoach ? `<div class="row"><button type="button" id="backListBtn" class="mini">← Tüm Sporcular</button></div>` : '') +
               renderAthleteCardHtml(state, focusA, isCoach, true) +
-              resultsCardHtml(state, focusA) +
               rosterHtml;
           }
         } else {
