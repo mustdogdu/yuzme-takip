@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-29-33';
+export const SW_VERSION = '2026-12-29-01';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const REMEMBER_KEY = 'yt_remember_v1';
@@ -39,16 +39,11 @@ export const BIRTHDAY_WISHES = [
 ];
 
 export const SEASON_GOALS = [
-  '50m Serbest baraj (Yeşil) hedefi',
-  '100m Serbest baraj (Yeşil) hedefi',
-  '50m Sırtüstü baraj (Yeşil) hedefi',
-  '100m Sırtüstü baraj (Yeşil) hedefi',
-  '50m Kurbağalama baraj (Yeşil) hedefi',
-  '50m Serbest koruma (Sarı) barajını geçme',
-  '100m Serbest koruma (Sarı) barajını geçme',
-  '50m Sırtüstü koruma (Sarı) barajını geçme',
-  '100m Sırtüstü koruma (Sarı) barajını geçme',
-  '50m Kurbağalama koruma (Sarı) barajını geçme',
+  'Serbest (Freestyle) PB 50m',
+  'Serbest (Freestyle) PB 100m',
+  'Sırtüstü (Backstroke) PB 50m',
+  'Sırtüstü (Backstroke) PB 100m',
+  'Kurbağalama (Breaststroke) PB 50m',
   'Dönüş ve çıkış tekniğini oturtma',
   'Su altı süzülme ve vuruş senkronu',
   'Nefes ritmi ve dayanıklılık artışı',
@@ -63,7 +58,16 @@ export const SEASON_GOALS = [
   '200m dayanıklılık serisinde negatif split yüzme',
   'Sırtüstü bayrak dönüşünde hız kaybını azaltma',
   'Kurbağalama süzülme ve çekiş zamanlamasını sabitleme',
-  'Yarış öncesi ısınma ve mental odak rutinini oturtma'
+  'Yarış öncesi ısınma ve mental odak rutinini oturtma',
+  'Serbestte başı sabit tutma',
+  'Serbestte yüksek dirsekle çekiş',
+  'İki taraftan nefes alışkanlığı',
+  'Sırtüstünde kalçayı yukarıda tutma',
+  'Kesintisiz ayak vuruşu',
+  'Kurbağalamada ayak vuruşunu geliştirme',
+  'Dönüş sonrası süzülmeyi uzatma',
+  'Suda özgüven ve keyifle yüzme',
+  'Derslere düzenli katılım'
 ];
 
 export const EVENT_META = [
