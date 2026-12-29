@@ -2,6 +2,7 @@ import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normaliz
 import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
 import { computeAthleteBadges, renderBadgesBoxHtml } from './badges.js';
 import { avatarSrc } from './avatars.js';
+import { resultsCardHtml } from './results.js';
 
 const TR_MONTHS = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -668,6 +669,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         (isCoach ? renderTechScienceBoxHtml(sci) : '') +
         (isCoach ? renderHrScienceBoxHtml(sci) : '') +
         chartHtml +
+        resultsCardHtml(state, a) +
         badgesHtml +
       `</div>`
     : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
