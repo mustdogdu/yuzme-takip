@@ -640,7 +640,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         const gap = gapMap.get(lbl);
         const gapHtml = gap && gap.text ? `<small class="pb-gap ${gap.cls || ''}">${escapeHtml(gap.text.replace(' barajı için ', ' barajına ').replace(' kaldı', ''))}</small>` : '';
         return `<span class="pb-mini ${cls}"><b>${lbl}</b><span>${escapeHtml(val)}</span>${gapHtml}</span>`;
-      }).join('')}</div>`
+      }).join('')}${editIcon}</div>`
     : '';
   const star = calcStarSystem(state, a);
   const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">· ${escapeHtml(star.hint)}</span></div>`;
@@ -672,7 +672,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
     ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button>${isLaunched() ? `<button type="button" class="mini" data-gift="${escapeHtml(a.accessCode)}">🎁 Hediye Gönder</button>` : ''}<button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button>${actionBtn}</div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span>${isCoachList ? editIcon : ''}</div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${isCoachList ? '' : starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}${isCoach ? '' : `<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>`}${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${isCoachList ? '' : starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}${isCoach ? '' : `<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>`}${shareBox}</div>`;
 }
 
 const GOAL_NAMES = { '50ser': '50 Serbest', '100ser': '100 Serbest', '50sirt': '50 Sırtüstü', '100sirt': '100 Sırtüstü', '50kur': '50 Kurbağalama' };
