@@ -3,6 +3,7 @@ import { EVENT_META, escapeHtml, normalizeEventLabel, postJson, todayIso } from 
 import { cleanTime, getGapEntries, parseSec } from './cards.js';
 import { computeScienceMetrics, mergeAnthroWithHistory } from './science.js';
 import { fetchAttendanceForDate } from './attendance.js';
+import { applyPick, pickOptionsHtml } from './groups.js';
 
 const DRAFT_KEY = 'yt_bulk_draft_v1';
 const ANTHRO_FIELDS = [
@@ -13,7 +14,7 @@ const ANTHRO_FIELDS = [
 const TECH_FIELDS = [['pool25TimeSec', '25m süre (sn)', 8, 120], ['strokes25', '25m kulaç', 5, 80]];
 const HR_FIELDS = [['restHr', 'Dinlenik', 30, 150], ['maxHr200', '200m Max', 80, 240], ['recHr1m', '1. dk', 50, 240]];
 
-const view = { kind: 'pb', event: '50ser', year: '', onlyPresent: false, present: null, saving: false };
+const view = { kind: 'pb', event: '50ser', pick: '', onlyPresent: false, present: null, saving: false };
 let values = loadDraft_();
 let appState = null;
 
@@ -191,10 +192,10 @@ function hasLesson(a) {
 const dayAthletes = () => activeAthletes().filter(hasLesson);
 
 function visibleAthletes() {
-  return dayAthletes()
-    .filter(a => !view.year || String(a.birthYear) === view.year)
-    .filter(a => !view.onlyPresent || (view.present && ['Var', 'Geç'].includes(view.present[codeOf(a)])))
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'tr'));
+  const list = dayAthletes()
+    .filter(a => !view.onlyPresent || (view.present && ['Var', 'Geç'].includes(view.present[codeOf(a)])));
+  // Bu listede "Tümü" her zamanki gibi isim sırasındadır
+  return applyPick(list, view.pick || 'name');
 }
 
 function inputHtml(code, key, label, placeholder, mode) {
@@ -225,7 +226,7 @@ function rowHtml(a) {
     `<div class="bulk-note pb-gap ${res?.cls || ''}">${escapeHtml(res?.note || '')}</div></div>`;
 }
 
-// Yazılanı olan, o gün dersi bulunan sporcular (yıl filtresi dışında kalanlar da kaydedilir)
+// Yazılanı olan, o gün dersi bulunan sporcular (grup süzgeci dışında kalanlar da kaydedilir)
 const filled = () => dayAthletes().map(a => ({ a, res: evaluate(a) })).filter(x => x.res);
 
 function updateSummary() {
@@ -248,11 +249,7 @@ export function renderBulk(state) {
   const list = $('bulkList');
   if (!list) return;
 
-  const years = [...new Set(activeAthletes().map(a => String(a.birthYear || '')).filter(Boolean))].sort().reverse();
-  const yearSel = $('bulkYear');
-  if (view.year && !years.includes(view.year)) view.year = '';
-  yearSel.innerHTML = `<option value="">Tüm yıllar</option>${years.map(y => `<option value="${y}">${y}</option>`).join('')}`;
-  yearSel.value = view.year;
+  $('bulkYear').innerHTML = pickOptionsHtml(dayAthletes(), view.pick);
 
   document.querySelectorAll('[data-bulk-kind]').forEach(b => b.classList.toggle('active', b.dataset.bulkKind === view.kind));
   document.querySelectorAll('[data-bulk-event]').forEach(b => b.classList.toggle('active', b.dataset.bulkEvent === view.event));
@@ -266,7 +263,7 @@ export function renderBulk(state) {
 
   const athletes = visibleAthletes();
   $('bulkDayInfo').textContent = `${dayName()} · ${athletes.length} sporcu` + (athletes.length > VISIBLE_ROWS[view.kind] ? ' · listeyi kaydırın' : '');
-  const listKey = `${bucket()}|${view.year}|${measureDate()}|${view.onlyPresent}`;
+  const listKey = `${bucket()}|${view.pick}|${measureDate()}|${view.onlyPresent}`;
   const keepTop = list.dataset.key === listKey ? list.scrollTop : 0;
   list.innerHTML = athletes.length
     ? athletes.map(rowHtml).join('')
@@ -367,7 +364,7 @@ export function initBulk(state, { onSaved }) {
     note.className = `bulk-note pb-gap ${res?.cls || ''}`;
     updateSummary();
   });
-  $('bulkYear').addEventListener('change', e => { view.year = e.target.value; renderBulk(appState); });
+  $('bulkYear').addEventListener('change', e => { view.pick = e.target.value; renderBulk(appState); });
   $('bulkOnlyPresent').addEventListener('change', e => { view.onlyPresent = e.target.checked; loadPresent(); });
   $('bulkDate').addEventListener('change', loadPresent);
   ['bulkStroke', 'bulkPush', 'bulkHrContext'].forEach(id => $(id).addEventListener('change', () => renderBulk(appState)));
