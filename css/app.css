@@ -2187,3 +2187,6 @@ body.is-coach nav.bottom { grid-template-columns: repeat(5, 1fr) !important; }
 .focus-summary > .results-card { grid-column: 1 / -1; display: block; min-width: 0; }
 .res-edit { display: grid; gap: 4px; }
 .res-saved { display: block; font-style: normal; font-weight: 700; font-size: 12px; color: #6ee7b7; }
+
+.bulk-lock { font-size: 12px; font-weight: 700; color: #fcd34d; }
+.bulk-kick input:disabled { opacity: .45; }
