@@ -26,7 +26,7 @@ const lastKick = (a, t) => {
 };
 const is100 = () => view.event.startsWith('100');
 const TECH_FIELDS = [['pool25TimeSec', '25m süre (sn)', 8, 120], ['strokes25', '25m kulaç', 5, 80]];
-const HR_FIELDS = [['restHr', 'Dinlenik', 30, 150], ['maxHr200', '200m Max', 80, 240], ['recHr1m', '1. dk', 50, 240]];
+const HR_FIELDS = [['restHr', 'Dinlenik', 30, 150], ['maxHr200', '100m Max', 80, 240], ['recHr1m', '1. dk', 50, 240]];
 
 const view = { kind: 'pb', event: '50ser', type: 'Antrenman', pool: '25', pick: '', onlyPresent: false, present: null, saving: false };
 let values = loadDraft_();
