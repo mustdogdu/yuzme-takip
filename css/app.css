@@ -2190,3 +2190,5 @@ body.is-coach nav.bottom { grid-template-columns: repeat(5, 1fr) !important; }
 
 .bulk-lock { font-size: 12px; font-weight: 700; color: #fcd34d; }
 .bulk-kick input:disabled { opacity: .45; }
+
+#bulkHint, [data-solo-note] { white-space: pre-line; }
