@@ -1,5 +1,8 @@
 // Paylaşım görselleri: sporcu kartı ve doğum günü kartı (1080×1350)
 import { avatarSrc } from './avatars.js';
+import { shortDate } from './kick.js';
+import { CARD_ITEMS } from './techcard.js';
+import { computeScienceMetrics } from './science.js';
 import { BIRTHDAY_WISHES, EVENT_META, escapeHtml } from './config.js';
 import { calcStarSystem, cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getInitials, parseSec } from './cards.js';
 
@@ -188,6 +191,118 @@ function drawBirthdayCard_(ctx, a, img, options) {
   text_(ctx, `★ ${title}`, 540, 1113, { size: 30, weight: 700, align: 'center', max: width - 60 });
 
   text_(ctx, `Antrenörün ${COACH}`, 540, 1195, { size: 28, color: '#bae6fd', align: 'center' });
+}
+
+// Veliye gönderilecek ölçüm karnesi: yalnızca açık gruplar; kilo ve BKİ yazılmaz
+export function measureSections(a, vis, kick) {
+  const sci = computeScienceMetrics(a.science || a.science_json || {});
+  const tr = v => String(v).replace('.', ',');
+  const out = [];
+  const add = (on, title, date, rows) => {
+    const filled = rows.filter(r => r[1] !== null && r[1] !== undefined && r[1] !== '').map(([l, v, unit]) => [l, `${tr(v)}${unit || ''}`]);
+    if (on && filled.length) out.push({ title, date: date ? shortDate(date) : '', rows: filled });
+  };
+  const an = sci.anthro || {};
+  add(vis.anthro, 'Boy ve kulaç açıklığı', an.measuredAt, [['Boy', an.heightCm, ' cm'], ['Kulaç açıklığı', an.wingspanCm, ' cm']]);
+  add(vis.tech, `Kulaç verimi · ${sci.stroke}`, sci.measuredAt, [['25 m süre', sci.pool25TimeSec, ' sn'], ['25 m kulaç sayısı', sci.strokes25], ['Kulaç başına yol', sci.dps, ' m'], ['SWOLF (düşük olan iyi)', sci.swolf]]);
+  add(vis.hr, 'Nabız', sci.measuredAt, [['Dinlenik nabız', sci.restHr], ['1 dakikada düşüş', sci.hrDelta1m !== null && sci.hrDelta1m >= 0 ? sci.hrDelta1m : null]]);
+  add(vis.kick, 'Ayak ve su altı', kick?.date, [['25 m ayak vuruşu', kick?.kickSec, ' sn'], ['Su altında mesafe', kick?.underwaterM, ' m']]);
+  return out;
+}
+
+export async function downloadMeasurePng(state, name) {
+  const a = (state.athletes || []).find(item => item.name === name);
+  if (!a) return;
+  if (!state.parentVis) return alert('Ölçüm karnesi için Code.gs güncellenmeli.');
+  if (!Object.values(state.parentVis).some(Boolean)) return alert('Bütün ölçümler veliye gizli.\nÖnce Analiz → "Veli neleri görsün" bölümünden en az bir grubu açın.');
+  const sections = measureSections(a, state.parentVis, state.kickByCode?.[String(a.accessCode || '').trim().toUpperCase()]);
+  if (!sections.length) return alert(`${a.name}: açık gruplarda kayıtlı ölçüm yok.`);
+
+  const height = 330 + sections.reduce((n, s) => n + 90 + s.rows.length * 68 + 24, 0) + 110;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = gradient_(ctx, [[0, '#062a4d'], [1, '#0b1f3a']], 0, height);
+  ctx.fillRect(0, 0, W, height);
+  text_(ctx, 'ÇERKEŞ YÜZME · Ölçüm Karnesi', 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 940 });
+  text_(ctx, String(a.name || ''), 70, 205, { size: 64, weight: 800, max: 940 });
+  text_(ctx, `${a.birthYear || '—'} doğumlu`, 70, 258, { size: 30, color: '#bae6fd' });
+  let y = 310;
+  sections.forEach(s => {
+    const h = 90 + s.rows.length * 68;
+    box_(ctx, 50, y, 980, h, 28, 'rgba(255,255,255,.08)', '#38bdf8');
+    text_(ctx, s.title, 90, y + 60, { size: 34, weight: 800, color: '#fbbf24', max: 650 });
+    text_(ctx, s.date, 990, y + 60, { size: 26, color: '#bae6fd', align: 'right' });
+    s.rows.forEach(([label, value], i) => {
+      text_(ctx, label, 90, y + 130 + i * 68, { size: 32, max: 600 });
+      text_(ctx, value, 990, y + 130 + i * 68, { size: 36, weight: 800, align: 'right' });
+    });
+    y += h + 24;
+  });
+  text_(ctx, `Antrenör: ${COACH}`, 70, y + 60, { size: 26, color: '#bae6fd' });
+  text_(ctx, new Date().toLocaleDateString('tr-TR'), 1010, y + 60, { size: 26, color: '#bae6fd', align: 'right' });
+
+  const slug = String(name).toLocaleLowerCase('tr-TR').replace(/[^a-z0-9ğüşöçı]+/g, '-').replace(/^-|-$/g, '') || 'sporcu';
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  showPreview_(canvas.toDataURL('image/png'), blob, `${slug}-olcum-karnesi.png`);
+}
+
+export async function downloadTechPng(a, stroke, card) {
+  const levels = { 1: ['🌱', 'Gelişiyor', '#86efac'], 2: ['👍', 'İyi', '#7dd3fc'], 3: ['⭐', 'Çok iyi', '#fbbf24'] };
+  const rows = CARD_ITEMS.filter(([k]) => levels[card?.scores?.[k]]);
+  if (!rows.length) return;
+  const height = 320 + rows.length * 104 + 130;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = gradient_(ctx, [[0, '#0f3a5f'], [1, '#0b1f3a']], 0, height);
+  ctx.fillRect(0, 0, W, height);
+  text_(ctx, 'ÇERKEŞ YÜZME · Teknik Karne', 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 940 });
+  text_(ctx, String(a.name || ''), 70, 205, { size: 64, weight: 800, max: 940 });
+  text_(ctx, `${stroke} · ${shortDate(card.date)}`, 70, 260, { size: 32, color: '#bae6fd' });
+  rows.forEach(([k, label], i) => {
+    const y = 300 + i * 104;
+    const [icon, name, color] = levels[card.scores[k]];
+    box_(ctx, 50, y, 980, 88, 20, 'rgba(255,255,255,.09)');
+    text_(ctx, label, 90, y + 57, { size: 36, max: 560 });
+    text_(ctx, `${icon}  ${name}`, 990, y + 57, { size: 36, weight: 800, color, align: 'right' });
+  });
+  text_(ctx, `Antrenör: ${COACH}`, 70, height - 55, { size: 26, color: '#bae6fd' });
+
+  const slug = String(a.name).toLocaleLowerCase('tr-TR').replace(/[^a-z0-9ğüşöçı]+/g, '-').replace(/^-|-$/g, '') || 'sporcu';
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  showPreview_(canvas.toDataURL('image/png'), blob, `${slug}-teknik-karne.png`);
+}
+
+export async function downloadMonthPng(a, month, sections) {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  const ctx = canvas.getContext('2d');
+  // Önce satırlar sığdırılır, görselin boyu buna göre belirlenir
+  ctx.font = `500 34px ${FONT}`;
+  const blocks = sections.map(s => ({ title: s.title, lines: s.lines.flatMap(line => lines_(ctx, line, 900, 8)) }));
+  const height = 320 + blocks.reduce((n, b) => n + 100 + b.lines.length * 50 + 24, 0) + 100;
+  canvas.height = height;
+  ctx.fillStyle = gradient_(ctx, [[0, '#062a4d'], [1, '#0b1f3a']], 0, height);
+  ctx.fillRect(0, 0, W, height);
+  text_(ctx, `ÇERKEŞ YÜZME · ${month} Raporu`, 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 940 });
+  text_(ctx, String(a.name || ''), 70, 205, { size: 64, weight: 800, max: 940 });
+  text_(ctx, `${a.birthYear || '—'} doğumlu`, 70, 258, { size: 30, color: '#bae6fd' });
+  let y = 300;
+  blocks.forEach(b => {
+    const h = 100 + b.lines.length * 50;
+    box_(ctx, 50, y, 980, h, 28, 'rgba(255,255,255,.08)', '#38bdf8');
+    text_(ctx, b.title, 90, y + 62, { size: 34, weight: 800, color: '#fbbf24', max: 900 });
+    b.lines.forEach((line, i) => text_(ctx, line, 90, y + 116 + i * 50, { size: 34, weight: 500, max: 900 }));
+    y += h + 24;
+  });
+  text_(ctx, `Antrenör: ${COACH}`, 70, y + 56, { size: 26, color: '#bae6fd' });
+
+  const slug = String(a.name).toLocaleLowerCase('tr-TR').replace(/[^a-z0-9ğüşöçı]+/g, '-').replace(/^-|-$/g, '') || 'sporcu';
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  showPreview_(canvas.toDataURL('image/png'), blob, `${slug}-aylik-rapor.png`);
 }
 
 // Görsel ekranda açılır: telefonda doğrudan dosya indirme çoğu zaman engellendiği için
