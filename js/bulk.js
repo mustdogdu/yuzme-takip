@@ -4,6 +4,7 @@ import { cleanTime, getGapEntries, parseSec } from './cards.js';
 import { computeScienceMetrics, mergeAnthroWithHistory } from './science.js';
 import { fetchAttendanceForDate } from './attendance.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
+import { kickRatio, lockedUntil, shortDate } from './kick.js';
 
 const DRAFT_KEY = 'yt_bulk_draft_v1';
 const ANTHRO_FIELDS = [
@@ -11,7 +12,15 @@ const ANTHRO_FIELDS = [
   ['weightKg', 'Kilo (kg)', 15, 150],
   ['wingspanCm', 'Kulaç (cm)', 80, 230]
 ];
-const KICK_FIELDS = [['kickSec', '25 m ayak (sn)', 10, 120], ['underwaterM', 'Su altı (m)', 1, 25]];
+// Her test iki deneme: ayakta en kısa süre, su altında en uzun mesafe kaydedilir
+const KICK_TESTS = [
+  { key: 'kickSec', date: 'kickDate', name: 'Ayak', label: 'Ayak (sn)', unit: 'sn', min: 10, max: 120, best: Math.min, fields: ['kick1', 'kick2'] },
+  { key: 'underwaterM', date: 'underwaterDate', name: 'Su altı', label: 'Su altı (m)', unit: 'm', min: 1, max: 25, best: Math.max, fields: ['uw1', 'uw2'] }
+];
+const lastKick = (a, t) => {
+  const old = appState.kickByCode?.[codeOf(a)] || {};
+  return { value: old[t.key] ?? null, date: old[t.key] ? (old[t.date] || old.date || '') : '' };
+};
 const is100 = () => view.event.startsWith('100');
 const TECH_FIELDS = [['pool25TimeSec', '25m süre (sn)', 8, 120], ['strokes25', '25m kulaç', 5, 80]];
 const HR_FIELDS = [['restHr', 'Dinlenik', 30, 150], ['maxHr200', '200m Max', 80, 240], ['recHr1m', '1. dk', 50, 240]];
@@ -123,14 +132,27 @@ function evaluate(a, ctx = bulkContext(a)) {
 
   if (ctx.kind === 'kick') {
     const measured = {};
-    for (const [key, label, min, max] of KICK_FIELDS) {
-      const raw = ctx.get(key);
-      if (!raw) continue;
-      measured[key] = parseNum(raw, min, max);
-      if (measured[key] === null) return { error: true, note: `${label}: geçersiz değer`, cls: 'miss' };
+    const parts = [];
+    let cls = 'ok';
+    for (const t of KICK_TESTS) {
+      if (lockedUntil(lastKick(a, t).date, date)) continue;
+      const tries = [];
+      for (const key of t.fields) {
+        const raw = ctx.get(key);
+        if (!raw) continue;
+        const n = parseNum(raw, t.min, t.max);
+        if (n === null) return { error: true, note: `${t.name}: geçersiz değer`, cls: 'miss' };
+        tries.push(n);
+      }
+      if (!tries.length) continue;
+      measured[t.key] = t.best(...tries);
+      parts.push(`${t.name} en iyi ${String(measured[t.key]).replace('.', ',')} ${t.unit}`);
     }
-    if (!Object.keys(measured).length) return null;
-    return { entry: { accessCode: code, measured }, note: 'Kaydedilecek', cls: 'ok' };
+    if (!parts.length) return null;
+    const r = kickRatio(measured.kickSec, scienceOf(a));
+    if (r) { parts.push(r.text); cls = r.cls; }
+    else if (measured.kickSec) parts.push('oran için Kulaç & Nabız’a 25 m serbest süresi girin');
+    return { entry: { accessCode: code, measured }, note: parts.join(' · '), cls };
   }
 
   const base = scienceOf(a);
@@ -221,8 +243,8 @@ function visibleAthletes() {
   return applyPick(list, view.pick || 'name');
 }
 
-function inputHtml(code, key, label, placeholder, mode) {
-  return `<label class="bulk-field"><small>${label}</small><input type="text" inputmode="${mode}" autocomplete="off" data-code="${escapeHtml(code)}" data-field="${key}" value="${escapeHtml(getVal(code, key))}" placeholder="${escapeHtml(String(placeholder))}" /></label>`;
+function inputHtml(code, key, label, placeholder, mode, locked = false) {
+  return `<label class="bulk-field"><small>${label}</small><input type="text" inputmode="${mode}" autocomplete="off" data-code="${escapeHtml(code)}" data-field="${key}" ${locked ? 'disabled' : ''} value="${escapeHtml(locked ? '' : getVal(code, key))}" placeholder="${escapeHtml(String(placeholder))}" /></label>`;
 }
 
 function rowHtml(a) {
@@ -230,15 +252,24 @@ function rowHtml(a) {
   const sci = scienceOf(a);
   let info = `${a.birthYear || ''}`;
   let fields = '';
+  let lockNote = '';
   if (view.kind === 'pb') {
     info += ` · PB ${cleanTime((a.pbs || {})[view.event])}`;
     fields = is100()
       ? inputHtml(code, 's', 'İlk 50 m', 'isteğe bağlı', 'numeric') + inputHtml(code, 't', 'Toplam 100 m', 'ör. 14277', 'numeric')
       : inputHtml(code, 't', 'Yeni süre', 'ör. 4315', 'numeric');
   } else if (view.kind === 'kick') {
-    const old = appState.kickByCode?.[code] || {};
-    if (old.date) info += ` · son ölçüm ${old.date}`;
-    fields = KICK_FIELDS.map(([k, label]) => inputHtml(code, k, label, old[k] ?? '—', 'decimal')).join('');
+    const locks = [];
+    fields = KICK_TESTS.map(t => {
+      const last = lastKick(a, t);
+      const until = lockedUntil(last.date, measureDate());
+      if (until) locks.push(`🔒 ${t.name}: son ölçüm ${shortDate(last.date)}, yenisi ${shortDate(until)} ve sonrasında`);
+      return t.fields.map((key, i) => inputHtml(code, key, `${t.label} ${i + 1}. deneme`,
+        until ? '🔒' : (i === 0 && last.value ? `son ${last.value}` : '—'), 'decimal', Boolean(until))).join('');
+    }).join('');
+    const r = kickRatio(lastKick(a, KICK_TESTS[0]).value, sci);
+    if (r) info += ` · ${r.text}`;
+    lockNote = locks.join(' · ');
   } else if (view.kind === 'anthro') {
     const old = sci.anthro || {};
     if (old.measuredAt) info += ` · son ölçüm ${old.measuredAt}`;
@@ -252,6 +283,7 @@ function rowHtml(a) {
   return `<div class="bulk-row bulk-${view.kind}${view.kind === 'pb' && is100() ? ' bulk-split' : ''}" data-row="${escapeHtml(code)}">` +
     `<div class="bulk-who"><b>${escapeHtml(a.name)}</b><span>${escapeHtml(info)}</span></div>` +
     `<div class="bulk-fields">${fields}</div>` +
+    (lockNote ? `<div class="bulk-lock">${escapeHtml(lockNote)}</div>` : '') +
     `<div class="bulk-note pb-gap ${res?.cls || ''}">${escapeHtml(res?.note || '')}</div></div>`;
 }
 
@@ -290,7 +322,7 @@ export function renderBulk(state) {
   $('bulkHint').textContent = view.kind === 'pb'
     ? 'Süreyi rakamla yazın: 4315 → 00:43.15, 13500 → 01:35.00. Boş bırakılanlar değişmez.'
     : view.kind === 'kick'
-      ? '25 m ayak vuruşu süresi saniye olarak (ör. 24,6), su altında gidilen mesafe metre olarak. Yalnızca siz görürsünüz.'
+      ? 'Ayak ve su altı ayrı testtir, her biri 2 deneme; en iyisi kaydedilir. Aynı test 4 haftadan önce yeniden ölçülemez. Yalnızca siz görürsünüz.'
       : view.kind === 'anthro'
       ? 'Soluk yazılar son ölçümdür. Boş bırakılan alan eski değerini korur.'
       : '25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir.';
@@ -309,7 +341,7 @@ export function renderBulk(state) {
 }
 
 // Sekmeye göre aynı anda görünen sporcu sayısı; fazlası listenin içinde kaydırılır
-const VISIBLE_ROWS = { science: 2, anthro: 3, pb: 6, kick: 4 };
+const VISIBLE_ROWS = { science: 2, anthro: 3, pb: 6, kick: 2 };
 function fitList() {
   const list = $('bulkList');
   const rows = list.querySelectorAll('.bulk-row');
