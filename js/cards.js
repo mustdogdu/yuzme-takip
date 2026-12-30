@@ -2,6 +2,8 @@ import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normaliz
 import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
 import { computeAthleteBadges, renderBadgesBoxHtml } from './badges.js';
 import { avatarSrc } from './avatars.js';
+import { techCardHtml } from './techcard.js';
+import { licenseHtml } from './license.js';
 import { resultsCardHtml } from './results.js';
 
 const TR_MONTHS = [
@@ -439,12 +441,14 @@ function getMetricPoints_(athlete, sci, metricDef) {
   return points;
 }
 function renderProgressChartBoxHtml(state, athlete, sci, isCoach) {
+  // Veliye boy gizliyse "Boy" sekmesi de çıkmaz
+  const metrics = CHART_METRICS.filter(m => isCoach || m.type !== 'height' || getMetricPoints_(athlete, sci, m).length > 0);
   let activeKey = state.chartMetric || '';
-  if (!CHART_METRICS.some(m => m.key === activeKey)) {
-    const firstWithData = CHART_METRICS.find(m => getMetricPoints_(athlete, sci, m).length > 0);
+  if (!metrics.some(m => m.key === activeKey)) {
+    const firstWithData = metrics.find(m => getMetricPoints_(athlete, sci, m).length > 0);
     activeKey = firstWithData ? firstWithData.key : '50ser';
   }
-  const activeDef = CHART_METRICS.find(m => m.key === activeKey) || CHART_METRICS[0];
+  const activeDef = metrics.find(m => m.key === activeKey) || metrics[0];
   const points = getMetricPoints_(athlete, sci, activeDef);
 
   let deltaHtml = '';
@@ -512,7 +516,7 @@ function renderProgressChartBoxHtml(state, athlete, sci, isCoach) {
       `</div>`;
   }
 
-  const tabsHtml = CHART_METRICS.map(m =>
+  const tabsHtml = metrics.map(m =>
     `<button type="button" class="chart-tab${m.key === activeDef.key ? ' active' : ''}" data-chart-metric="${m.key}">${m.label}</button>`
   ).join('');
 
@@ -670,14 +674,15 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         (isCoach ? renderHrScienceBoxHtml(sci) : '') +
         chartHtml +
         resultsCardHtml(state, a) +
+        techCardHtml(state, a) +
         badgesHtml +
       `</div>`
     : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
   const shareBox = (isCoach && isFocus)
-    ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button>${isLaunched() ? `<button type="button" class="mini" data-gift="${escapeHtml(a.accessCode)}">🎁 Hediye Gönder</button>` : ''}<button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button>${actionBtn}</div>`
+    ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-measure-png="${escapeHtml(a.name)}">📲 Ölçüm Karnesi</button><button type="button" class="mini" data-month-name="${escapeHtml(a.name)}">📅 Aylık Rapor</button>${isLaunched() ? `<button type="button" class="mini" data-gift="${escapeHtml(a.accessCode)}">🎁 Hediye Gönder</button>` : ''}<button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button>${actionBtn}</div>`
     : '';
   const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${isCoachList ? '' : starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}${isCoach ? '' : `<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>`}${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${licenseHtml(a)}${isCoachList ? '' : starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}${isCoach ? '' : `<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>`}${shareBox}</div>`;
 }
 
 const GOAL_NAMES = { '50ser': '50 Serbest', '100ser': '100 Serbest', '50sirt': '50 Sırtüstü', '100sirt': '100 Sırtüstü', '50kur': '50 Kurbağalama' };
