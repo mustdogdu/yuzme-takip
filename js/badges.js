@@ -157,7 +157,7 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
 
   const swolfTarget = getSwolfTarget_(athlete?.birthYear || athlete?.year || athlete?.dogumYili);
   const sci = computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
-  const fast = (sci.swolf !== null && sci.swolf <= swolfTarget) ||
+  const fast = athlete?.fast === true || (sci.swolf !== null && sci.swolf <= swolfTarget) ||
     (!sci.hrAnomaly && sci.hrDelta1m !== null && sci.hrDelta1m >= HR_RECOVERY_TARGET);
 
   const fourWeeks = Boolean(game.fourWeeks);
