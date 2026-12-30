@@ -2298,3 +2298,10 @@ body.sun #analysisCard .an-tip { border-left-color:#075985; }
 body.sun #analysisCard .an-tip-kick { border-left-color:#6d28d9; }
 body.sun #analysisCard .an-tip-hr { border-left-color:#be123c; }
 body.sun #analysisCard .an-tip span { color:#334155; }
+
+/* Teknik karne geniş ekranda dar sütuna sıkışmasın; adlar düğmelerin altına girmesin */
+.focus-summary > .tech-card { grid-column: 1 / -1; }
+.tc-body { width: 100%; max-width: 520px; }
+.tc-row { flex-wrap: wrap; justify-content: flex-end; }
+.tc-row span { flex: 1 1 110px; }
+.tc-strokes { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
