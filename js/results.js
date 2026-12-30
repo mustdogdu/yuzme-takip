@@ -2,6 +2,8 @@
 import { EVENT_META, escapeHtml, handleSessionExpired, postJson } from './config.js';
 import { kickRatio } from './kick.js';
 
+const dec = n => String(n).replace('.', ',');
+
 const cache = new Map(); // kod -> { rows, kicks } | 'loading' | 'error'
 const open = new Set();
 let savedMark = ''; // son kaydedilen satır: kod|sıra
@@ -44,8 +46,9 @@ function bodyHtml(code) {
     const latest = data.kicks.find(k => k.kickSec);
     const r = latest && kickRatio(latest.kickSec, athlete?.science);
     html += '<strong class="res-title">Ayak vuruşu ve su altı</strong>' +
-      (r ? `<div class="hint">${escapeHtml(r.text)} (25 m serbest ${r.free} sn ile)</div>` : '') + data.kicks.map(k =>
-      `<div class="feel-line"><span>${trDate(k.date)}</span><span>${k.kickSec ? `25 m ayak ${k.kickSec} sn` : ''}${k.kickSec && k.underwaterM ? ' · ' : ''}${k.underwaterM ? `su altı ${k.underwaterM} m` : ''}</span></div>`).join('');
+      (r ? `<div class="hint">${escapeHtml(r.text)} (25 m serbest ${dec(r.free)} sn ile)</div>`
+        : latest ? '<div class="hint">⚠️ Ayak oranı için Kulaç &amp; Nabız’a serbest stil 25 m süresi girin.</div>' : '') + data.kicks.map(k =>
+      `<div class="feel-line"><span>${trDate(k.date)}</span><span>${k.kickSec ? `25 m ayak ${dec(k.kickSec)} sn` : ''}${k.kickSec && k.underwaterM ? ' · ' : ''}${k.underwaterM ? `su altı ${dec(k.underwaterM)} m` : ''}</span></div>`).join('');
   }
   return html;
 }
