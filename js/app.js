@@ -8,8 +8,13 @@ import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STO
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
+import { initAnalysis, renderAnalysis, resetAnalysis } from './analysis.js';
 import { cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
-import { downloadSharePng } from './sharecard.js';
+import { downloadMeasurePng, downloadSharePng } from './sharecard.js';
+import { bindParentVis, renderParentVis } from './parentvis.js';
+import { initTechCard, resetTechCard } from './techcard.js';
+import { initLicense, renderLicense, resetLicense } from './license.js';
+import { closeMonthlyReport, openMonthlyReport } from './monthly.js';
 import { initAvatarPicker, renderHeroLine } from './avatars.js';
 import { bindDailyQuizEvents, getQuizToday, renderCoachQuizStatusTable, renderDailyQuiz } from './quiz.js';
 import { serializeScienceJson } from './science.js';
@@ -278,6 +283,7 @@ function clearAthleteSessionState() {
   state.gameByCode = null;
   state.feel = null;
   resetResults();
+  resetTechCard(true);
   state.selectedAthlete = '';
   Object.assign(state, { athletes: [], rosterAthletes: [], announcements: [], benchmarks: [], quizProgress: [], drylandProgress: [] });
  
@@ -343,7 +349,7 @@ function setCoachStale_(on) {
   if (!state.coachStale) return;
   const t = e.target;
   const hit = type === 'submit' ? (t.id === 'upsertForm' || t.id === 'annForm')
-    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #programCard button, #upsertForm [type="submit"]');
+    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #visCard input, #licenseCard button, [data-card-score], [data-card-save], [data-card-show], [data-measure-png], [data-month-name], #programCard button, #upsertForm [type="submit"]');
   if (!hit) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -359,7 +365,12 @@ function leaveCoach_() {
   resetAttendanceSummary();
   resetProgram();
   resetResults();
+  resetAnalysis(true);
   state.kickByCode = null;
+  state.parentVis = null;
+  resetTechCard(true);
+  resetLicense();
+  closeMonthlyReport();
 }
 function applyData_(data, pin) {
   state.hasData = true;
@@ -627,11 +638,11 @@ function renderAll() {
       }
     }
   }
-  if (isCoach && state.activeTab === 'analysis') renderBulk(state);
+  if (isCoach && state.activeTab === 'analysis') { renderBulk(state); renderAnalysis(state); renderParentVis(state); }
   if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
     if (isCoach) {
-      renderProgram(state);
+      renderProgram(state); renderLicense(state);
       renderCoachAuthTable(state, handleResetAthleteAuth);
       renderCoachQuizStatusTable(state);
       renderCoachDrylandTable(state);
@@ -688,6 +699,10 @@ document.addEventListener('click', async (e) => {
   }
   const pngBtn = e.target.closest('[data-png-name]');
   if (pngBtn) return downloadSharePng(state, pngBtn.getAttribute('data-png-name'));
+  const measureBtn = e.target.closest('[data-measure-png]');
+  if (measureBtn) return downloadMeasurePng(state, measureBtn.getAttribute('data-measure-png'));
+  const monthBtn = e.target.closest('[data-month-name]');
+  if (monthBtn) return openMonthlyReport(state, monthBtn.getAttribute('data-month-name'));
   const wpBtn = e.target.closest('[data-wp-name]');
   if (wpBtn) return shareAccessCodeWhatsApp(state.athletes, wpBtn.getAttribute('data-wp-name'));
   const bdayBtn = e.target.closest('[data-bday-name]');
@@ -768,8 +783,20 @@ bindAuthEvents(state, {
   onReloadCoach: () => loadData(state.pin)
 });
 bindAttendanceEvents(state, { onSaved: () => loadData(state.pin) });
-initBulk(state, { onSaved: () => { resetResults(); return loadData(state.pin); } });
-initAthleteMeasure(state, { onSaved: () => { resetResults(); return loadData(state.pin); } });
+// Havuz modu: güneşte/parlamada okunsun diye ölçüm ve analiz kartları açık renge döner (cihazda hatırlanır)
+const setSun = on => {
+  document.body.classList.toggle('sun', on);
+  const b = document.getElementById('sunToggle');
+  if (b) { b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '🌙 Koyu görünüm' : '☀️ Havuz modu'; }
+};
+try { setSun(localStorage.getItem('yt_sun_v1') === '1'); } catch (_) {}
+document.getElementById('sunToggle')?.addEventListener('click', () => {
+  const on = !document.body.classList.contains('sun');
+  setSun(on);
+  try { localStorage.setItem('yt_sun_v1', on ? '1' : '0'); } catch (_) {}
+});
+initBulk(state, { onSaved: () => { resetResults(); resetAnalysis(); return loadData(state.pin); } });
+initAthleteMeasure(state, { onSaved: () => { resetResults(); resetAnalysis(); return loadData(state.pin); } });
 initAvatarPicker(state, { onChange: () => renderAll() });
 // Veli/sporcu girişindeki kendi sporcusu (ana sayfa kartları için)
 function ownAthlete_() {
@@ -792,6 +819,10 @@ bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 bindFeel(state);
 bindAttendanceSummary(state);
+initAnalysis(state);
+bindParentVis(state);
+initTechCard(state);
+initLicense(state, { onChanged: () => renderAll() });
 initProgram(state, { onSaved: () => loadData(state.pin) });
 initResults(state);
 
@@ -892,6 +923,9 @@ document.getElementById('headerRefreshBtn')?.addEventListener('click', async e =
   const button = e.currentTarget;
   if (button.classList.contains('busy')) return;
   button.classList.add('busy');
+  resetAnalysis();
+  resetResults();
+  resetTechCard();
   try { await loadData(state.pin); } catch (e) { showApiNotice(e.message); } finally { button.classList.remove('busy'); }
 });
 document.getElementById('searchInput')?.addEventListener('input', renderAll);
