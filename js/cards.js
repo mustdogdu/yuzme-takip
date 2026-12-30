@@ -372,7 +372,7 @@ function renderHrScienceBoxHtml(sci) {
       `</div>` +
       `<div class="sci-kpi-grid sci-kpi-3">` +
         kpi('Dinlenik', fmt(sci.restHr)) +
-        kpi('200m Max', fmt(sci.maxHr200)) +
+        kpi('100m Max', fmt(sci.maxHr200)) +
         kpi('1dk ↓', fmt(sci.hrDelta1m), recTone) +
       `</div>` +
       `<div class="sci-card-foot">${footHtml}</div>` +
