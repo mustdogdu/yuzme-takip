@@ -209,6 +209,17 @@
           <button id="programSave" type="button" class="primary" disabled>Kaydet</button>
         </details>
 
+        <details id="licenseCard" class="card coach-only" style="background:var(--card2);">
+          <summary>🪪 Lisans Durumu</summary>
+          <div class="prog-tools">
+            <input id="licenseSearch" placeholder="Ad ara..." />
+            <select id="licensePick" aria-label="Sıralama ve grup"><option value="">Tümü</option></select>
+          </div>
+          <div class="hint">Var ya da Yok'a dokunun; hemen kaydedilir. Seçili olana tekrar dokunursanız boşalır. Boş olanın kartında lisans yazmaz.</div>
+          <div id="licenseSummary" class="hint"></div>
+          <div id="licenseList"></div>
+        </details>
+
         <details id="attSummaryCard" class="card coach-only" style="background:var(--card2);">
           <summary>📅 Katılım Özeti</summary>
           <select id="attSummaryMonth" aria-label="Ay"><option value="0">Bu ay</option><option value="1">Geçen ay</option></select>
@@ -295,13 +306,22 @@
     </section>
 
     <section id="tab-analysis" class="card hidden">
+        <details id="analysisCard" class="card coach-only" style="background:var(--card2);">
+          <summary><strong>📊 Analiz</strong></summary>
+          <div class="an-tabs"><button type="button" data-an-tab="one">Sporcu</button><button type="button" data-an-tab="team">Takım</button></div>
+          <div id="analysisBody"></div>
+        </details>
+        <details id="visCard" class="card coach-only" style="background:var(--card2);">
+          <summary><strong>👁 Veli neleri görsün?</strong></summary>
+          <div id="visBody"></div>
+        </details>
         <div id="bulkCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>⏱️ Toplu Ölçüm</strong>
+          <div class="bulk-head"><strong>⏱️ Toplu Ölçüm</strong><button type="button" id="sunToggle" aria-pressed="false">☀️ Havuz modu</button></div>
           <div class="bulk-tabs">
-            <button type="button" data-bulk-kind="pb">Süre (PB)</button>
-            <button type="button" data-bulk-kind="anthro">Boy &amp; Kilo</button>
-            <button type="button" data-bulk-kind="science">Kulaç &amp; Nabız</button>
-            <button type="button" data-bulk-kind="kick">Ayak &amp; Su Altı</button>
+            <button type="button" data-bulk-kind="pb">⏱️ Süre (PB)</button>
+            <button type="button" data-bulk-kind="anthro">📏 Boy &amp; Kilo</button>
+            <button type="button" data-bulk-kind="science">❤️ Kulaç &amp; Nabız</button>
+            <button type="button" data-bulk-kind="kick">🦵 Ayak &amp; Su Altı</button>
           </div>
           <div class="bulk-filters">
             <input id="bulkDate" type="date" aria-label="Ölçüm tarihi" />
@@ -318,7 +338,7 @@
             <select id="bulkHrContext" aria-label="Nabız ölçüm koşulu"><option value="sabah">Sabah (Yatakta)</option> <option value="kenar">Havuz Kenarı</option></select>
           </div>
           <label class="bulk-check"><input id="bulkOnlyPresent" type="checkbox" /> Yalnızca o gün yoklamada gelenler</label>
-          <div id="bulkHint" class="hint"></div>
+          <details class="bulk-help"><summary>ℹ️ Nasıl ölçülür?</summary><div id="bulkHint" class="hint"></div></details>
           <div id="bulkDayInfo" class="bulk-day"></div>
           <div id="bulkList"></div>
           <div id="bulkSummary" class="hint"></div>
