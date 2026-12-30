@@ -7,6 +7,9 @@ import { applyPick, pickOptionsHtml } from './groups.js';
 import { kickRatio, lockedUntil, shortDate } from './kick.js';
 
 const DRAFT_KEY = 'yt_bulk_draft_v1';
+const STROKE_NOTE = `Kulaç: her el girişi 1 sayılır (sağ + sol = 2). Kurbağalamada bir çekiş + bir ayak = 1.
+Duvardan itişle tam hız 25 m: ayaklar duvardan ayrılınca süreyi başlatın, el duvara değince durdurun. Süre ve kulaç aynı yüzüşten alınır.`;
+const dec = n => String(n).replace('.', ',');
 const ANTHRO_FIELDS = [
   ['heightCm', 'Boy (cm)', 80, 220],
   ['weightKg', 'Kilo (kg)', 15, 150],
@@ -265,7 +268,7 @@ function rowHtml(a) {
       const until = lockedUntil(last.date, measureDate());
       if (until) locks.push(`🔒 ${t.name}: son ölçüm ${shortDate(last.date)}, yenisi ${shortDate(until)} ve sonrasında`);
       return t.fields.map((key, i) => inputHtml(code, key, `${t.label} ${i + 1}. deneme`,
-        until ? '🔒' : (i === 0 && last.value ? `son ${last.value}` : '—'), 'decimal', Boolean(until))).join('');
+        until ? '🔒' : (i === 0 && last.value ? `son ${dec(last.value)}` : '—'), 'decimal', Boolean(until))).join('');
     }).join('');
     const r = kickRatio(lastKick(a, KICK_TESTS[0]).value, sci);
     if (r) info += ` · ${r.text}`;
@@ -322,10 +325,10 @@ export function renderBulk(state) {
   $('bulkHint').textContent = view.kind === 'pb'
     ? 'Süreyi rakamla yazın: 4315 → 00:43.15, 13500 → 01:35.00. Boş bırakılanlar değişmez.'
     : view.kind === 'kick'
-      ? 'Ayak ve su altı ayrı testtir, her biri 2 deneme; en iyisi kaydedilir. Aynı test 4 haftadan önce yeniden ölçülemez. Yalnızca siz görürsünüz.'
+      ? 'Ayak ve su altı ayrı testtir, her biri 2 deneme; en iyisi kaydedilir. Aynı test 4 haftadan önce yeniden ölçülemez. Yalnızca siz görürsünüz.\nAyak: Duvardan itiş, tahta ile serbest ayak, tam güç. Süre, tahta karşı duvara değince durur.\nSu altı: Duvardan itiş, gergin vücut, dalga ayak. Başın sudan çıktığı yerin duvara uzaklığı yazılır.'
       : view.kind === 'anthro'
       ? 'Soluk yazılar son ölçümdür. Boş bırakılan alan eski değerini korur.'
-      : '25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir.';
+      : `${STROKE_NOTE}\n25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir.`;
 
   const athletes = visibleAthletes();
   $('bulkDayInfo').textContent = `${dayName()} · ${athletes.length} sporcu` + (athletes.length > VISIBLE_ROWS[view.kind] ? ' · listeyi kaydırın' : '');
@@ -543,6 +546,7 @@ export function initAthleteMeasure(state, { onSaved }) {
   appState = state;
   const form = $('upsertForm');
   if (!form) return;
+  form.querySelector('[data-solo-note]').textContent = STROKE_NOTE;
   form.addEventListener('click', e => {
     const tab = e.target.closest('[data-edit-tab]');
     if (tab) showSoloTab(tab.dataset.editTab);
