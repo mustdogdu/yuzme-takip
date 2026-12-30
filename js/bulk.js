@@ -26,6 +26,8 @@ const lastKick = (a, t) => {
 };
 const is100 = () => view.event.startsWith('100');
 const TECH_FIELDS = [['pool25TimeSec', '25m süre (sn)', 8, 120], ['strokes25', '25m kulaç', 5, 80]];
+const HR_NOTE = `Nabız testi: önce dinlenik nabız. Sonra 100 m en hızlı yüzüş; biter bitmez nabız (100m Max), tam 1 dakika sonra tekrar (1. dk).
+Toparlanma (1dk ↓) = 100m Max − 1. dk. Uygulama kendisi hesaplar; 25 ve üzeri yeşil görünür (uygulamanın hedefi, tıbbi sınır değildir).`;
 const HR_FIELDS = [['restHr', 'Dinlenik', 30, 150], ['maxHr200', '100m Max', 80, 240], ['recHr1m', '1. dk', 50, 240]];
 
 const view = { kind: 'pb', event: '50ser', type: 'Antrenman', pool: '25', pick: '', onlyPresent: false, present: null, saving: false };
@@ -199,7 +201,9 @@ function evaluate(a, ctx = bulkContext(a)) {
   const measured = { ...num };
   // Aynı gün sonradan tek kutu yazılırsa o günün diğer değerleri silinmez
   const sameDay = base.measuredAt === date;
-  const fill = group => group.forEach(([k]) => {
+  const blank = [];
+  const fill = group => group.forEach(([k, label]) => {
+    if (!sameDay && num[k] === undefined && base[k] != null) blank.push(label);
     next[k] = num[k] ?? (sameDay ? base[k] ?? null : null);
     if (next[k] !== null) measured[k] = next[k];
   });
@@ -218,9 +222,10 @@ function evaluate(a, ctx = bulkContext(a)) {
   if (num.strokes25 !== undefined && m.dps !== null) parts.push(`DPS ${m.dps} m`);
   if (num.recHr1m !== undefined && m.hrDelta1m !== null) parts.push(`1 dk düşüş ${m.hrDelta1m}${m.hrAnomaly ? ' ⚠️' : ''}`);
   if (older) parts.push('daha yeni ölçüm var, yalnızca geçmişe yazılır');
+  else if (blank.length) parts.push(`⚠️ ${blank.join(', ')} boş: kartta boş görünecek`);
   return {
     entry: { accessCode: code, measured, current: !older, science: m },
-    note: parts.join(' · ') || 'Kaydedilecek', cls: older || m.hrAnomaly ? 'warn' : 'ok'
+    note: parts.join(' · ') || 'Kaydedilecek', cls: older || blank.length || m.hrAnomaly ? 'warn' : 'ok'
   };
 }
 
@@ -292,6 +297,7 @@ function rowHtml(a) {
   return `<div class="bulk-row bulk-${view.kind}${view.kind === 'pb' && is100() ? ' bulk-split' : ''}" data-row="${escapeHtml(code)}">` +
     `<div class="bulk-who"><b>${escapeHtml(a.name)}</b><span>${escapeHtml(info)}</span></div>` +
     `<div class="bulk-fields">${fields}</div>` +
+    (view.kind === 'science' || view.kind === 'kick' ? `<button type="button" class="bulk-analyse" data-bulk-analyse="${escapeHtml(code)}">📊 Analizi gör</button>` : '') +
     (lockNote ? `<div class="bulk-lock">${escapeHtml(lockNote)}</div>` : '') +
     `<div class="bulk-note pb-gap ${res?.cls || ''}">${escapeHtml(res?.note || '')}</div></div>`;
 }
@@ -334,7 +340,7 @@ export function renderBulk(state) {
       ? 'Ayak ve su altı ayrı testtir, her biri 2 deneme; en iyisi kaydedilir. Aynı test 4 haftadan önce yeniden ölçülemez. Yalnızca siz görürsünüz.\nAyak: Duvardan itiş, tahta ile serbest ayak, tam güç. Süre, tahta karşı duvara değince durur.\nSu altı: Duvardan itiş, gergin vücut, dalga ayak. Başın sudan çıktığı yerin duvara uzaklığı yazılır.'
       : view.kind === 'anthro'
       ? 'Soluk yazılar son ölçümdür. Boş bırakılan alan eski değerini korur.'
-      : `${STROKE_NOTE}\n25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir (aynı günün önceki değerleri korunur).`;
+      : `${STROKE_NOTE}\n25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir (aynı günün önceki değerleri korunur).\n${HR_NOTE}`;
 
   const athletes = visibleAthletes();
   $('bulkDayInfo').textContent = `${dayName()} · ${athletes.length} sporcu` + (athletes.length > VISIBLE_ROWS[view.kind] ? ' · listeyi kaydırın' : '');
@@ -552,7 +558,7 @@ export function initAthleteMeasure(state, { onSaved }) {
   appState = state;
   const form = $('upsertForm');
   if (!form) return;
-  form.querySelector('[data-solo-note]').textContent = STROKE_NOTE;
+  form.querySelector('[data-solo-note]').textContent = `${STROKE_NOTE}\n${HR_NOTE}`;
   form.addEventListener('click', e => {
     const tab = e.target.closest('[data-edit-tab]');
     if (tab) showSoloTab(tab.dataset.editTab);
