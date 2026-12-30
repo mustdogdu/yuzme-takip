@@ -197,13 +197,19 @@ function evaluate(a, ctx = bulkContext(a)) {
   const older = Boolean(base.measuredAt && base.measuredAt > date);
   const next = { ...base, measuredAt: date, updatedAt: new Date().toISOString() };
   const measured = { ...num };
+  // Aynı gün sonradan tek kutu yazılırsa o günün diğer değerleri silinmez
+  const sameDay = base.measuredAt === date;
+  const fill = group => group.forEach(([k]) => {
+    next[k] = num[k] ?? (sameDay ? base[k] ?? null : null);
+    if (next[k] !== null) measured[k] = next[k];
+  });
   if (TECH_FIELDS.some(([k]) => num[k] !== undefined)) {
-    TECH_FIELDS.forEach(([k]) => { next[k] = num[k] ?? null; });
+    fill(TECH_FIELDS);
     next.stroke = measured.stroke = ctx.stroke;
     next.pushType = measured.pushType = ctx.pushType;
   }
   if (HR_FIELDS.some(([k]) => num[k] !== undefined)) {
-    HR_FIELDS.forEach(([k]) => { next[k] = num[k] ?? null; });
+    fill(HR_FIELDS);
     next.hrContext = measured.hrContext = ctx.hrContext;
   }
   const m = computeScienceMetrics(next);
@@ -328,7 +334,7 @@ export function renderBulk(state) {
       ? 'Ayak ve su altı ayrı testtir, her biri 2 deneme; en iyisi kaydedilir. Aynı test 4 haftadan önce yeniden ölçülemez. Yalnızca siz görürsünüz.\nAyak: Duvardan itiş, tahta ile serbest ayak, tam güç. Süre, tahta karşı duvara değince durur.\nSu altı: Duvardan itiş, gergin vücut, dalga ayak. Başın sudan çıktığı yerin duvara uzaklığı yazılır.'
       : view.kind === 'anthro'
       ? 'Soluk yazılar son ölçümdür. Boş bırakılan alan eski değerini korur.'
-      : `${STROKE_NOTE}\n25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir.`;
+      : `${STROKE_NOTE}\n25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir (aynı günün önceki değerleri korunur).`;
 
   const athletes = visibleAthletes();
   $('bulkDayInfo').textContent = `${dayName()} · ${athletes.length} sporcu` + (athletes.length > VISIBLE_ROWS[view.kind] ? ' · listeyi kaydırın' : '');
