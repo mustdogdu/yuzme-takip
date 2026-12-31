@@ -59,6 +59,22 @@ function getAnnTypeMeta(type) {
   return { cls: 'ann-type-duyuru', icon: '📢', label: String(type || 'Duyuru') };
 }
 
+// Okunan duyurular bu cihazda hatırlanır ("Yeni" etiketi için)
+const ANN_SEEN_KEY = 'yt_ann_seen_v1';
+const annKey_ = a => `${a.date || ''}|${a.title || ''}`;
+function readSeenAnn_() {
+  try { const v = JSON.parse(localStorage.getItem(ANN_SEEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+}
+function markSeenAnn_(key) {
+  try { localStorage.setItem(ANN_SEEN_KEY, JSON.stringify([...new Set([...readSeenAnn_(), key])].slice(-60))); } catch (_) {}
+}
+// WhatsApp'taki gibi *kalın* yazı ve tıklanabilir bağlantı
+function annBodyHtml_(text) {
+  return escapeHtml(text)
+    .replace(/https?:\/\/[^\s<]+/g, url => `<a href="${url}" target="_blank" rel="noopener">${url}</a>`)
+    .replace(/(^|\s)\*(\S(?:[^*\n]*\S)?)\*(?=$|[\s.,:;!?])/g, '$1<b>$2</b>');
+}
+
 function initSeasonGoalsControl() {
   const goalsEl = document.getElementById('seasonGoalsList');
   if (goalsEl) {
@@ -491,7 +507,8 @@ function renderAll() {
   const lgBadge = document.getElementById('lifeguardModeBadge');
   if (lgBadge && isLifeguard) lgBadge.textContent = `Cankurtaran (${state.athleteAuth.accessCode}) · Yoklama Modu`;
 
-  const activeAnn = (state.announcements || []).filter(a => a.active);
+  const activeAnn = (state.announcements || []).filter(a => a.active)
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.rowIndex || 0) - Number(a.rowIndex || 0));
   const ticker = document.getElementById('ticker');
   if (ticker) {
     ticker.classList.add('ann-feed');
@@ -502,23 +519,17 @@ function renderAll() {
         : `<div class="ann-empty">${state.hasData ? 'Şu an aktif duyuru yok.' : 'Duyurular yükleniyor…'}</div>`;
       ticker.onclick = null;
     } else {
-      ticker.innerHTML = activeAnn.map((a, idx) => {
+      // Tek kutu, her duyuru bir satır; en yeni üstte, ilk üçten sonrası kapalı
+      const seen = readSeenAnn_();
+      const moreOpen = Boolean(ticker.querySelector('.ann-more[open]'));
+      const row = (a, idx) => {
         const meta = getAnnTypeMeta(a.type);
-        const rawDetail = normalizeNewlines(a.detail || '').trim();
-        const previewHtml = rawDetail
-          ? `<p class="ann-card-preview">${escapeHtml(rawDetail.replace(/\n\s*\n+/g, '\n'))}</p>`
-          : '';
-        return `
-          <button type="button" class="ann-card ${meta.cls}" data-ann-view-idx="${idx}">
-            <div class="ann-card-top">
-              <span class="ann-type-badge">${meta.icon} ${escapeHtml(meta.label)}</span>
-              <span class="ann-card-cta">Detayını Oku →</span>
-            </div>
-            <strong class="ann-card-title">${escapeHtml(a.title || '')}</strong>
-            ${previewHtml}
-          </button>
-        `;
-      }).join('');
+        return `<button type="button" class="ann-row ${meta.cls}" data-ann-view-idx="${idx}" aria-label="${escapeHtml(`${meta.label}: ${a.title || ''}`)}">` +
+          `<i>${meta.icon}</i><span>${escapeHtml(a.title || '')}</span>${seen.includes(annKey_(a)) ? '' : '<em>Yeni</em>'}<b>›</b></button>`;
+      };
+      const rows = activeAnn.map(row);
+      ticker.innerHTML = `<div class="ann-box"><div class="ann-box-head">Duyurular${rows.length > 1 ? ` <small>${rows.length}</small>` : ''}</div>${rows.slice(0, 3).join('')}` +
+        (rows.length > 3 ? `<details class="ann-more"${moreOpen ? ' open' : ''}><summary>${rows.length - 3} duyuru daha</summary>${rows.slice(3).join('')}</details>` : '') + '</div>';
       ticker.onclick = (e) => {
         const card = e.target.closest('[data-ann-view-idx]');
         if (!card) return;
@@ -530,7 +541,9 @@ function renderAll() {
         const annViewBody = document.getElementById('annViewBody');
         if (annViewType) annViewType.textContent = item.type || 'Duyuru';
         if (annViewTitle) annViewTitle.textContent = item.title || '';
-        if (annViewBody) annViewBody.textContent = normalizeNewlines(item.detail || '');
+        if (annViewBody) annViewBody.innerHTML = annBodyHtml_(normalizeNewlines(item.detail || ''));
+        markSeenAnn_(annKey_(item));
+        card.querySelector('em')?.remove();
         document.getElementById('annViewBackdrop')?.classList.remove('hidden');
       };
     }
