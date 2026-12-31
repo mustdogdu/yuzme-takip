@@ -1,4 +1,5 @@
 import { API_URL, ATT_DRAFT_KEY, deviceToken, escapeHtml, fetchWithTimeout, handleSessionExpired, postJson, todayIso } from './config.js';
+import { holidayOn } from './holidays.js';
 import { downloadXlsx } from './xlsx.js';
 
 const DAY_NAMES_TR = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -127,6 +128,15 @@ export function renderCoachAttendanceDraft(state) {
 
   const listEl = document.getElementById('attDraftList');
   if (!listEl) return;
+  // Tatilde liste ve kayıt kapalıdır; yanlışlıkla herkes "Var" yazılmaz
+  const holiday = holidayOn(state, dateStr);
+  ['attMarkAllPresentBtn', 'attSaveDraftBtn', 'attSaveSheetsBtn'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', Boolean(holiday)));
+  if (holiday) {
+    if (summaryEl) summaryEl.textContent = 'Tatil';
+    listEl.innerHTML = `<div class="att-holiday"><b>🎉 ${escapeHtml(holiday)}</b><span>${dateStr === todayIso() ? 'Bugün' : 'Bu gün'} ders yok, yoklama kapalı.</span>` +
+      (state.mode === 'coach' ? `<button type="button" data-hol-open="${dateStr}">Bu gün ders var</button>` : '<span>Ders yapılacaksa antrenör açabilir.</span>') + '</div>';
+    return;
+  }
   listEl.innerHTML = filtered.length
     ? filtered.map(a => {
         const key = normKey(a.accessCode || a.name);
@@ -229,6 +239,7 @@ export function bindAttendanceEvents(state, { onSaved }) {
     saveSheetsBtn.addEventListener('click', async () => {
       if (!canTakeAttendance(state)) return alert('Yoklama kaydetmek için Antrenör veya Cankurtaran girişi gerekli.');
       const dateStr = document.getElementById('attDateInput').value || todayIso();
+      if (holidayOn(state, dateStr)) return;
       const dayDraft = { ...((getAttendanceDrafts()[dateStr] && getAttendanceDrafts()[dateStr].records) || {}) };
       const list = getFilteredAthletes(state, dateStr, '', false);
       const records = list.map(a => {

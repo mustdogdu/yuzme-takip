@@ -217,6 +217,20 @@
           <button id="programSave" type="button" class="primary" disabled>Kaydet</button>
         </details>
 
+        <details id="holidayCard" class="card coach-only coach-fold" style="background:var(--card2);">
+          <summary>🗓️ Tatil Günleri</summary>
+          <form id="holidayForm" class="fold-body" novalidate>
+            <strong>Tatil ekle</strong>
+            <input id="holidayName" maxlength="40" placeholder="Adı (örn. Yarıyıl tatili, havuz bakımı)" aria-label="Tatilin adı" />
+            <div class="hol-dates">
+              <label>İlk gün<input id="holidayFrom" type="date" /></label>
+              <label>Son gün<input id="holidayTo" type="date" /></label>
+            </div>
+            <button class="primary" type="submit">Ekle</button>
+          </form>
+          <div id="holidayBody" class="fold-body"></div>
+        </details>
+
         <details id="licenseCard" class="card coach-only" style="background:var(--card2);">
           <summary>📄 Lisans Durumu</summary>
           <div class="prog-tools">

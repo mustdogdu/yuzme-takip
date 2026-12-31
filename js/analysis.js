@@ -1,12 +1,13 @@
 // Analiz kartı (yalnızca antrenör): sporcuya özel değerlendirme, son ölçümler, değişim ve takım tablosu
 import { computeScienceMetrics } from './science.js';
 import { EVENT_META, escapeHtml, postJson, todayIso } from './config.js';
-import { analyse, comments, evaluation, focusText, GOAL_NAMES, peerMedians, peerRank, round, SOURCES } from './analysis-calc.js';
+import { analyse, comments, evaluation, GOAL_NAMES, peerMedians, peerRank, round, SOURCES } from './analysis-calc.js';
 import { getFocusNote, getNextBaraj, parseSec } from './cards.js';
+import { focusState } from './focus.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { shortDate } from './kick.js';
 
-const view = { tab: 'one', code: '', stroke: '', pick: '', sources: false };
+const view = { tab: 'one', code: '', stroke: '', pick: '', sources: false, review: false };
 const cards = new Map(); // kod -> teknik karne { stil: { scores } } | 'loading' | 'error'
 const CARD_STROKE = { Serbest: 'Serbest', 'Sırtüstü': 'Sırt', 'Kurbağalama': 'Kurbağa' };
 let data = null; // { history: { KOD: {...} } } | 'loading' | { error }
@@ -61,12 +62,18 @@ const li = list => `<ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>`;
 const part = (cls, title, html) => html ? `<div class="an-tip ${cls}"><b>${title}</b>${html}</div>` : '';
 const rowsHtml = list => list.length ? li(list.map(x => `<strong>${escapeHtml(x.label)}:</strong> ${escapeHtml(x.text)}${x.brief ? ` <em>Yapılacak: ${escapeHtml(x.brief)}</em>` : ''}`)) : '';
 
-// Odağı yalnızca antrenör değiştirir; düğme önerir, kendiliğinden yazmaz
+// Analiz ile odak aynı şeyi söylesin: durumunu yazar, önerir; değiştiren yalnızca antrenördür
+const focusBtn = (a, g) => `<button type="button" class="an-focus-btn" data-an-focus="${escapeHtml(g.focus)}" data-an-focus-code="${escapeHtml(codeOf(a))}">🎯 Odak yap: “${escapeHtml(g.focus)}”</button>`;
 function focusHtml(a, g) {
-  const text = focusText(g);
-  if (!text) return '';
-  if (getFocusNote(appState, a) === text) return '<div class="an-focus">✓ Odak notu bu hedefle aynı</div>';
-  return `<button type="button" class="an-focus-btn" data-an-focus="${escapeHtml(text)}" data-an-focus-code="${escapeHtml(codeOf(a))}">🎯 Bunu odak yap</button>`;
+  const now = getFocusNote(appState, a), quote = `“${escapeHtml(now)}”`;
+  switch (focusState(g, now)) {
+    case 'same': return '<div class="an-focus is-ok">✓ Odak notu bu hedefle aynı</div>';
+    case 'fit': return `<div class="an-focus is-ok">✓ Odak bu hedefe uyuyor: ${quote}</div>${focusBtn(a, g)}`;
+    case 'own': return `<div class="an-focus">👁 Şimdiki odak sizin gözleminiz: ${quote}. Ölçümler bunu göstermez, kalabilir. Analizin önerisi:</div>${focusBtn(a, g)}`;
+    case 'diff': return `<div class="an-focus is-diff">↔ Şimdiki odak başka bir konu: ${quote}</div>${focusBtn(a, g)}`;
+    case 'none': return `<div class="an-focus">Odak notu yok. Analizin önerisi:</div>${focusBtn(a, g)}`;
+    default: return '';
+  }
 }
 
 function goalHtml(g, mates, focus) {
@@ -201,6 +208,22 @@ function paintEval(code) {
 }
 
 // Aynı hedefteki sporcular bir arada: aynı kulvara alınabilir
+// Odağı analizden ayrı düşen sporcular tek listede; karne puanı burada bilinmediği için genel cümle önerilir
+function focusReviewHtml(list) {
+  const rows = resultsOf('Serbest').filter(x => list.includes(x.a)).map((x, _, all) => {
+    const goal = evaluate(x.a, x.r, all).goal, now = getFocusNote(appState, x.a);
+    return { a: x.a, goal, now, state: focusState(goal, now) };
+  }).filter(x => x.state);
+  if (!rows.length) return '';
+  const ok = rows.filter(x => x.state === 'same' || x.state === 'fit').length;
+  const part = (title, states) => {
+    const some = rows.filter(x => states.includes(x.state));
+    return some.length ? `<strong>${title} (${some.length})</strong>${some.map(x => `<div class="fr-row"><button type="button" class="an-chip" data-an-open="${escapeHtml(codeOf(x.a))}">${escapeHtml(shortName(x.a))}</button><span>${x.now ? escapeHtml(x.now) : 'Odak yok'}</span>${focusBtn(x.a, x.goal)}</div>`).join('')}` : '';
+  };
+  return `<details class="an-tip an-review" ${view.review ? 'open' : ''}><summary>🎯 Odak ile Analiz uyumu: ${ok} / ${rows.length}</summary>` +
+    part('Başka konuda ya da boş', ['diff', 'none']) + part('Sizin gözleminiz, kalabilir', ['own']) + '</details>';
+}
+
 function groupsHtml(list) {
   const results = resultsOf('Serbest');
   const groups = {};
@@ -226,7 +249,7 @@ function teamHtml() {
       `<td>${c?.time ? tr(c.time) : '—'}</td><td>${c?.tempo ?? '—'}</td><td>${c?.dps ? tr(c.dps, 2) : '—'}</td>` +
       `<td class="${warn ? 'an-y' : ''}">${r.ratio ? tr(r.ratio.ratio, 2) + (warn ? ' ⚠️' : '') : '—'}</td></tr>`;
   }).join('');
-  return `<select id="anPick" aria-label="Grup">${pickOptionsHtml(active(), view.pick)}</select>` + groupsHtml(list) +
+  return `<select id="anPick" aria-label="Grup">${pickOptionsHtml(active(), view.pick)}</select>` + groupsHtml(list) + focusReviewHtml(list) +
     `<div class="hint">Serbest stil, son ölçümler. Ada dokununca ayrıntısı açılır.</div>` +
     `<table class="an-table"><thead><tr><th>Sporcu</th><th>25 m</th><th>Tempo</th><th>Kulaç m</th><th>Ayak</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -295,7 +318,7 @@ async function saveFocus(btn) {
   } catch (err) {
     alert(`Odak kaydedilemedi: ${err.message}`);
     btn.disabled = false;
-    btn.textContent = '🎯 Bunu odak yap';
+    btn.textContent = `🎯 Odak yap: “${text}”`;
   }
 }
 let onChanged = () => {};
@@ -313,6 +336,7 @@ export function initAnalysis(state, options = {}) {
   document.addEventListener('toggle', e => {
     const el = e.target;
     if (el.matches?.('.an-src')) view.sources = el.open;
+    if (el.matches?.('.an-review')) view.review = el.open;
     if (!el.matches?.('[data-an-card]')) return;
     const code = el.dataset.anCard;
     if (!el.open) { inCard.open.delete(code); return; }

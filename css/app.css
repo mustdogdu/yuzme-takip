@@ -2441,3 +2441,30 @@ body.sun .sec-row span { color:#334155; }
 .an-focus-btn { width:100%; min-height:42px; margin-top:4px; font-weight:700; }
 .an-focus { font-size:13px; font-weight:700; color:#86efac; }
 body.sun #analysisCard .an-focus { color:#166534; }
+
+/* Odak ile Analiz uyumu */
+.an-focus { font-size:13.5px; font-weight:600; color:#cbd5e1; }
+.an-focus.is-ok { color:#86efac; }
+.an-focus.is-diff { color:#fdba74; }
+.an-focus-btn { height:auto; padding:9px 12px; white-space:normal; line-height:1.35; }
+.an-review > summary { cursor:pointer; font-size:14.5px; font-weight:800; }
+.an-review > strong { display:block; margin:10px 0 2px; }
+.fr-row { display:grid; gap:4px; padding:9px 0; border-bottom:1px solid rgba(148,163,184,.2); }
+.fr-row .an-chip { justify-self:start; }
+body.sun #analysisCard .an-focus.is-ok { color:#166534; }
+body.sun #analysisCard .an-focus.is-diff { color:#9a3412; }
+
+/* Tatil günleri */
+.hol-dates { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.hol-dates label { display:grid; gap:4px; min-width:0; font-size:13px; }
+.hol-dates input { width:100%; min-width:0; box-sizing:border-box; }
+.hol-year { margin-top:4px; font-weight:800; color:#7dd3fc; }
+.hol-row { display:flex; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid rgba(148,163,184,.2); }
+.hol-row > div:first-child { flex:1; min-width:0; }
+.hol-row small { display:block; color:#94a3b8; font-size:12.5px; }
+.hol-pick { display:flex; gap:4px; }
+.hol-pick button { padding:6px 9px; min-height:36px; font-size:12.5px; }
+.hol-pick button.on { background:#0ea5e9; color:#06121f; font-weight:800; }
+.att-holiday { display:grid; gap:8px; justify-items:center; padding:22px 14px; text-align:center; border-radius:14px; background:rgba(251,191,36,.1); border:1px solid rgba(251,191,36,.4); }
+.att-holiday b { font-size:17px; }
+.week-holiday { margin:2px 0 8px; padding:9px 12px; border-radius:12px; background:rgba(251,191,36,.12); color:#fde68a; font-size:14px; font-weight:700; }

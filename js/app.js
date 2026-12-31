@@ -4,7 +4,7 @@ import { bindAttendanceSummary, resetAttendanceSummary } from './summary.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { initProgram, renderProgram, resetProgram } from './program.js';
 import { initResults, resetResults } from './results.js';
-import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, deviceToken, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload, isLaunched } from './config.js';
+import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, deviceToken, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload, isLaunched } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete, parseTimeInput } from './bulk.js';
@@ -12,6 +12,8 @@ import { initAnalysis, renderAnalysis, resetAnalysis } from './analysis.js';
 import { cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
 import { downloadMeasurePng, downloadSharePng } from './sharecard.js';
 import { bindParentVis, renderParentVis } from './parentvis.js';
+import { SEASON_GOALS } from './focus.js';
+import { initHolidays, renderHolidays } from './holidays.js';
 import { closeCodePanel, initSecurity, openCodePanel, renderSecurity } from './security.js';
 import { initTechCard, resetTechCard } from './techcard.js';
 import { initLicense, renderLicense, resetLicense } from './license.js';
@@ -171,6 +173,7 @@ function saveStaffCache_() {
       accessCode: isLifeguard ? (state.athleteAuth?.accessCode || '') : '',
       announcements: state.announcements || [],
       benchmarks: state.benchmarks || [],
+      holidays: state.holidays || [],
       attendanceCycleStart: state.attendanceCycleStart || '',
       athletes: state.athletes || [],
       rosterAthletes: (state.rosterAthletes && state.rosterAthletes.length) ? state.rosterAthletes : (state.athletes || []),
@@ -366,8 +369,8 @@ function setCoachStale_(on) {
 ['click', 'submit'].forEach(type => document.addEventListener(type, e => {
   if (!state.coachStale) return;
   const t = e.target;
-  const hit = type === 'submit' ? (t.id === 'upsertForm' || t.id === 'annForm')
-    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #visCard input, #secCard button, [data-an-focus], #licenseCard button, [data-card-score], [data-card-save], [data-card-show], [data-measure-png], [data-month-name], #programCard button, #upsertForm [type="submit"]');
+  const hit = type === 'submit' ? (t.id === 'upsertForm' || t.id === 'annForm' || t.id === 'holidayForm')
+    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #visCard input, #secCard button, [data-an-focus], [data-hol-date], [data-hol-del], [data-hol-open], #holidayForm [type="submit"], #licenseCard button, [data-card-score], [data-card-save], [data-card-show], [data-measure-png], [data-month-name], #programCard button, #upsertForm [type="submit"]');
   if (!hit) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -387,6 +390,7 @@ function leaveCoach_() {
   state.kickByCode = null;
   state.parentVis = null;
   state.security = null;
+  state.customHolidays = null;
   closeCodePanel();
   resetTechCard(true);
   resetLicense();
@@ -656,7 +660,7 @@ function renderAll() {
       }
     }
   }
-  if (isCoach) renderSecurity(state);
+  if (isCoach) { renderSecurity(state); renderHolidays(state); }
   if (isCoach && state.activeTab === 'analysis') { renderBulk(state); renderAnalysis(state); renderParentVis(state); }
   if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
@@ -825,7 +829,7 @@ function ownAthlete_() {
 }
 function renderWeek_() {
   const athlete = ownAthlete_();
-  renderWeekCard(athlete, athlete && getQuizToday(state), athlete && getDrylandWeek(state));
+  renderWeekCard(state, athlete, athlete && getQuizToday(state), athlete && getDrylandWeek(state));
   renderGameCard(state, athlete);
   renderHeroLine(state, athlete, () => renderAll());
 }
@@ -840,6 +844,7 @@ bindFeel(state);
 bindAttendanceSummary(state);
 initAnalysis(state, { onChanged: () => renderAll() });
 bindParentVis(state);
+initHolidays(state, { onChanged: () => renderAll() });
 initSecurity(state, { onVerified: pin => { document.getElementById('pinInput').value = pin; document.getElementById('loginBtn').click(); } });
 initTechCard(state);
 initLicense(state, { onChanged: () => renderAll() });
@@ -1120,6 +1125,7 @@ try {
     state.mode = staffCached.mode;
     state.announcements = Array.isArray(staffCached.announcements) ? staffCached.announcements : [];
     state.benchmarks = Array.isArray(staffCached.benchmarks) ? staffCached.benchmarks : [];
+    state.holidays = Array.isArray(staffCached.holidays) ? staffCached.holidays : [];
     state.attendanceCycleStart = staffCached.attendanceCycleStart || '';
     state.athletes = Array.isArray(staffCached.athletes) ? staffCached.athletes : [];
     state.rosterAthletes = Array.isArray(staffCached.rosterAthletes) && staffCached.rosterAthletes.length

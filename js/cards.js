@@ -1,4 +1,6 @@
 import { BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, EVENT_META, escapeHtml, normalizeEventLabel, isLaunched } from './config.js';
+import { friendlyFocus } from './focus.js';
+import { holidayOn } from './holidays.js';
 import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, getHrContextLabel, getPushTypeLabel } from './science.js';
 import { computeAthleteBadges, renderBadgesBoxHtml } from './badges.js';
 import { avatarSrc } from './avatars.js';
@@ -100,7 +102,7 @@ export function getBirthdayInfo(athlete, daysWindow = BIRTHDAY_WINDOW_DAYS) {
 }
 export function getFocusNote(state, athlete) {
   const localMap = state.notes || {};
-  return String((athlete && athlete.focusNote) || (athlete && athlete.accessCode ? localMap[athlete.accessCode] : '') || (athlete && athlete.name ? localMap[athlete.name] : '') || '').trim();
+  return friendlyFocus(String((athlete && athlete.focusNote) || (athlete && athlete.accessCode ? localMap[athlete.accessCode] : '') || (athlete && athlete.name ? localMap[athlete.name] : '') || '').trim());
 }
 function calcUpperAgeBonus(state, athlete) {
   const explicitJump = Number(athlete && (athlete.upperAgeJump ?? athlete.attendance?.upperAgeJump));
@@ -675,27 +677,32 @@ export function renderGoalCard(state, athlete) {
 const WEEK_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
 // Program günlerine göre bugünden itibaren ilk ders
-function nextLesson_(athlete) {
+// Tatil günleri atlanır; atlanan ilk ders günü ayrıca söylenir
+function nextLesson_(state, athlete) {
   const days = String(athlete.programDays || '').split(/[,\n;]+/).map(x => x.trim().toLocaleLowerCase('tr-TR')).filter(Boolean);
   if (!days.length) return null;
   const now = new Date();
-  for (let i = 0; i < 7; i++) {
+  let skipped = null;
+  for (let i = 0; i < 90; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
     const name = WEEK_DAYS[d.getDay()];
     if (days.includes(name.toLocaleLowerCase('tr-TR'))) {
-      return { label: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : name, date: `${d.getDate()} ${TR_MONTHS[d.getMonth()]}` };
+      const date = `${d.getDate()} ${TR_MONTHS[d.getMonth()]}`;
+      const holiday = holidayOn(state, `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      if (holiday) { skipped = skipped || { day: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : date, name: holiday }; continue; }
+      return { label: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : name, date, skipped };
     }
   }
   return null;
 }
 
 // Ana sayfadaki "Haftam" kartı; athlete yoksa gizlenir
-export function renderWeekCard(athlete, quiz, dryland) {
+export function renderWeekCard(state, athlete, quiz, dryland) {
   const mount = document.getElementById('weekMount');
   if (!mount) return;
   mount.classList.toggle('hidden', !athlete);
   if (!athlete) { mount.innerHTML = ''; return; }
-  const lesson = nextLesson_(athlete);
+  const lesson = nextLesson_(state, athlete);
   const streak = athlete.attendance?.streak;
   const tile = (label, value, sub) => `<div class="week-tile"><span>${label}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(sub)}</small></div>`;
   const task = (target, done, text, detail) =>
@@ -710,5 +717,5 @@ export function renderWeekCard(athlete, quiz, dryland) {
   mount.innerHTML = `<div class="week-card"><div class="goal-head">🗓️ Haftam</div><div class="week-tiles">` +
     tile('Sıradaki ders', lesson ? lesson.label : '—', lesson ? lesson.date : 'Program girilmemiş') +
     tile('Yoklama serisi', streak > 0 ? `🔥 ${streak}` : '—', streak > 0 ? 'ders üst üste' : 'Yeni seri başlat') +
-    `</div>${tasks.join('')}</div>`;
+    `</div>${lesson?.skipped ? `<div class="week-holiday">🎉 ${escapeHtml(lesson.skipped.day)} tatil: ${escapeHtml(lesson.skipped.name)}</div>` : ''}${tasks.join('')}</div>`;
 }

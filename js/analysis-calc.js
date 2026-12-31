@@ -143,11 +143,6 @@ export const GOAL_NAMES = {
   nabiz: 'Önce nabız kontrolü', kulac: 'Kulacı uzatmak', tempo: 'Tempoyu artırmak', carry: '25 m hızını 50 m’ye taşımak',
   fade: '100 m’de hızı korumak', kick: 'Ayak vuruşu', uw: 'Duvardan çıkış', baraj: 'Derecesini geliştirmek'
 };
-// "Bunu odak yap": veli de gördüğü için kısa ve sayısızdır; nabız hiç yazılmaz
-export const focusText = g => ({
-  kulac: 'Kulacı uzatma', tempo: 'Kulacı bozmadan tempoyu artırma', carry: '25 m hızını 50 m’ye taşıma', fade: '100 m’de hızı koruma',
-  kick: 'Ayak vuruşunu güçlendirme', uw: 'Duvardan çıkışı uzatma', baraj: g?.event ? `${g.event} derecesini geliştirme` : ''
-}[g?.key] || '');
 const STRONG_NAMES = { hız: 'hızı', kulac: 'kulaç boyu', tempo: 'temposu', carry: 'hızını 50 m’ye taşıması', fade: '100 m’de hızını koruması', kick: 'ayak vuruşu', uw: 'duvardan çıkışı', hr: 'toparlanması', karne: 'tekniği' };
 export const SOURCES = [
   ['Kulaç boyu ve tempo: 12 yaş civarı 53 yüzücü, aynı 25 m testi (2023)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10255363/'],
@@ -160,6 +155,7 @@ export const SOURCES = [
   ['Dinlenik nabız sınırları, 0–18 yaş (Lancet, 2011)', 'https://ora.ox.ac.uk/objects/uuid:d7afbf70-40f7-4027-bcbb-b729f59298ac'],
   ['Çocuklarda en yüksek nabız', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9984157/'],
   ['1 dakikada toparlanma, 8–18 yaş (Ten Harkel ve ark., 2011)', ''],
+  ['Çocuğa suyu ya da hedefi gösteren cümleler: 2021 tarihli geniş derleme', 'https://digitalscholarship.unlv.edu/kns_fac_articles/428'],
   ['Nefes tutma yarışının tehlikesi (ABD Yüzme, Kızılhaç, YMCA)', 'https://www.usaswimming.org/docs/default-source/risk-management/safety-and-operational-risk/hypoxic-blackout-presentation.pdf']
 ];
 
@@ -289,6 +285,10 @@ export function evaluation(r, ctx = {}) {
     const nefes = { k: 'nefes', see: 'Nefes alırken başını kaldırıyor', fix: 'Bir gözlük camı suda kalarak nefes, 4×25 m' };
     goal('kulac', ref ? over * 0.8 : (1 - c.dps / peers.dps) * 0.6, {
       title: `Kulacı uzatmak: ${N} kulaçtan ${aim} kulaca`,
+      // Neden biliniyorsa (karne ya da ayak oranı) cümle doğrudan onu söyler
+      ...(marks.kol === 1 ? { focus: 'Suyu kucakla, arkaya güçlü it' } : marks.vucut === 1 ? { focus: 'Suyun üstünde ok gibi uzan' }
+        : marks.nefes === 1 ? { focus: 'Suya üfle, uzun uzun kay' } : ratio > 1.6 || marks.ayak === 1 ? { focus: 'Ayaklarınla suyu kaynat', focusAlso: ['ayak'] }
+          : ratio && ratio < 1.4 ? { focus: 'Suyu kucakla, arkaya güçlü it' } : { focus: 'Suyu arkaya it, her kulaçta uzun kay' }),
       proof: `25 m’yi ${N} kulaçta yüzüyor; ${ref ? `kol boyuna göre beklenen ${range}` : `kulaç başına ${dec(c.dps, 2)} m ile yaş grubunun (${dec(peers.dps, 2)} m) gerisinde`}.${
         pace === 'high' ? ` Tempo ${c.tempo} /dk, alışılmışın (${tr[0]}–${tr[1]}) üstünde: hızı uzun kulaçtan değil, sık kulaçtan geliyor.` : pace === 'ok' ? ` Temposu yeterli (${c.tempo} /dk): hızı artıracak yer kulaç boyu.` : pace === 'low' ? ` Tempo da düşük (${c.tempo} /dk), ama kulaçtaki fark daha büyük: önce kulaç, sonra tempo.` : ''}${
         ratio && ratio < 1.4 ? ' Ayağı iyi, geride kalan kolları.' : ratio > 1.6 ? ' Ayağı da zayıf: bacakların batması kulacı kısaltıyor olabilir.' : ''}`,
@@ -304,7 +304,7 @@ export function evaluation(r, ctx = {}) {
   if (pace === 'low' && length !== 'weak') {
     const ten = 10 * (T - PUSH_SEC) / N, aim = ten * 0.96;
     goal('tempo', (1 - rate / RATE[0]) * 0.7, {
-      title: 'Kulacı bozmadan tempoyu artırmak',
+      title: 'Kulacı bozmadan tempoyu artırmak', focus: 'Suyu arkaya it, ritmini hızlandır',
       proof: `${length === 'good' ? 'Kulacı uzun' : 'Kulacı yeterli'} (${N} kulaç${range ? `, beklenen ${range}` : ''}) ama tempo düşük: ${c.tempo} /dk, alışılmış ${tr[0]}–${tr[1]}.`,
       why: 'Kulacı uzun olan çocukta hız en kolay tempodan gelir. 12 yaş ve altında yapılan bir çalışmada sezon boyu gelişimi en çok tempodaki değişim açıklamış.',
       look: look([{ k: 'kol', see: 'Öndeki el, diğer kol gelene kadar bekliyor', fix: 'Bir el girerken öbürü itsin: 6×12 m' }, { see: 'Çekiş bitince el kalçada duruyor', fix: 'Elini sudan hızlı çıkar: 4×25 m' }, { k: 'ayak', see: 'Ayak duruyor, vücut yavaşlıyor', fix: 'Kesintisiz ayakla 4×25 m' }]),
@@ -320,7 +320,7 @@ export function evaluation(r, ctx = {}) {
     const near = next.find(x => x.key === pair[0]);
     const agree = drop && drop.late <= -0.03;
     goal('carry', (carry / CARRY[1] - 1) * (agree ? 0.85 : 0.7), {
-      title: '25 m hızını 50 m’ye taşımak',
+      title: '25 m hızını 50 m’ye taşımak', focus: 'Duvardan ok gibi çık, hızını sona kadar koru', focusAlso: [pair[0]],
       proof: `25 m ${dec(T, 2)} sn. Bu hızla 50 m’de ${span2(...e50)} beklenir, derecesi ${clock(p50, 2)}.${agree ? ' 100 m derecesi de 50 m için daha iyisini gösteriyor.' : ''}${
         near && near.sec >= e50[1] ? ` ${near.year} barajına (${clock(near.sec)}) ${dec(near.diff, near.diff < 1 ? 2 : 1)} sn kaldı: farkın bir kısmını kapatması yeter.` : ''}`,
       why: 'Fark çıkışta, dönüşte ya da ikinci 25 m’de bozulan kulaçta kaybolur. 5 dakikalık test yerini gösterir.',
@@ -346,7 +346,7 @@ export function evaluation(r, ctx = {}) {
     const nefes = { k: 'nefes', see: 'Yavaşlıyor; nefesini suda tutuyor ya da başını kaldırıyor', fix: 'Suda sürekli nefes ver, 2–3 kulaçta bir al: 4×50 m rahat' };
     const guc = { see: 'Yavaşlıyor; kulaç sayısı artıyor', fix: 'Dayanıklılık: aşağıdaki çalışma' };
     goal('fade', drop.late * (drop.late >= 0.2 ? 0.6 : 0.75), {
-      title: '100 m’de hızı korumak',
+      title: '100 m’de hızı korumak', focus: free && only ? 'Suya düzenli üfle, sonu güçlü bitir' : 'Rahat başla, sonu güçlü bitir', focusAlso: [pair[1]],
       proof: `50 m derecesine göre 100 m’de ${clock(drop.want)} civarı beklenir, derecesi ${clock(drop.y)}: ${dec(drop.y - drop.want)} sn geride.${
         only ? (free ? ' Sırtta 50’den 100’e geçişi normal. Demek ki sorun büyük olasılıkla genel dayanıklılık değil; serbestte nefes düzeni ya da hızlı başlangıç.' : ' Serbestte geçişi normal: sırta özgü bir sorun var.')
           : both ? ` ${free ? 'Sırtta' : 'Serbestte'} da aynı düşüş var: dayanıklılık ve tempo birlikte çalışılmalı.` : ''}${
@@ -365,6 +365,7 @@ export function evaluation(r, ctx = {}) {
   if (ratio > 1.6) {
     const aim = Math.max(1.5 * r.ratio.free, kick * 0.95);
     goal('kick', (ratio / 1.5 - 1) * 0.35, { // ayağın hıza payı kollardan küçüktür
+      focus: 'Ayaklarınla suyu kaynat',
       title: `Ayak vuruşunu güçlendirmek: ${dec(kick)} sn’den ${dec(aim)} sn’ye`,
       proof: `Ayakla 25 m ${dec(kick, 2)} sn: serbestin ${dec(ratio, 2)} katı. Yarışan 11–12 yaşta bu oran 1,5 civarında.`,
       why: 'Ayak hem iter hem kalçayı yukarıda tutar; zayıf kalırsa kulaç da kısalır.',
@@ -377,6 +378,7 @@ export function evaluation(r, ctx = {}) {
     });
   }
   if (uw && peers.underwater && uw < peers.underwater * 0.8) goal('uw', 0.02, {
+    focus: 'Duvardan ok gibi çık',
     title: `Duvardan çıkışı uzatmak: ${dec(uw)} m’den ${dec(Math.min(peers.underwater, uw * 1.15))} m’ye`,
     proof: `Su altında ${dec(uw)} m gidiyor, takımda yaş grubu ${dec(peers.underwater)} m.`,
     why: 'Yüzüşün en hızlı bölümü duvar itişidir; ok pozisyonu bozulunca bu hız boşa gider.',
@@ -403,7 +405,7 @@ export function evaluation(r, ctx = {}) {
   if (!near && ranked.length) {
     const best = ranked.find(x => pair.includes(x.k)) || ranked[0], aim = best.sec * 0.98, name = EVENT_NAMES[best.k], hundred = best.k.startsWith('100'), lap = aim / (hundred ? 4 : 2);
     goal('baraj', 0, {
-      title: `${name}: ${clock(best.sec)} → ${clock(aim)}`, event: name,
+      title: `${name}: ${clock(best.sec)} → ${clock(aim)}`, event: name, focus: `${name} rekorunu kır`,
       proof: `Belirgin bir zayıf nokta görünmüyor ve ölçülen branşlarda geçilecek baraj kalmamış. Sıradaki hedef kendi derecesi: ${clock(best.sec, 2)}.`,
       why: 'Belirgin bir eksik yokken en verimli yol, hedef derecenin temposunu kısa parçalarla öğretmektir.',
       look: [],
@@ -422,7 +424,7 @@ export function evaluation(r, ctx = {}) {
     }
     const aim = Math.max(near.sec, near.pbSec * 0.97), step = aim > near.sec, hundred = near.key.startsWith('100'), lap = aim / (hundred ? 4 : 2);
     goal('baraj', 0, {
-      title: far ? `${name}: ${clock(near.pbSec)} → ${clock(aim)}` : `En yakın hedef: ${name} ${near.year} barajı`, event: name,
+      title: far ? `${name}: ${clock(near.pbSec)} → ${clock(aim)}` : `En yakın hedef: ${name} ${near.year} barajı`, event: name, focus: `${name} rekorunu kır`,
       proof: `${T ? 'Ölçümlerinde belirgin bir zayıf nokta görünmüyor.' : drop ? 'Derecelerinde belirgin bir zayıf nokta görünmüyor.' : 'Elde yalnızca derecesi var; zayıf noktayı bulmak için 25 m ölçümü gerekir.'} ${name} derecesi ${clock(near.pbSec, 2)}, ${near.year} barajı ${clock(near.sec, 2)}: ${left} sn kaldı.`,
       why: T || drop ? 'Belirgin bir eksik yokken en verimli yol, hedef derecenin temposunu kısa parçalarla öğretmektir.' : 'O zamana kadar en güvenli yol, hedef derecenin temposunu kısa parçalarla öğretmektir.',
       look: [],
@@ -438,7 +440,7 @@ export function evaluation(r, ctx = {}) {
   goals.sort((a, b) => b.score - a.score);
   let main = goals[0] || null;
   if (high) main = {
-    key: 'nabiz', title: 'Önce nabız kontrolü',
+    key: 'nabiz', title: 'Önce nabız kontrolü', focus: 'Suyun tadını çıkar, kendine güven',
     proof: [restHr ? `Dinlenik ${restHr}${restHr > hr99 ? `; bu yaşta 100 çocuktan 99’u ${hr99} atımın altındadır` : ''}` : '', test ? `100 m sonrası ${test.max}` : ''].filter(Boolean).join('. ') + `.${poolside}`,
     why: 'Sabah kalkmadan 1 dakika sayılsın. Yine yüksekse ailesi doktora danışsın; doktor uygun demeden tam hız ve nabız testi yaptırmayın.',
     look: [], work: ['Rahat tempoda teknik yüzüş 4×25 m, arada bol dinlenme.', 'Ok pozisyonunda duvar itişi 6 tekrar, acele etmeden.'],

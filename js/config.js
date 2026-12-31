@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2027-01-01-02';
+export const SW_VERSION = '2027-01-01-03';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const REMEMBER_KEY = 'yt_remember_v1';
@@ -36,38 +36,6 @@ export const BIRTHDAY_WISHES = [
   'Bu sezon senin sezonun olsun; nice mutlu yaşlara!',
   'Yeni yaşında her kulaçta kendi sınırlarını aş!',
   'Sağlıklı, mutlu ve kupalarla dolu bir yeni yaş dilerim!'
-];
-
-export const SEASON_GOALS = [
-  'Serbest (Freestyle) PB 50m',
-  'Serbest (Freestyle) PB 100m',
-  'Sırtüstü (Backstroke) PB 50m',
-  'Sırtüstü (Backstroke) PB 100m',
-  'Kurbağalama (Breaststroke) PB 50m',
-  'Dönüş ve çıkış tekniğini oturtma',
-  'Su altı süzülme ve vuruş senkronu',
-  'Nefes ritmi ve dayanıklılık artışı',
-  'İlk resmi kulvar yarışı deneyimi',
-  'Tüm 5 branşta kayıtlı PB tamamlama',
-  '25m kulaç sayısını (SPL) düşürme',
-  'SWOLF verimlilik puanını iyileştirme',
-  'İlk 50m / ikinci 50m tempo dengesi',
-  '1. dakika nabız toparlanmasını hızlandırma',
-  'Üst yaş grubu barajına yaklaşma / geçme',
-  'Blok çıkışında reaksiyon ve giriş açısını iyileştirme',
-  '200m dayanıklılık serisinde negatif split yüzme',
-  'Sırtüstü bayrak dönüşünde hız kaybını azaltma',
-  'Kurbağalama süzülme ve çekiş zamanlamasını sabitleme',
-  'Yarış öncesi ısınma ve mental odak rutinini oturtma',
-  'Serbestte başı sabit tutma',
-  'Serbestte yüksek dirsekle çekiş',
-  'İki taraftan nefes alışkanlığı',
-  'Sırtüstünde kalçayı yukarıda tutma',
-  'Kesintisiz ayak vuruşu',
-  'Kurbağalamada ayak vuruşunu geliştirme',
-  'Dönüş sonrası süzülmeyi uzatma',
-  'Suda özgüven ve keyifle yüzme',
-  'Derslere düzenli katılım'
 ];
 
 export const EVENT_META = [
