@@ -2305,3 +2305,34 @@ body.sun #analysisCard .an-tip span { color:#334155; }
 .tc-row { flex-wrap: wrap; justify-content: flex-end; }
 .tc-row span { flex: 1 1 110px; }
 .tc-strokes { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+
+/* --- Yeni kimlik: simge + yazı --- */
+.wordmark { font-family:"Montserrat","Nunito",sans-serif !important; font-weight:800 !important; letter-spacing:.015em !important; color:#fff; background:none !important; -webkit-text-fill-color:currentColor !important; }
+.wordmark i { font-style:normal; color:#4cc9fb; }
+header.app-header { background:linear-gradient(180deg,#10264a 0%,#0b1220 100%); border-bottom:2px solid; border-image:linear-gradient(90deg,#4cc9fb,#0369a1 55%,#fbbf24) 1; }
+.brand-link { gap:11px; }
+.brand-mark, .brand-link:hover .brand-mark { width:44px; height:44px; border:0; border-radius:10px; background:none; box-shadow:none; }
+.brand-text .wordmark { font-size:18px; line-height:1.2; }
+.brand-text small { line-height:1.3; }
+.brand-text .header-sub-text { font-size:11.5px; color:#b4c1d9; }
+.brand-text .header-coach-text { font-size:11.5px; color:#e2e8f0; font-weight:700; }
+.login-logo { width:76px; height:76px; border:0; border-radius:17px; background:none; }
+.gate-brand { display:grid; justify-items:center; gap:3px; padding:4px 0 8px; text-align:center; }
+.gate-brand .wordmark { font-size:23px; margin-top:7px; }
+.gate-brand small { font-size:13px; color:#b4c1d9; }
+@media (max-width:760px) {
+  .brand-link { gap:9px; }
+  .brand-mark, .brand-link:hover .brand-mark { width:42px; height:42px; }
+  .brand-text .wordmark { font-size:14.5px; }
+  .brand-text .header-sub-text { display:none; }
+}
+:root { --header-h:78px; }
+@media (max-width:760px) { :root { --header-h:64px; } }
+/* En dar telefonlarda ad iki satıra iner, kesilmez */
+@media (max-width:379px) {
+  .brand-text .wordmark { font-size:13.5px; line-height:1.1; white-space:normal; }
+  .brand-text .wordmark i { display:block; }
+  .brand-text .header-coach-text { display:none; }
+}
+.brand-mark, .brand-link:hover .brand-mark, .login-logo, .gate-brand img { box-shadow:0 0 0 1px rgba(125,211,252,.4), 0 4px 14px rgba(2,6,23,.45); }
+.gate-brand img { border-radius:17px; }
