@@ -53,7 +53,7 @@ export function initSecurity(state, { onVerified }) {
     const btn = $('codeBtn'), now = waiting;
     const code = $('codeInput').value.replace(/\D/g, '');
     if (btn.disabled || !now) return;
-    if (code.length !== 6) return showMsg('6 haneli kodu girin.');
+    if (code.length !== 6) return showMsg('E-postanıza gelen 6 rakamı girin. Buraya PIN yazılmaz.');
     showMsg('');
     btn.disabled = true;
     btn.textContent = 'Kontrol ediliyor…';
