@@ -2357,3 +2357,15 @@ header.app-header { background:linear-gradient(180deg,#10264a 0%,#0b1220 100%); 
 .focus-card .athlete-name { white-space:normal; overflow:visible; line-height:1.25; }
 /* Antrenör/Analiz: dar telefonda iki satır */
 nav.bottom button[data-tab="coach"] { white-space:normal; line-height:1.15; }
+
+/* Duyurular: tek kutu, her duyuru bir satır */
+.ann-box { background:var(--card); border:1px solid rgba(56,189,248,.35); border-left:4px solid #38bdf8; border-radius:14px; overflow:hidden; }
+.ann-box-head { padding:9px 13px 5px; font-size:12px; font-weight:800; color:#7dd3fc; letter-spacing:.03em; }
+.ann-box-head small { margin-left:4px; padding:1px 7px; border-radius:999px; background:rgba(56,189,248,.18); font-size:11px; }
+.ann-row { display:flex; align-items:center; gap:9px; width:100%; min-height:44px; padding:8px 13px; background:transparent; border:0; border-top:1px solid rgba(255,255,255,.07); border-radius:0; color:var(--text); text-align:left; font-size:14.5px; font-weight:700; }
+.ann-row i { font-style:normal; flex:none; }
+.ann-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ann-row em { flex:none; font-style:normal; font-size:11px; font-weight:800; color:#0b1220; background:#fbbf24; border-radius:999px; padding:2px 8px; }
+.ann-row b { flex:none; color:#7dd3fc; font-size:19px; line-height:1; }
+.ann-more summary { cursor:pointer; padding:10px 13px; border-top:1px solid rgba(255,255,255,.07); color:#7dd3fc; font-size:13px; font-weight:700; }
+.ann-view-body a { color:#7dd3fc; }
