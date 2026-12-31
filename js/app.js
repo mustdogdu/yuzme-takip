@@ -4,10 +4,10 @@ import { bindAttendanceSummary, resetAttendanceSummary } from './summary.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { initProgram, renderProgram, resetProgram } from './program.js';
 import { initResults, resetResults } from './results.js';
-import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload } from './config.js';
+import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload, isLaunched } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
-import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete } from './bulk.js';
+import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete, parseTimeInput } from './bulk.js';
 import { initAnalysis, renderAnalysis, resetAnalysis } from './analysis.js';
 import { cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
 import { downloadMeasurePng, downloadSharePng } from './sharecard.js';
@@ -175,7 +175,7 @@ function saveDataCache_(data) {
     clearDataCache_();
     // "Oturumum açık kalsın" seçili değilse bilgiler sekme kapanınca silinir
     const store = localStorage.getItem(REMEMBER_KEY) ? localStorage : sessionStorage;
-    store.setItem(DATA_CACHE_KEY, JSON.stringify({ code: String(state.athleteAuth.accessCode || '').toUpperCase(), week: weekIndex(), data }));
+    store.setItem(DATA_CACHE_KEY, JSON.stringify({ code: String(state.athleteAuth.accessCode || '').toUpperCase(), week: weekIndex(), launched: isLaunched(), data }));
   } catch (_) {}
 }
 // Sunucu cevabı gelene kadar son bilinen bilgileri gösterir
@@ -183,7 +183,7 @@ function applyDataCache_() {
   try {
     const c = JSON.parse(sessionStorage.getItem(DATA_CACHE_KEY) || localStorage.getItem(DATA_CACHE_KEY) || 'null');
     if (!c?.data || c.code !== String(state.athleteAuth?.accessCode || '').toUpperCase()) return false;
-    if (c.week !== weekIndex() && c.data.game) c.data.game.surpriseThisWeek = false;
+    if ((c.week !== weekIndex() || Boolean(c.launched) !== isLaunched()) && c.data.game) c.data.game.surpriseThisWeek = false;
     applyData_(c.data, '');
     return true;
   } catch (_) { return false; }
@@ -988,6 +988,19 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const getV = (id) => document.getElementById(id)?.value ?? '';
   const clearFocus = !getFocusGoalControlValue() && e.target.dataset.hadFocus === '1';
+  // Yanlış yazılan derece (ör. 02:204.78) tabloya gitmez; 4315 ya da 1:16.15 gibi yazılanlar 00:43.15 biçimine çevrilir
+  const pbs = {};
+  for (const key of ['50ser', '100ser', '50sirt', '100sirt', '50kur']) {
+    const input = document.getElementById(`pb${key}`);
+    const raw = String(input?.value ?? '').trim();
+    const time = raw && raw !== '-' && raw !== '—' ? parseTimeInput(raw) : null;
+    if (raw && raw !== '-' && raw !== '—' && !time) {
+      alert(`${input.placeholder} derecesi anlaşılamadı: "${raw}"\n\nÖrnek: 00:43.15 ya da 4315 (43 sn 15), 01:35.00 ya da 13500 (1 dk 35 sn)`);
+      input.focus();
+      return;
+    }
+    pbs[key] = time ? time.text : '';
+  }
   // İsim değiştiyse önce tüm kayıtlardaki isim değiştirilir, yoksa ikinci bir sporcu açılırdı
   const oldName = e.target.dataset.originalName || '';
   const newName = getV('aName').trim();
@@ -1005,7 +1018,7 @@ document.getElementById('upsertForm')?.addEventListener('submit', async (e) => {
     birthDate: getV('aBirthDate').trim(),
     focusNote: getFocusGoalControlValue(),
     status: getV('aStatus'),
-    pbs: { '50ser': getV('pb50ser'), '100ser': getV('pb100ser'), '50sirt': getV('pb50sirt'), '100sirt': getV('pb100sirt'), '50kur': getV('pb50kur') }
+    pbs
   });
   if (!saved) return;
   if (clearFocus) {
