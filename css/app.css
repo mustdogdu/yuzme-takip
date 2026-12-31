@@ -2336,3 +2336,11 @@ header.app-header { background:linear-gradient(180deg,#10264a 0%,#0b1220 100%); 
 }
 .brand-mark, .brand-link:hover .brand-mark, .login-logo, .gate-brand img { box-shadow:0 0 0 1px rgba(125,211,252,.4), 0 4px 14px rgba(2,6,23,.45); }
 .gate-brand img { border-radius:17px; }
+/* Giriş penceresi: kapatma düğmesi sağ üst köşede, logo daha küçük */
+#authModalBackdrop .gate-card { position:relative; }
+#authModalClose { position:absolute; top:12px; right:12px; width:36px; height:36px; padding:0; display:grid; place-items:center; border-radius:50%; z-index:1; }
+.gate-brand { gap:1px; padding:0 40px 4px; }
+.gate-brand img { width:54px; height:54px; border-radius:12px; }
+.gate-brand .wordmark { font-size:18px; margin-top:6px; }
+.gate-brand small { font-size:12px; }
+.login-logo { width:54px; height:54px; border-radius:12px; }
