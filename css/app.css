@@ -1877,8 +1877,10 @@ input[type="date"]::-webkit-date-and-time-value { margin:0; min-height:1.2em; }
 .gate-forgot.hidden { display:none !important; }
 #gateSubmit:disabled { opacity:.6; cursor:default; }
 
-/* Ana sayfa: Benim Hedefim */
-body.subtab-active #goalMount { display:none !important; }
+/* Barajlar: Benim Hedefim · Ana sayfa: Başarı Duvarı */
+#goalMount { margin-top:14px; }
+body.subtab-active #wallMount { display:none !important; }
+#wallMount { margin-bottom:12px; }
 .goal-card { background:var(--card); border:1px solid rgba(16,185,129,.3); border-radius:16px; padding:14px; display:grid; gap:9px; margin-bottom:12px; }
 .goal-head { font-weight:800; font-size:15px; }
 .goal-badge { font-size:12px; font-weight:700; color:#6ee7b7; }
@@ -2350,3 +2352,8 @@ header.app-header { background:linear-gradient(180deg,#10264a 0%,#0b1220 100%); 
   .bulk-field input:not([type="checkbox"]):not([type="radio"]), #pinPanel .login-pin input { font-size:18px !important; }
   #aName { grid-column:1 / -1; flex:1 1 100% !important; width:100% !important; }
 }
+
+/* Sporcu kartında ad kısaltılmaz, gerekirse ikinci satıra iner */
+.focus-card .athlete-name { white-space:normal; overflow:visible; line-height:1.25; }
+/* Antrenör/Analiz: dar telefonda iki satır */
+nav.bottom button[data-tab="coach"] { white-space:normal; line-height:1.15; }
