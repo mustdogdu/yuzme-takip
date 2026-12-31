@@ -2413,3 +2413,14 @@ body.sun #analysisCard .an-tip em { color:#92400e; }
 body.sun #analysisCard .an-cue { background:#dbeafe; }
 body.sun #analysisCard .an-tip-grow { border-left-color:#b45309; }
 body.sun #analysisCard .an-src a { color:#075985; }
+
+/* Antrenör girişi: e-posta kodu ve tanınan cihazlar */
+.login-part { display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; }
+.login-part.hidden { display:none; }
+.login-part > button { width:100%; }
+#pinPanel #codeInput { padding:13px 10px; }
+#pinPanel #codeInput::placeholder { letter-spacing:normal; }
+.sec-body { display:grid; gap:9px; margin-top:10px; }
+.sec-row { display:grid; gap:2px; padding:10px 12px; border-radius:12px; background:rgba(148,163,184,.1); font-size:14px; }
+.sec-row span { font-size:12.5px; color:#cbd5e1; }
+body.sun .sec-row span { color:#334155; }
