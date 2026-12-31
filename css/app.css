@@ -2381,3 +2381,35 @@ body.sun #analysisCard .an-sum { background:#dbeafe; }
 body.sun #analysisCard .an-tip-good { border-left-color:#166534; }
 body.sun #analysisCard .an-tip-care { border-left-color:#b45309; background:#fef3c7; }
 body.sun #analysisCard .an-tip-info { border-left-color:#64748b; }
+
+/* Analiz: nokta atışı hedef kartı */
+.an-goal { display:grid; gap:7px; margin-bottom:8px; padding:13px; border:2px solid #fbbf24; border-radius:14px; background:rgba(251,191,36,.09); font-size:14px; line-height:1.5; }
+.an-goal > small { font-size:12.5px; color:#cbd5e1; }
+.an-goal > small:first-child { font-size:13px; font-weight:800; color:#fcd34d; }
+.an-goal > b { font-size:18px; line-height:1.3; }
+.an-goal p { margin:0; }
+.an-goal .an-why { color:#cbd5e1; }
+.an-goal h5 { margin:6px 0 0; font-size:14px; color:#fde68a; }
+.an-goal ul { margin:0; padding-left:18px; }
+.an-goal li { margin-bottom:5px; }
+.an-look em { display:block; font-style:normal; font-weight:700; color:#86efac; }
+.an-look em::before { content:'→ '; }
+.an-cue { padding:10px 12px; border-radius:10px; background:rgba(56,189,248,.16); font-size:15px; font-weight:700; }
+.an-tip em { font-style:normal; font-weight:700; color:#fcd34d; }
+.an-tip-grow { border-left-color:#fbbf24; }
+.an-src { margin-bottom:8px; font-size:13px; line-height:1.5; color:#cbd5e1; }
+.an-src summary { padding:8px 0; font-size:14px; font-weight:800; cursor:pointer; color:var(--text); }
+.an-src p { margin:6px 0; }
+.an-src ul { margin:0; padding-left:18px; }
+.an-src li { margin-bottom:7px; }
+.an-src a { color:#7dd3fc; }
+.an-groups > div { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+.an-groups strong { flex:1 0 100%; }
+.an-chip { width:auto; min-height:34px; padding:5px 11px; border-radius:999px; font-size:13px; }
+body.sun #analysisCard .an-goal { background:#fffbeb; border-color:#b45309; }
+body.sun #analysisCard .an-goal > small:first-child, body.sun #analysisCard .an-goal h5 { color:#92400e; }
+body.sun #analysisCard .an-look em { color:#166534; }
+body.sun #analysisCard .an-tip em { color:#92400e; }
+body.sun #analysisCard .an-cue { background:#dbeafe; }
+body.sun #analysisCard .an-tip-grow { border-left-color:#b45309; }
+body.sun #analysisCard .an-src a { color:#075985; }
