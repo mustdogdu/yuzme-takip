@@ -1,4 +1,4 @@
-import { ATH_AUTH_KEY, ageLevel, escapeHtml, postJson, todayIso } from './config.js';
+import { ATH_AUTH_KEY, ageLevel, escapeHtml, postJson, todayIso, isLaunched } from './config.js';
 import { EXERCISE_GROUPS, SURPRISES } from './exercises.js';
 import { figureSvg } from './figures.js';
 
@@ -367,7 +367,8 @@ export function bindDrylandEvents(state, isLifeguardFn) {
   });
 }
 
-const surpriseKey_ = code => `yt_surprise_v1_${code}`;
+// 1 Ocak'ta anahtar değişir: aralıkta yapılan sürpriz yeni sezonda görevi kapatmaz
+const surpriseKey_ = code => `yt_surprise_${isLaunched() ? 'v2' : 'v1'}_${code}`;
 
 export function isSurpriseDone(state, code) {
   if (state.game?.surpriseThisWeek) return true;
