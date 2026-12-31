@@ -22,6 +22,11 @@ function loadImage_(src) {
   });
 }
 
+// Uygulama simgesi görsellerin sağ üstüne konur; yüklenemezse görsel simgesiz hazırlanır
+let logo = null;
+loadImage_('./icon-192.png').then(img => { logo = img; });
+const logo_ = (ctx, x, y, size) => { if (logo) ctx.drawImage(logo, x, y, size, size); };
+
 function box_(ctx, x, y, w, h, r, fill, stroke, width = 2) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -98,8 +103,7 @@ function drawAthleteCard_(ctx, state, a, img) {
   ctx.fillRect(0, 0, W, 370);
 
   text_(ctx, 'ÇERKEŞ YÜZME', 70, 108, { size: 30, weight: 800, color: '#bae6fd' });
-  box_(ctx, 934, 58, 76, 76, 20, null, '#38bdf8', 3);
-  text_(ctx, 'MD', 972, 108, { size: 30, weight: 800, align: 'center' });
+  logo_(ctx, 914, 44, 96);
   photo_(ctx, img, getInitials(a.name), 176, 254, 96, '#38bdf8');
   text_(ctx, String(a.name || ''), 310, 250, { size: 64, weight: 800, max: 700 });
   text_(ctx, `${a.birthYear || '—'} doğumlu · Performans Grubu`, 310, 302, { size: 30, color: '#bae6fd', max: 700 });
@@ -225,7 +229,8 @@ export async function downloadMeasurePng(state, name) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = gradient_(ctx, [[0, '#062a4d'], [1, '#0b1f3a']], 0, height);
   ctx.fillRect(0, 0, W, height);
-  text_(ctx, 'ÇERKEŞ YÜZME · Ölçüm Karnesi', 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 940 });
+  text_(ctx, 'ÇERKEŞ YÜZME · Ölçüm Karnesi', 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 820 });
+  logo_(ctx, 914, 44, 96);
   text_(ctx, String(a.name || ''), 70, 205, { size: 64, weight: 800, max: 940 });
   text_(ctx, `${a.birthYear || '—'} doğumlu`, 70, 258, { size: 30, color: '#bae6fd' });
   let y = 310;
@@ -259,7 +264,8 @@ export async function downloadTechPng(a, stroke, card) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = gradient_(ctx, [[0, '#0f3a5f'], [1, '#0b1f3a']], 0, height);
   ctx.fillRect(0, 0, W, height);
-  text_(ctx, 'ÇERKEŞ YÜZME · Teknik Karne', 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 940 });
+  text_(ctx, 'ÇERKEŞ YÜZME · Teknik Karne', 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 820 });
+  logo_(ctx, 914, 44, 96);
   text_(ctx, String(a.name || ''), 70, 205, { size: 64, weight: 800, max: 940 });
   text_(ctx, `${stroke} · ${shortDate(card.date)}`, 70, 260, { size: 32, color: '#bae6fd' });
   rows.forEach(([k, label], i) => {
@@ -287,7 +293,8 @@ export async function downloadMonthPng(a, month, sections) {
   canvas.height = height;
   ctx.fillStyle = gradient_(ctx, [[0, '#062a4d'], [1, '#0b1f3a']], 0, height);
   ctx.fillRect(0, 0, W, height);
-  text_(ctx, `ÇERKEŞ YÜZME · ${month} Raporu`, 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 940 });
+  text_(ctx, `ÇERKEŞ YÜZME · ${month} Raporu`, 70, 110, { size: 40, weight: 800, color: '#bae6fd', max: 820 });
+  logo_(ctx, 914, 44, 96);
   text_(ctx, String(a.name || ''), 70, 205, { size: 64, weight: 800, max: 940 });
   text_(ctx, `${a.birthYear || '—'} doğumlu`, 70, 258, { size: 30, color: '#bae6fd' });
   let y = 300;
