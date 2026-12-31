@@ -143,6 +143,11 @@ export const GOAL_NAMES = {
   nabiz: 'Önce nabız kontrolü', kulac: 'Kulacı uzatmak', tempo: 'Tempoyu artırmak', carry: '25 m hızını 50 m’ye taşımak',
   fade: '100 m’de hızı korumak', kick: 'Ayak vuruşu', uw: 'Duvardan çıkış', baraj: 'Derecesini geliştirmek'
 };
+// "Bunu odak yap": veli de gördüğü için kısa ve sayısızdır; nabız hiç yazılmaz
+export const focusText = g => ({
+  kulac: 'Kulacı uzatma', tempo: 'Kulacı bozmadan tempoyu artırma', carry: '25 m hızını 50 m’ye taşıma', fade: '100 m’de hızı koruma',
+  kick: 'Ayak vuruşunu güçlendirme', uw: 'Duvardan çıkışı uzatma', baraj: g?.event ? `${g.event} derecesini geliştirme` : ''
+}[g?.key] || '');
 const STRONG_NAMES = { hız: 'hızı', kulac: 'kulaç boyu', tempo: 'temposu', carry: 'hızını 50 m’ye taşıması', fade: '100 m’de hızını koruması', kick: 'ayak vuruşu', uw: 'duvardan çıkışı', hr: 'toparlanması', karne: 'tekniği' };
 export const SOURCES = [
   ['Kulaç boyu ve tempo: 12 yaş civarı 53 yüzücü, aynı 25 m testi (2023)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10255363/'],
@@ -385,11 +390,12 @@ export function evaluation(r, ctx = {}) {
 
   // Branşlar: kendi yaş barajına (yeşil) göre en güçlü ve gelişmeye en açık olan
   const events = [];
+  let top = null;
   const ranked = Object.keys(EVENT_NAMES).map(k => ({ k, sec: secOf(pbs[k]), green: greens[k] })).filter(x => x.sec && x.green)
     .map(x => ({ ...x, rel: x.sec / x.green, gap: x.sec - x.green })).sort((a, b) => a.rel - b.rel);
   if (ranked.length > 1) {
     const best = ranked[0], last = ranked.at(-1);
-    events.push(`En güçlü: ${EVENT_NAMES[best.k]}, yaş barajından ${dec(Math.abs(best.gap))} sn ${best.gap <= 0 ? 'hızlı' : 'geride'}.`);
+    top = best;
     if (last.rel - best.rel >= 0.03) events.push(`Gelişmeye en açık: ${EVENT_NAMES[last.k]}, yaş ${last.gap > 0 ? `barajına ${dec(last.gap)} sn var` : `barajını ${dec(-last.gap)} sn ile geçiyor`}.`);
   }
   const own = next.filter(x => pair.includes(x.key));
@@ -407,7 +413,13 @@ export function evaluation(r, ctx = {}) {
   }
   if (near) {
     const name = EVENT_NAMES[near.key], left = dec(near.diff, near.diff < 1 ? 2 : 1), far = near.diff / near.sec > 0.1;
-    if (!far) events.push(`En yakın baraj: ${name} ${near.year}, ${left} sn kaldı.`);
+    // En güçlü branş ile en yakın baraj aynıysa tek satır yazılır
+    if (!far) {
+      if (top?.k === near.key) {
+        events.unshift(top.gap > 0 ? `En güçlü ve baraja en yakın: ${name}, ${left} sn kaldı.` : `En güçlü: ${name}, yaş barajından ${dec(-top.gap)} sn hızlı; ${near.year} barajına ${left} sn kaldı.`);
+        top = null;
+      } else events.push(`En yakın baraj: ${name} ${near.year}, ${left} sn kaldı.`);
+    }
     const aim = Math.max(near.sec, near.pbSec * 0.97), step = aim > near.sec, hundred = near.key.startsWith('100'), lap = aim / (hundred ? 4 : 2);
     goal('baraj', 0, {
       title: far ? `${name}: ${clock(near.pbSec)} → ${clock(aim)}` : `En yakın hedef: ${name} ${near.year} barajı`, event: name,
@@ -421,6 +433,8 @@ export function evaluation(r, ctx = {}) {
     });
   }
 
+  if (top) events.unshift(`En güçlü: ${EVENT_NAMES[top.k]}, yaş barajından ${dec(Math.abs(top.gap))} sn ${top.gap <= 0 ? 'hızlı' : 'geride'}.`);
+
   goals.sort((a, b) => b.score - a.score);
   let main = goals[0] || null;
   if (high) main = {
@@ -431,13 +445,14 @@ export function evaluation(r, ctx = {}) {
     cue: 'Bugün yarış yok. Yavaş ve güzel yüzüyoruz.', retest: 'Nabız netleşince hedef konur.', light: true, sure: ['yüksek', 'sağlık her hedeften önce gelir']
   };
 
-  // Gelişim alanları: ana hedefin kendisi kartta yazar; sıra puana göredir
+  // Gelişim alanları: sıra puana göredir
   const order = key => { const i = goals.findIndex(g => g.key === key); return i === -1 ? 99 : i; };
   improve.sort((a, b) => order(a.key) - order(b.key));
-  improve.forEach(x => {
-    x.main = main?.key === x.key;
+  // Ana hedef kartta zaten yazar; listede yalnızca ötekiler kalır
+  const others = improve.filter(x => x.key !== main?.key);
+  others.forEach(x => {
     const g = goals.find(y => y.key === x.key);
-    if (g && !x.main) x.brief = !high ? g.brief : x.key === 'kulac' ? 'yalnızca rahat tempoda, yakalamalı yüzüş 4×25 m.' : '';
+    if (g) x.brief = !high ? g.brief : x.key === 'kulac' ? 'yalnızca rahat tempoda, yakalamalı yüzüş 4×25 m.' : '';
   });
 
   // Yorumu netleştirecek ölçümler, işe yarama sırasıyla. Nabzı yüksek çocuktan yeni hız testi istenmez
@@ -461,5 +476,5 @@ export function evaluation(r, ctx = {}) {
   const summary = !enough ? 'Değerlendirme için henüz yeterli ölçüm yok.'
     : `${s.length ? `Güçlü yanı: ${names(s)}. ` : fine.length ? `Yeterli yanı: ${names(fine)}. ` : ''}${
       !main ? 'Hedef seçmek için ölçüm eksik.' : `Öncelik: ${main.key === 'baraj' ? `${main.event} derecesi` : GOAL_NAMES[main.key].charAt(0).toLocaleLowerCase('tr-TR') + GOAL_NAMES[main.key].slice(1)}.`}`;
-  return { summary, care, goal: main, strong, improve, normal, events, clarify: clarify.slice(0, 4), info, enough };
+  return { summary, care, goal: main, strong, improve: others, normal, events, clarify: clarify.slice(0, 4), info, enough };
 }

@@ -27,7 +27,7 @@ const lastKick = (a, t) => {
 const is100 = () => view.event.startsWith('100');
 const TECH_FIELDS = [['pool25TimeSec', '25m süre (sn)', 8, 120], ['strokes25', '25m kulaç', 5, 80]];
 const HR_NOTE = `Nabız testi: önce dinlenik nabız. Sonra 100 m en hızlı yüzüş; biter bitmez nabız (100m Max), tam 1 dakika sonra tekrar (1. dk).
-Toparlanma (1dk ↓) = 100m Max − 1. dk. Uygulama kendisi hesaplar; 25 ve üzeri yeşil görünür (uygulamanın hedefi, tıbbi sınır değildir).`;
+Toparlanma (1dk ↓) = 100m Max − 1. dk. Uygulama kendisi hesaplar. Yorumu Analiz’dedir: dinlenik nabız da girilmeli ve 100m Max 180 civarı ya da üstü olmalı.`;
 const HR_FIELDS = [['restHr', 'Dinlenik', 30, 150], ['maxHr200', '100m Max', 80, 240], ['recHr1m', '1. dk', 50, 240]];
 
 const view = { kind: 'pb', event: '50ser', type: 'Antrenman', pool: '25', pick: '', onlyPresent: false, present: null, saving: false };

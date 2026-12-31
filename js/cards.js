@@ -304,63 +304,22 @@ export function getDefaultStrongStroke(athlete) {
 function getAthleteScience(athlete) {
   return computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
 }
-function renderTechScienceBoxHtml(sci) {
-  const fmt = (v, suffix = '') => (v !== null && v !== undefined && v !== '' ? `${v}${suffix}` : '—');
-  const kpi = (label, val, tone = '') => {
-    const isEmpty = val === '—';
-    return `<div class="sci-kpi${isEmpty ? ' is-empty' : ''}${tone ? ' ' + tone : ''}"><span>${label}</span><strong>${escapeHtml(val)}</strong></div>`;
+// Antrenör kartı: son kulaç ve nabız ölçümleri tek kutuda; yorumu Analiz'dedir
+function renderLastMeasuresHtml(sci) {
+  const kpi = (label, v, suffix = '', tone = '') => {
+    const empty = v === null || v === undefined || v === '';
+    return `<div class="sci-kpi${empty ? ' is-empty' : ''}${tone}"><span>${label}</span><strong>${empty ? '—' : escapeHtml(`${v}${suffix}`)}</strong></div>`;
   };
-  const projText = sci.projStrokes50 !== null && sci.projStrokes100 !== null
-    ? `${sci.projStrokes50}/${sci.projStrokes100}`
-    : '—';
-  const metaText = `${sci.stroke || 'Serbest'} · ${getPushTypeLabel(sci.pushType)}`;
-  return (
-    `<div class="summary-box sci-box">` +
-      `<div class="sci-card-head">` +
-        `<b>Teknik &amp; Kulaç</b>` +
-        `<span class="sci-meta-tag">${escapeHtml(metaText)}</span>` +
-      `</div>` +
-      `<div class="sci-kpi-grid sci-kpi-2x2">` +
-        kpi('25m', fmt(sci.pool25TimeSec, 's')) +
-        kpi('Kulaç', fmt(sci.strokes25)) +
-        kpi('DPS', fmt(sci.dps, 'm')) +
-        kpi('SWOLF', fmt(sci.swolf)) +
-      `</div>` +
-      `<div class="sci-card-foot">` +
-        `<span>50/100m: <b>${escapeHtml(projText)}</b></span>` +
-        (sci.measuredAt ? `<span>${escapeHtml(sci.measuredAt)}</span>` : '') +
-      `</div>` +
-    `</div>`
-  );
-}
-function renderHrScienceBoxHtml(sci) {
-  const fmt = (v, suffix = '') => (v !== null && v !== undefined && v !== '' ? `${v}${suffix}` : '—');
-  const kpi = (label, val, tone = '') => {
-    const isEmpty = val === '—';
-    return `<div class="sci-kpi${isEmpty ? ' is-empty' : ''}${tone ? ' ' + tone : ''}"><span>${label}</span><strong>${escapeHtml(val)}</strong></div>`;
-  };
-  const recTone = sci.hrAnomaly
-    ? 'is-alert'
-    : (sci.hrDelta1m !== null && sci.hrDelta1m >= 25 ? 'is-ok' : '');
-  const footHtml = sci.splitFatigueNote
-    ? `<span>${escapeHtml(sci.splitFatigueNote)}</span>`
-    : (sci.measuredAt
-        ? `<span>Ölçüm: ${escapeHtml(sci.measuredAt)}</span>`
-        : `<span>Henüz nabız kaydı yok.</span>`);
-  return (
-    `<div class="summary-box sci-box">` +
-      `<div class="sci-card-head">` +
-        `<b>Nabız &amp; Toparlanma</b>` +
-        `<span class="sci-meta-tag">${escapeHtml(getHrContextLabel(sci.hrContext))}</span>` +
-      `</div>` +
-      `<div class="sci-kpi-grid sci-kpi-3">` +
-        kpi('Dinlenik', fmt(sci.restHr)) +
-        kpi('100m Max', fmt(sci.maxHr200)) +
-        kpi('1dk ↓', fmt(sci.hrDelta1m), recTone) +
-      `</div>` +
-      `<div class="sci-card-foot">${footHtml}</div>` +
-    `</div>`
-  );
+  const tech = sci.pool25TimeSec !== null || sci.strokes25 !== null;
+  const hr = sci.restHr !== null || sci.maxHr200 !== null || sci.recHr1m !== null;
+  if (!tech && !hr) return '<div class="summary-box sci-box"><div class="sci-card-head"><b>Son Ölçümler</b></div><span class="hint">Henüz kulaç ya da nabız ölçümü yok.</span></div>';
+  return `<div class="summary-box sci-box"><div class="sci-card-head"><b>Son Ölçümler</b>` +
+    (tech ? `<span class="sci-meta-tag">${escapeHtml(`${sci.stroke} · ${getPushTypeLabel(sci.pushType)}`)}</span>` : '') + '</div>' +
+    '<div class="sci-kpi-grid sci-kpi-3">' +
+      kpi('25 m', sci.pool25TimeSec, ' sn') + kpi('Kulaç', sci.strokes25) + kpi('Kulaç boyu', sci.dps, ' m') +
+      kpi('Dinlenik', sci.restHr) + kpi('100m Max', sci.maxHr200) + kpi('1dk ↓', sci.hrDelta1m, '', sci.hrAnomaly ? ' is-alert' : '') +
+    '</div>' +
+    `<div class="sci-card-foot">${sci.measuredAt ? `<span>Ölçüm: ${escapeHtml(sci.measuredAt)}</span>` : ''}${hr ? `<span>Nabız: ${escapeHtml(getHrContextLabel(sci.hrContext))}</span>` : ''}${sci.splitFatigueNote ? `<span>${escapeHtml(sci.splitFatigueNote)}</span>` : ''}</div></div>`;
 }
 function renderParentScienceBoxHtml(sci) {
   const summary = buildParentScienceSummary(sci);
@@ -375,14 +334,14 @@ function renderParentScienceBoxHtml(sci) {
 function renderAnthroBoxHtml(sci, isCoach) {
   const summary = buildAnthroSummary(sci);
   if (!summary) return '';
-  // Veliler kilo ve BKİ görmez
-  const chips = isCoach ? summary.chips : summary.chips.filter(c => !/^(Kilo|BKİ) /.test(c.label));
+  // Veliler kiloyu görmez
+  const chips = isCoach ? summary.chips : summary.chips.filter(c => !/^Kilo /.test(c.label));
   if (!chips.length) return '';
   const dateLine = summary.measuredAt
     ? `<div class="sci-card-foot"><span>Ölçüm: ${escapeHtml(summary.measuredAt)}${summary.prevMeasuredAt ? ` · Önceki: ${escapeHtml(summary.prevMeasuredAt)}` : ''}</span></div>`
     : '';
   return `<div class="summary-box sci-box">` +
-    `<div class="sci-card-head"><b>Antropometrik Gelişim</b></div>` +
+    `<div class="sci-card-head"><b>Boy ve Kilo</b></div>` +
     `<div class="sci-badges">${chips.map(c => `<span class="sci-chip sci-${escapeHtml(c.tone || 'info')}">${escapeHtml(c.label)}</span>`).join('')}</div>` +
     dateLine +
     `</div>`;
@@ -561,8 +520,8 @@ export function renderParentRosterHtml(state, athletes, ownAccessCode = '') {
       const zk = zoneKind(a.zones && a.zones[key]);
       return `<span class="pr-z pr-z-${zk.cls}">${normalizeEventLabel(rawLbl)}</span>`;
     }).join('');
-    // Cankurtaran listesinde (kendi sporcusu olmayan görünüm) odak gösterilmez
-    const focus = ownCode ? String(a.focusNote || (isOwn ? getFocusNote(state, a) : '') || '').trim() : '';
+    // Odak notu yalnızca kendi sporcusunun satırında görünür
+    const focus = isOwn ? getFocusNote(state, a) : '';
 
     return (
       `<div class="pr-row${isOwn ? ' is-own' : ''}"${isOwn ? ' aria-label="Senin sporcun"' : ''}>` +
@@ -652,8 +611,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
           monthlyHistoryFocusHtml +
         `</div>` +
         anthroHtml +
-        (isCoach ? renderTechScienceBoxHtml(sci) : '') +
-        (isCoach ? renderHrScienceBoxHtml(sci) : '') +
+        (isCoach ? renderLastMeasuresHtml(sci) : '') +
         chartHtml +
         resultsCardHtml(state, a) +
         techCardHtml(state, a) +

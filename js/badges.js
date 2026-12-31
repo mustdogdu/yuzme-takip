@@ -158,7 +158,8 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
   const swolfTarget = getSwolfTarget_(athlete?.birthYear || athlete?.year || athlete?.dogumYili);
   const sci = computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
   const fast = athlete?.fast === true || (sci.swolf !== null && sci.swolf <= swolfTarget) ||
-    (!sci.hrAnomaly && sci.hrDelta1m !== null && sci.hrDelta1m >= HR_RECOVERY_TARGET);
+    // Nabız şartı 2027'de kaldırıldı; önceki ölçümle kazanılmış madalya korunur
+    (Boolean(sci.measuredAt) && sci.measuredAt < '2027-01-01' && sci.hrDelta1m !== null && sci.hrDelta1m >= HR_RECOVERY_TARGET);
 
   const fourWeeks = Boolean(game.fourWeeks);
   const seamless = attTotal >= 4 && absentDays === 0;
@@ -170,7 +171,7 @@ export function computeAthleteBadges(state, athlete, starInfo, attInfo) {
     ['stil', 'swim', '🏊', 'Tam Stilci', '3 · 5 branşta resmi derece', pbCount, [3, 5]],
     ['yildiz', 'swim', '👑', 'Yıldız', '3 · 4 · 5 yıldıza ulaş', stars, [3, 4, 5]],
     ['ust_yas', 'swim', '🚀', 'Üst Yaş Sürprizi', 'Bir üst yaş barajını geç', upperAge, [1]],
-    ['hiz', 'swim', '⚡', 'Hız Makinesi', `SWOLF ≤ ${swolfTarget} veya 1 dk nabız ↓${HR_RECOVERY_TARGET}+`, fast ? 1 : 0, [1]],
+    ['hiz', 'swim', '⚡', 'Hız Makinesi', `25 m süren + kulaç sayın en çok ${swolfTarget} olsun`, fast ? 1 : 0, [1]],
     ['ders', 'team', '🗓️', 'Ders Ustası', '10 · 50 · 150 derse katıl', Number(game.lessons || 0), [10, 50, 150]],
     ['tam', 'team', '🎯', 'Tam Katılım', '4 derste, sonra 4 hafta boyunca hiç "Yok" yazmasın', fourWeeks ? 2 : seamless ? 1 : 0, [1, 2]],
     ['soru', 'home', '🧠', 'Soru Ustası', '25 · 100 · 250 doğru cevap', getQuizTotalCorrect_(state, code), [25, 100, 250]],

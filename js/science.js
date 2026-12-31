@@ -151,8 +151,6 @@ export function computeScienceMetrics(raw = {}, nowIso = null) {
   const maxHr200 = toPositiveNum(base.maxHr200);
   const recHr1m = toPositiveNum(base.recHr1m);
 
-  const projStrokes50 = strokes25 !== null ? Math.round(strokes25 * 2) : null;
-  const projStrokes100 = strokes25 !== null ? Math.round(strokes25 * 4) : null;
   const dps = strokes25 !== null ? roundTo(25 / strokes25, 2) : null;
   const swolf =
     pool25TimeSec !== null && strokes25 !== null
@@ -173,8 +171,6 @@ export function computeScienceMetrics(raw = {}, nowIso = null) {
     pushType,
     pool25TimeSec,
     strokes25,
-    projStrokes50,
-    projStrokes100,
     dps,
     swolf,
     splitFatigueNote,
@@ -208,9 +204,6 @@ export function buildParentScienceSummary(scienceInput) {
 
   const chips = [];
   if (s.swolf !== null) chips.push(`SWOLF ${s.swolf}`);
-  if (s.projStrokes50 !== null && s.projStrokes100 !== null) {
-    chips.push(`50/100m Tahmin ${s.projStrokes50}/${s.projStrokes100}`);
-  }
   if (s.restHr !== null) {
     chips.push(`${getHrContextLabel(s.hrContext)} Nabız ${s.restHr}`);
   }
@@ -250,22 +243,10 @@ export function buildAnthroSummary(scienceInput) {
     const delta = a.weightDeltaKg ? ` (${formatSigned(a.weightDeltaKg, ' kg')})` : '';
     chips.push({ label: `Kilo ${a.weightKg} kg${delta}`, tone: 'info' });
   }
-  if (a.bmi !== null) {
-    chips.push({ label: `BKİ ${a.bmi}`, tone: 'warn' });
-  }
   if (a.wingspanCm !== null) {
     const delta = a.wingspanDeltaCm ? ` (${formatSigned(a.wingspanDeltaCm, ' cm')})` : '';
     chips.push({ label: `Kulaç ${a.wingspanCm} cm${delta}`, tone: 'info' });
   }
-  if (a.apeIndexCm !== null) {
-    const ratioText = a.apeIndexRatio !== null ? ` · ${a.apeIndexRatio}` : '';
-    const tone = a.apeIndexCm >= 0 ? 'ok' : 'warn';
-    chips.push({
-      label: `Ape Index ${formatSigned(a.apeIndexCm, ' cm')}${ratioText}`,
-      tone
-    });
-  }
-
   return {
     chips,
     measuredAt: a.measuredAt,

@@ -2429,3 +2429,15 @@ body.sun .sec-row span { color:#334155; }
 .an-card-body { margin-top:8px; width:100%; max-width:720px; }
 .an-card-body select { width:100%; }
 .summary-box.an-card b { color:inherit; text-transform:none; letter-spacing:normal; }
+
+/* Antrenör sayfası: açılır bölümler */
+.coach-fold > summary, #secCard > summary { cursor:pointer; font-weight:700; }
+.coach-fold > summary .hint { display:block; margin:3px 0 0 16px; font-weight:400; }
+.coach-fold > .coach-table-wrap, .fold-body { margin-top:10px; }
+.fold-body { display:grid; gap:8px; grid-template-columns:minmax(0, 1fr); }
+.ann-form { display:grid; gap:10px; margin-top:6px; padding-top:12px; border-top:1px solid rgba(148,163,184,.25); }
+
+/* Analiz: hedefi odak notuna yazma */
+.an-focus-btn { width:100%; min-height:42px; margin-top:4px; font-weight:700; }
+.an-focus { font-size:13px; font-weight:700; color:#86efac; }
+body.sun #analysisCard .an-focus { color:#166534; }

@@ -1,8 +1,8 @@
 // Analiz kartı (yalnızca antrenör): sporcuya özel değerlendirme, son ölçümler, değişim ve takım tablosu
 import { computeScienceMetrics } from './science.js';
 import { EVENT_META, escapeHtml, postJson, todayIso } from './config.js';
-import { analyse, comments, evaluation, GOAL_NAMES, peerMedians, peerRank, round, SOURCES } from './analysis-calc.js';
-import { getNextBaraj, parseSec } from './cards.js';
+import { analyse, comments, evaluation, focusText, GOAL_NAMES, peerMedians, peerRank, round, SOURCES } from './analysis-calc.js';
+import { getFocusNote, getNextBaraj, parseSec } from './cards.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { shortDate } from './kick.js';
 
@@ -59,9 +59,17 @@ function evaluate(a, r, results) {
 
 const li = list => `<ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>`;
 const part = (cls, title, html) => html ? `<div class="an-tip ${cls}"><b>${title}</b>${html}</div>` : '';
-const rowsHtml = list => list.length ? li(list.map(x => `<strong>${escapeHtml(x.label)}:</strong> ${escapeHtml(x.text)}${x.main ? ' <em>Yukarıdaki hedef.</em>' : x.brief ? ` <em>Yapılacak: ${escapeHtml(x.brief)}</em>` : ''}`)) : '';
+const rowsHtml = list => list.length ? li(list.map(x => `<strong>${escapeHtml(x.label)}:</strong> ${escapeHtml(x.text)}${x.brief ? ` <em>Yapılacak: ${escapeHtml(x.brief)}</em>` : ''}`)) : '';
 
-function goalHtml(g, mates) {
+// Odağı yalnızca antrenör değiştirir; düğme önerir, kendiliğinden yazmaz
+function focusHtml(a, g) {
+  const text = focusText(g);
+  if (!text) return '';
+  if (getFocusNote(appState, a) === text) return '<div class="an-focus">✓ Odak notu bu hedefle aynı</div>';
+  return `<button type="button" class="an-focus-btn" data-an-focus="${escapeHtml(text)}" data-an-focus-code="${escapeHtml(codeOf(a))}">🎯 Bunu odak yap</button>`;
+}
+
+function goalHtml(g, mates, focus) {
   const h = (title, html) => html ? `<h5>${title}</h5>${html}` : '';
   const p = text => `<p>${escapeHtml(text)}</p>`;
   return '<div class="an-goal"><small>🎯 Nokta atışı</small>' +
@@ -72,7 +80,7 @@ function goalHtml(g, mates) {
     h('🗣️ Çocuğa böyle söyleyin', `<p class="an-cue">“${escapeHtml(g.cue)}”</p>`) +
     h(g.light ? '📏 Sonra' : '📏 4 hafta sonra hedef', p(g.retest)) +
     (g.light ? '' : `<small>Güven: <strong>${escapeHtml(g.sure[0])}</strong> · ${escapeHtml(g.sure[1])}</small>`) +
-    (mates ? `<small>Aynı hedefteki arkadaşları: ${escapeHtml(mates)}</small>` : '') + '</div>';
+    (mates ? `<small>Aynı hedefteki arkadaşları: ${escapeHtml(mates)}</small>` : '') + focus + '</div>';
 }
 
 function evalHtml(a, r, results) {
@@ -81,7 +89,7 @@ function evalHtml(a, r, results) {
     ? results.filter(x => x.a !== a && evaluate(x.a, x.r, results).goal?.key === ev.goal.key).map(x => shortName(x.a)).slice(0, 5).join(', ') : '';
   return `<div class="an-sum">${escapeHtml(ev.summary)}</div>` +
     part('an-tip-care', '⚠️ Önce bunu kontrol edin', ev.care.length ? li(ev.care.map(escapeHtml)) : '') +
-    (ev.goal ? goalHtml(ev.goal, mates) : '') +
+    (ev.goal ? goalHtml(ev.goal, mates, focusHtml(a, ev.goal)) : '') +
     part('an-tip-good', '💪 Güçlü yönleri', rowsHtml(ev.strong)) +
     part('an-tip-grow', '🌱 Geliştireceği yönler', rowsHtml(ev.improve)) +
     part('', '⚖️ Diğer ölçümleri', rowsHtml(ev.normal)) +
@@ -112,7 +120,6 @@ function athleteHtml(a, stroke) {
     box('Tempo', withUnit(v(c.tempo), ' /dk'), p.tempo ? [`önce ${p.tempo}`, 'n'] : ['', 'n']),
     box('Kulaç boyu', withUnit(v(c.dps, 2), ' m'), delta(c.dps, p.dps, 1, 2)),
     box('SWOLF', v(c.swolf), delta(c.swolf, p.swolf, -1, 1)),
-    box('Hız', withUnit(v(c.speed, 2), ' m/sn'), delta(c.speed, p.speed, 1, 2)),
     box('Ayak oranı', r.ratio ? tr(r.ratio.ratio, 2) : '—', r.ratio ? [r.ratio.label, r.ratio.cls === 'ok' ? 'g' : 'y'] : ['', 'n']),
     box('Su altı', withUnit(v(r.underwater), ' m'), delta(r.underwater, r.underwaterPrev, 1, 1)),
     box('Boy', withUnit(v(r.height), ' cm'), delta(r.height, r.heightPrev, 0, 1)),
@@ -272,8 +279,34 @@ export function renderAnalysis(state) {
   else draw();
 }
 
-export function initAnalysis(state) {
+async function saveFocus(btn) {
+  const a = athleteOf(btn.dataset.anFocusCode);
+  if (!a) return;
+  const text = btn.dataset.anFocus, old = getFocusNote(appState, a);
+  if (!confirm(`${a.name}\n\nYeni odak: ${text}\n${old ? `Şimdiki odak: ${old}\n` : ''}\nOdağı çocuğun velisi de görür. Değiştirilsin mi?`)) return;
+  const session = appState.coachSession || 0;
+  btn.disabled = true;
+  btn.textContent = 'Kaydediliyor…';
+  try {
+    await postJson({ action: 'upsert_athlete', pin: appState.pin, name: a.name, birthYear: Number(a.birthYear), status: a.status, focusNote: text, pbs: {} }, 30000);
+    if (session !== (appState.coachSession || 0)) return;
+    a.focusNote = text;
+    onChanged();
+  } catch (err) {
+    alert(`Odak kaydedilemedi: ${err.message}`);
+    btn.disabled = false;
+    btn.textContent = '🎯 Bunu odak yap';
+  }
+}
+let onChanged = () => {};
+
+export function initAnalysis(state, options = {}) {
   appState = state;
+  if (options.onChanged) onChanged = options.onChanged;
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-an-focus]');
+    if (btn && !btn.disabled) saveFocus(btn);
+  });
   const card = $('analysisCard');
   if (!card) return;
   // Her açılışta güncel veri alınır

@@ -234,9 +234,8 @@
           <div id="attSummaryBody"></div>
         </details>
 
-        <div id="coachQuizCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Mini Kulvar Testi · Kim Çözdü?</strong>
-          <div id="coachQuizSummary" class="hint"></div>
+        <details id="coachQuizCard" class="card coach-only coach-fold" style="background:var(--card2);">
+          <summary>🧠 Quiz · Kim Çözdü?<span id="coachQuizSummary" class="hint"></span></summary>
           <div class="coach-table-wrap">
             <table class="coach-table">
               <thead>
@@ -245,10 +244,9 @@
               <tbody id="coachQuizTableBody"></tbody>
             </table>
           </div>
-        </div>
-        <div id="coachDrylandCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>🧘 Kuru Alan · Bu Hafta Kim Yaptı?</strong>
-          <div id="coachDrylandSummary" class="hint"></div>
+        </details>
+        <details id="coachDrylandCard" class="card coach-only coach-fold" style="background:var(--card2);">
+          <summary>🧘 Kuru Antrenman · Kim Yaptı?<span id="coachDrylandSummary" class="hint"></span></summary>
           <div class="coach-table-wrap">
             <table class="coach-table">
               <thead>
@@ -257,9 +255,10 @@
               <tbody id="coachDrylandTableBody"></tbody>
             </table>
           </div>
-        </div>
-        <div class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Sporcu / Cankurtaran Şifre Sıfırlama &amp; Durum Tablosu</strong>
+        </details>
+        <details id="coachAuthCard" class="card coach-only coach-fold" style="background:var(--card2);">
+          <summary>🔑 Şifre Sıfırlama ve Hesap Durumu</summary>
+          <div class="fold-body">
           <div class="row">
             <input id="resetCodeInput" placeholder="Erişim kodu (örn. MESİAL2017 veya CK-01)" style="flex:1;min-width:180px;" />
             <button id="resetAuthBtn" type="button" class="mini primary">Şifreyi Sıfırla</button>
@@ -283,13 +282,15 @@
               <tbody id="authStatusTableBody"></tbody>
             </table>
           </div>
-        </div>
-        <div id="coachAnnCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
+          </div>
+        </details>
+        <details id="coachAnnCard" class="card coach-only coach-fold" style="background:var(--card2);">
+          <summary>📢 Duyurular</summary>
+          <div class="fold-body">
           <strong>Mevcut Duyurular</strong>
           <div id="coachAnnList" class="ann-list"></div>
-        </div>
 
-        <form id="annForm" class="card coach-only" style="display:grid;gap:10px;background:var(--card2);">
+        <form id="annForm" class="ann-form">
           <div class="row">
             <strong>Yeni Duyuru</strong>
             <select id="annType"><option>Yarış</option><option>Ölçüm</option><option>Tatil</option><option>Duyuru</option></select>
@@ -300,20 +301,24 @@
             <button class="primary" type="submit">Yayınla</button>
           </div>
         </form>
+          </div>
+        </details>
 
         <details id="secCard" class="card coach-only" style="background:var(--card2);">
-          <summary><strong>🔐 Giriş Güvenliği</strong></summary>
+          <summary>🔐 Giriş Güvenliği</summary>
           <div id="secBody" class="sec-body"></div>
         </details>
 
-        <div id="coachBackupCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
-          <strong>Yedek / Dışa Aktarım</strong>
+        <details id="coachBackupCard" class="card coach-only coach-fold" style="background:var(--card2);">
+          <summary>💾 Yedek İndir</summary>
+          <div class="fold-body">
           <div class="row">
             <button id="exportCsvBtn" type="button" class="primary">Sporcu Yedek CSV İndir</button>
             <button id="exportJsonBtn" type="button">Tam JSON Yedek İndir</button>
           </div>
           <div class="hint">Sezon sonu veya veli toplantısı öncesi sporcu listesi, PB süreleri, bölgeler, yıldız ve katılım oranlarını tek dosyada alır.</div>
         </div>
+        </details>
 
       </div>
     </section>

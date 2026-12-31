@@ -367,7 +367,7 @@ function setCoachStale_(on) {
   if (!state.coachStale) return;
   const t = e.target;
   const hit = type === 'submit' ? (t.id === 'upsertForm' || t.id === 'annForm')
-    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #visCard input, #secCard button, #licenseCard button, [data-card-score], [data-card-save], [data-card-show], [data-measure-png], [data-month-name], #programCard button, #upsertForm [type="submit"]');
+    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #visCard input, #secCard button, [data-an-focus], #licenseCard button, [data-card-score], [data-card-save], [data-card-show], [data-measure-png], [data-month-name], #programCard button, #upsertForm [type="submit"]');
   if (!hit) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -838,7 +838,7 @@ bindDailyQuizEvents(state, isLifeguardSession);
 bindDrylandEvents(state, isLifeguardSession);
 bindFeel(state);
 bindAttendanceSummary(state);
-initAnalysis(state);
+initAnalysis(state, { onChanged: () => renderAll() });
 bindParentVis(state);
 initSecurity(state, { onVerified: pin => { document.getElementById('pinInput').value = pin; document.getElementById('loginBtn').click(); } });
 initTechCard(state);
