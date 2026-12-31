@@ -3,6 +3,7 @@ import { buildAnthroSummary, buildParentScienceSummary, computeScienceMetrics, g
 import { computeAthleteBadges, renderBadgesBoxHtml } from './badges.js';
 import { avatarSrc } from './avatars.js';
 import { techCardHtml } from './techcard.js';
+import { analysisCardHtml } from './analysis.js';
 import { licenseHtml } from './license.js';
 import { resultsCardHtml } from './results.js';
 
@@ -281,7 +282,7 @@ function ownAgeGaps_(state, athlete) {
     const gSec = bench && bench.values ? parseSec(bench.values[gIdx]) : null;
     const ySec = bench && bench.values ? parseSec(bench.values[yIdx]) : null;
     if (gSec !== null && pbSec <= gSec) return { lbl, text: 'Hedef', cls: 'ok' };
-    if (gSec !== null) return { lbl, text: `+${(pbSec - gSec).toFixed(1)}s yavaş`, cls: (ySec !== null && pbSec <= ySec) ? 'warn' : '' };
+    if (gSec !== null) return { lbl, text: `+${(pbSec - gSec).toFixed(pbSec - gSec < 0.1 ? 2 : 1)}s yavaş`, cls: (ySec !== null && pbSec <= ySec) ? 'warn' : '' };
     return { lbl, text: '—', cls: '' };
   });
 }
@@ -302,26 +303,6 @@ export function getDefaultStrongStroke(athlete) {
 }
 function getAthleteScience(athlete) {
   return computeScienceMetrics((athlete && (athlete.science || athlete.science_json)) || {});
-}
-function renderScienceBadgesHtml(sci) {
-  const chips = [];
-  if (sci.swolf !== null) {
-    chips.push(`<span class="sci-chip sci-info">SWOLF ${sci.swolf}</span>`);
-  }
-  if (sci.projStrokes50 !== null && sci.projStrokes100 !== null) {
-    chips.push(`<span class="sci-chip sci-info">50/100m Tahmin ${sci.projStrokes50}/${sci.projStrokes100}</span>`);
-  }
-  if (sci.restHr !== null) {
-    const ctxLbl = getHrContextLabel(sci.hrContext);
-    const cls = sci.hrAnomaly ? 'sci-alert' : 'sci-info';
-    chips.push(`<span class="sci-chip ${cls}">${escapeHtml(ctxLbl)} RHR ${sci.restHr}</span>`);
-  }
-  if (sci.hrDelta1m !== null) {
-    const cls = sci.hrAnomaly ? 'sci-alert' : (sci.hrDelta1m >= 25 ? 'sci-ok' : 'sci-warn');
-    chips.push(`<span class="sci-chip ${cls}">1dk ↓${sci.hrDelta1m}</span>`);
-  }
-  if (!chips.length) return '';
-  return `<div class="sci-badges">${chips.join('')}</div>`;
 }
 function renderTechScienceBoxHtml(sci) {
   const fmt = (v, suffix = '') => (v !== null && v !== undefined && v !== '' ? `${v}${suffix}` : '—');
@@ -676,14 +657,14 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
         chartHtml +
         resultsCardHtml(state, a) +
         techCardHtml(state, a) +
+        analysisCardHtml(state, a) +
         badgesHtml +
       `</div>`
     : (!isCoach ? `${renderParentScienceBoxHtml(sci)}${anthroHtml}` : '');
   const shareBox = (isCoach && isFocus)
     ? `<div class="row share-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,.08);"><button type="button" class="mini primary" data-png-name="${escapeHtml(a.name)}">PNG İndir</button><button type="button" class="mini" data-measure-png="${escapeHtml(a.name)}">📲 Ölçüm Karnesi</button><button type="button" class="mini" data-month-name="${escapeHtml(a.name)}">📅 Aylık Rapor</button>${isLaunched() ? `<button type="button" class="mini" data-gift="${escapeHtml(a.accessCode)}">🎁 Hediye Gönder</button>` : ''}<button type="button" class="mini" data-bday-name="${escapeHtml(a.name)}">🎂 Doğum Günü PNG</button><button type="button" class="mini success" data-wp-name="${escapeHtml(a.name)}">WhatsApp Kod Gönder</button>${actionBtn}</div>`
     : '';
-  const scienceBadgesHtml = (!isFocus && isCoach) ? renderScienceBadgesHtml(sci) : '';
-  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${licenseHtml(a)}${isCoachList ? '' : starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${scienceBadgesHtml}${isCoach ? '' : `<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>`}${shareBox}</div>`;
+  return `<div class="${isFocus ? 'focus-card' : 'athlete'}"><div class="row"><div class="athlete-head">${canPick ? `<button type="button" class="avatar-pick" data-avatar-pick="${escapeHtml(a.accessCode)}" aria-label="Karakter seç">${renderAvatarHtml(a)}<i>✏️</i></button>` : renderAvatarHtml(a)}${nameEl}</div><span class="pill">${a.birthYear}</span></div>${focusNote ? `<div class="focus-note">🎯 Odak: ${escapeHtml(focusNote)}</div>` : ''}${licenseHtml(a)}${isCoachList ? '' : starHtml}${pbHtml}${summaryHtml}${coachPbHtml}${zonesHtml}${monthlyHistoryCompactHtml}${isCoach ? '' : `<div class="row" style="font-size:12px;color:var(--muted);"><span></span>${actionBtn}</div>`}${shareBox}</div>`;
 }
 
 const GOAL_NAMES = { '50ser': '50 Serbest', '100ser': '100 Serbest', '50sirt': '50 Sırtüstü', '100sirt': '100 Sırtüstü', '50kur': '50 Kurbağalama' };

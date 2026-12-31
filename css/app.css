@@ -2424,3 +2424,8 @@ body.sun #analysisCard .an-src a { color:#075985; }
 .sec-row { display:grid; gap:2px; padding:10px 12px; border-radius:12px; background:rgba(148,163,184,.1); font-size:14px; }
 .sec-row span { font-size:12.5px; color:#cbd5e1; }
 body.sun .sec-row span { color:#334155; }
+
+/* Sporcu kartındaki açılır analiz */
+.an-card-body { margin-top:8px; width:100%; max-width:720px; }
+.an-card-body select { width:100%; }
+.summary-box.an-card b { color:inherit; text-transform:none; letter-spacing:normal; }

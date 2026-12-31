@@ -85,6 +85,7 @@ async function send(code, payload) {
   try {
     const res = await postJson({ pin: appState.pin, accessCode: code, ...payload }, 30000);
     if (cache.has(code)) cache.set(code, res);
+    document.dispatchEvent(new CustomEvent('yt:card', { detail: code })); // analizdeki yorum yeni puanlarla yazılır
     return true;
   } catch (err) {
     alert(`Kaydedilemedi: ${err.message || 'bağlantı hatası'}`);

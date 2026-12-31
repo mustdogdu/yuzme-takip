@@ -97,13 +97,11 @@ function evalHtml(a, r, results) {
       '<p>11–12 yaş süreleri haftada 4–6 gün çalışan yarışmacılardan alınmıştır; kız ve erkek ayrılmadı. Son karar sizindir, sağlık değerlendirmesi değildir.</p></details>' : '');
 }
 
-function oneHtml() {
-  const list = applyPick(active(), 'name');
-  if (!list.length) return '<div class="hint">Sporcu yok.</div>';
-  if (!list.some(a => codeOf(a) === view.code)) view.code = codeOf(list[0]);
-  const a = list.find(x => codeOf(x) === view.code);
-  loadCard(view.code);
-  const r = analyse(a, scienceOf(a), data.history[view.code], view.stroke);
+// Bir sporcunun bütün analizi: hem Analiz sekmesinde hem sporcu kartında kullanılır
+function athleteHtml(a, stroke) {
+  const code = codeOf(a);
+  loadCard(code);
+  const r = analyse(a, scienceOf(a), data.history[code], stroke);
   const c = r.cur || {}, p = r.prev || {};
   const v = (x, d) => (x ?? null) === null ? '—' : tr(x, d);
   const splitName = r.split?.event === '100sirt' ? ' (sırt)' : '';
@@ -128,11 +126,44 @@ function oneHtml() {
     ? `${r.stroke} · son ölçüm ${c.date ? shortDate(c.date) : '—'}${p.date ? ` · önceki ${shortDate(p.date)}` : ''}`
     : 'Kulaç ölçümü henüz yok.';
   const notes = comments(r);
-  return `<select id="anAthlete" aria-label="Sporcu">${list.map(x => `<option value="${escapeHtml(codeOf(x))}" ${codeOf(x) === view.code ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select>` +
-    (r.strokes.length > 1 ? `<select id="anStroke" aria-label="Stil">${r.strokes.map(s => `<option ${s === r.stroke ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}</select>` : '') +
-    `<h4 class="an-h">📝 Değerlendirme</h4><div id="anEval">${evalHtml(a, r, resultsOf(r.stroke))}</div>` +
+  return (r.strokes.length > 1 ? `<select data-an-stroke aria-label="Stil">${r.strokes.map(s => `<option ${s === r.stroke ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}</select>` : '') +
+    `<h4 class="an-h">📝 Değerlendirme</h4><div data-an-eval="${escapeHtml(code)}">${evalHtml(a, r, resultsOf(r.stroke))}</div>` +
     `<h4 class="an-h">📊 Ölçümler</h4><div class="hint">${escapeHtml(meta)}</div><div class="an-grid">${boxes}</div>` +
     (notes.length ? `<div class="an-notes">${notes.map(n => `<div>${escapeHtml(n)}</div>`).join('')}</div>` : '');
+}
+
+function oneHtml() {
+  const list = applyPick(active(), 'name');
+  if (!list.length) return '<div class="hint">Sporcu yok.</div>';
+  if (!list.some(a => codeOf(a) === view.code)) view.code = codeOf(list[0]);
+  const a = list.find(x => codeOf(x) === view.code);
+  return `<select id="anAthlete" aria-label="Sporcu">${list.map(x => `<option value="${escapeHtml(codeOf(x))}" ${codeOf(x) === view.code ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select>` + athleteHtml(a, view.stroke);
+}
+
+// --- Sporcu kartındaki açılır analiz ---
+const inCard = { open: new Set(), stroke: new Map() };
+const athleteOf = code => (appState.athletes || []).find(a => codeOf(a) === code);
+
+function cardBodyHtml(code) {
+  if (!data || data === 'loading') return '<div class="hint">Yükleniyor…</div>';
+  if (data.error) return '<div class="hint">Analiz alınamadı. Kapatıp yeniden açın.</div>';
+  const a = athleteOf(code);
+  return a ? athleteHtml(a, inCard.stroke.get(code) || '') : '';
+}
+
+export function analysisCardHtml(state, athlete) {
+  appState = state;
+  const code = codeOf(athlete);
+  if (state.mode !== 'coach' || !code) return '';
+  const isOpen = inCard.open.has(code);
+  if (isOpen && !data) queueMicrotask(() => { if (!data && appState.mode === 'coach') load(); });
+  return `<details class="summary-box tech-card an-card" data-an-card="${escapeHtml(code)}" ${isOpen ? 'open' : ''}><summary>📊 Analiz</summary><div class="an-card-body">${isOpen ? cardBodyHtml(code) : ''}</div></details>`;
+}
+
+function paintCards() {
+  document.querySelectorAll('[data-an-card]').forEach(el => {
+    if (el.open) el.querySelector('.an-card-body').innerHTML = cardBodyHtml(el.dataset.anCard);
+  });
 }
 
 // Seçilen sporcunun teknik karnesi sonradan gelir; yalnızca değerlendirme bölümü yenilenir
@@ -148,11 +179,18 @@ async function loadCard(code) {
     if (id === loadId) cards.set(code, 'error');
     return;
   }
-  const mount = $('anEval');
-  const a = active().find(x => codeOf(x) === code);
-  if (!mount || !a || view.tab !== 'one' || view.code !== code) return;
-  const r = analyse(a, scienceOf(a), data.history[code], view.stroke);
-  mount.innerHTML = evalHtml(a, r, resultsOf(r.stroke));
+  paintEval(code);
+}
+
+function paintEval(code) {
+  const a = athleteOf(code);
+  if (!a || !data?.history) return;
+  document.querySelectorAll('[data-an-eval]').forEach(mount => {
+    if (mount.dataset.anEval !== code) return;
+    const stroke = mount.closest('[data-an-card]') ? inCard.stroke.get(code) || '' : view.stroke;
+    const r = analyse(a, scienceOf(a), data.history[code], stroke);
+    mount.innerHTML = evalHtml(a, r, resultsOf(r.stroke));
+  });
 }
 
 // Aynı hedefteki sporcular bir arada: aynı kulvara alınabilir
@@ -195,11 +233,16 @@ function draw() {
   else if (data.error) body.innerHTML = `<div class="hint">${escapeHtml(data.error)}</div>`;
   else body.innerHTML = view.tab === 'team' ? teamHtml() : oneHtml();
 }
+// Kapalı Analiz sekmesi boşuna çizilmez
+function drawAll() {
+  if ($('analysisCard')?.open) draw();
+  paintCards();
+}
 
 async function load() {
   const id = ++loadId;
   data = 'loading';
-  draw();
+  drawAll();
   try {
     const res = await postJson({ action: 'get_analysis', pin: appState.pin }, 30000);
     if (id !== loadId) return;
@@ -209,7 +252,7 @@ async function load() {
     if (id !== loadId) return;
     data = { error: 'Analiz alınamadı. Code.gs dağıtımını kontrol edip kartı kapatıp yeniden açın.' };
   }
-  draw();
+  drawAll();
 }
 
 // Ölçüm kaydedilince, yenilemede ve çıkışta eski veri bırakılmaz
@@ -218,7 +261,7 @@ export function resetAnalysis(close = false) {
   data = null;
   cards.clear();
   const card = $('analysisCard');
-  if (close && card) card.open = false;
+  if (close) { inCard.open.clear(); inCard.stroke.clear(); if (card) card.open = false; }
   draw();
 }
 
@@ -234,7 +277,27 @@ export function initAnalysis(state) {
   const card = $('analysisCard');
   if (!card) return;
   // Her açılışta güncel veri alınır
-  card.addEventListener('toggle', e => { if (e.target.matches?.('.an-src')) view.sources = e.target.open; }, true);
+  document.addEventListener('toggle', e => {
+    const el = e.target;
+    if (el.matches?.('.an-src')) view.sources = el.open;
+    if (!el.matches?.('[data-an-card]')) return;
+    const code = el.dataset.anCard;
+    if (!el.open) { inCard.open.delete(code); return; }
+    if (inCard.open.has(code)) return; // yeniden çizimde açık gelen kart
+    inCard.open.add(code);
+    if (!data || data.error) load(); else paintCards();
+  }, true);
+  document.addEventListener('change', e => {
+    const el = e.target.matches?.('[data-an-stroke]') && e.target.closest('[data-an-card]');
+    if (!el) return;
+    inCard.stroke.set(el.dataset.anCard, e.target.value);
+    paintCards();
+  });
+  // Teknik karne kaydedilince yorum yeni puanlarla yazılır
+  document.addEventListener('yt:card', e => {
+    cards.delete(e.detail);
+    if ([...document.querySelectorAll('[data-an-eval]')].some(x => x.dataset.anEval === e.detail)) loadCard(e.detail);
+  });
   card.addEventListener('toggle', () => { if (!card.open) resetAnalysis(); else if (state.mode === 'coach') renderAnalysis(state); });
   // Ölçüm listesindeki "Analizi gör" doğrudan o sporcuyu açar
   document.addEventListener('click', e => {
@@ -256,7 +319,7 @@ export function initAnalysis(state) {
   });
   card.addEventListener('change', e => {
     if (e.target.id === 'anAthlete') view.code = e.target.value;
-    else if (e.target.id === 'anStroke') view.stroke = e.target.value;
+    else if (e.target.matches('[data-an-stroke]')) view.stroke = e.target.value;
     else if (e.target.id === 'anPick') view.pick = e.target.value;
     else return;
     draw();
