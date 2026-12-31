@@ -1,4 +1,4 @@
-import { API_URL, ATT_DRAFT_KEY, escapeHtml, fetchWithTimeout, handleSessionExpired, postJson, todayIso } from './config.js';
+import { API_URL, ATT_DRAFT_KEY, deviceToken, escapeHtml, fetchWithTimeout, handleSessionExpired, postJson, todayIso } from './config.js';
 import { downloadXlsx } from './xlsx.js';
 
 const DAY_NAMES_TR = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -66,7 +66,7 @@ export async function fetchAttendanceForDate(state, dateStr) {
   if (!canTakeAttendance(state)) return null;
   let url = `${API_URL}?action=attendance&date=${encodeURIComponent(dateStr)}&_t=${Date.now()}`;
   if (state.mode === 'coach' && state.pin) {
-    url += `&pin=${encodeURIComponent(state.pin)}`;
+    url += `&pin=${encodeURIComponent(state.pin)}&device=${encodeURIComponent(deviceToken())}`;
   } else if (isLifeguardSession(state)) {
     url += `&staffCode=${encodeURIComponent(state.athleteAuth.accessCode)}&sessionToken=${encodeURIComponent(state.athleteAuth.sessionToken || '')}`;
   } else {

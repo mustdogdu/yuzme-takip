@@ -1,5 +1,5 @@
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzPFUpdZsfPIw4wnU4EBdVQm8ZAGFNDpGNwGY6ISSNbrNcusJzB4pw5OPvLhLMRXZMl/exec';
-export const SW_VERSION = '2026-12-31-10';
+export const SW_VERSION = '2026-12-31-11';
 export const PIN_STORAGE_KEY = 'yt_coach_pin_session';
 export const ATH_AUTH_KEY = 'yt_athlete_auth_v1';
 export const REMEMBER_KEY = 'yt_remember_v1';
@@ -148,12 +148,16 @@ export function handleSessionExpired(data) {
   location.reload();
   return true;
 }
+// Antrenörün tanınan cihazı: anahtar yalnızca PIN'li isteklerle gider
+export const DEVICE_KEY = 'yt_coach_device_v1';
+export const deviceToken = () => { try { return localStorage.getItem(DEVICE_KEY) || ''; } catch (_) { return ''; } };
 export async function postJson(payload, timeoutMs) {
-  const res = await fetchWithTimeout(API_URL, { method: 'POST', body: JSON.stringify(payload) }, timeoutMs);
+  const body = payload.pin ? { ...payload, device: deviceToken() } : payload;
+  const res = await fetchWithTimeout(API_URL, { method: 'POST', body: JSON.stringify(body) }, timeoutMs);
   const text = await res.text();
   let data = {};
   try { data = JSON.parse(text); } catch (e) { throw new Error('API JSON yanıtı vermedi'); }
   handleSessionExpired(data);
-  if (!data.ok) throw new Error(data.error || 'İşlem başarısız');
+  if (!data.ok) throw Object.assign(new Error(data.error || 'İşlem başarısız'), { codeExpired: data.codeExpired });
   return data;
 }

@@ -1,5 +1,5 @@
 // Katılım Özeti (yalnızca antrenör): yoklama kayıtlarından aylık sayım ve uzun süredir gelmeyenler
-import { API_URL, escapeHtml, fetchWithTimeout, todayIso } from './config.js';
+import { API_URL, deviceToken, escapeHtml, fetchWithTimeout, todayIso } from './config.js';
 
 let records = null;
 const code = v => String(v || '').trim().toLocaleUpperCase('tr-TR');
@@ -48,7 +48,7 @@ async function load(state) {
   records = null;
   box.innerHTML = '<div class="hint">Yükleniyor…</div>';
   try {
-    const res = await fetchWithTimeout(`${API_URL}?action=attendance&date=&pin=${encodeURIComponent(state.pin)}&_t=${Date.now()}`, { cache: 'no-store' }, 30000);
+    const res = await fetchWithTimeout(`${API_URL}?action=attendance&date=&pin=${encodeURIComponent(state.pin)}&device=${encodeURIComponent(deviceToken())}&_t=${Date.now()}`, { cache: 'no-store' }, 30000);
     const data = await res.json();
     if (!data.ok || !Array.isArray(data.records)) throw new Error('veri yok');
     records = data.records;

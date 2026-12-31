@@ -4,7 +4,7 @@ import { bindAttendanceSummary, resetAttendanceSummary } from './summary.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { initProgram, renderProgram, resetProgram } from './program.js';
 import { initResults, resetResults } from './results.js';
-import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload, isLaunched } from './config.js';
+import { API_URL, DATA_CACHE_KEY, BIRTHDAY_WINDOW_DAYS, BIRTHDAY_WISHES, PIN_STORAGE_KEY, ATH_AUTH_KEY, REMEMBER_KEY, SEASON_GOALS, SW_VERSION, TAB_PATHS, PATH_TABS, csvEscape, deviceToken, escapeHtml, fetchWithTimeout, getBasePath, handleSessionExpired, normalizeNewlines, postJson, todayIso, triggerDownload, isLaunched } from './config.js';
 import { bindAuthEvents, getEffectiveAuthStatus, closeAuthModal, markResetLocal, openAuthModal, renderCoachAuthTable, setGateMode, shareAccessCodeWhatsApp } from './auth.js';
 import { bindAttendanceEvents, isLifeguardSession, renderCoachAttendanceDraft, syncAttendanceMount, getAttendanceDrafts } from './attendance.js';
 import { initAthleteMeasure, initBulk, renderBulk, setEditAthlete, parseTimeInput } from './bulk.js';
@@ -12,6 +12,7 @@ import { initAnalysis, renderAnalysis, resetAnalysis } from './analysis.js';
 import { cleanTime, getAttendanceInfo, getBirthdayInfo, getDefaultStrongStroke, getFocusNote, renderAthleteCardHtml, renderGoalCard, renderParentRosterHtml, renderWeekCard, zoneKind } from './cards.js';
 import { downloadMeasurePng, downloadSharePng } from './sharecard.js';
 import { bindParentVis, renderParentVis } from './parentvis.js';
+import { closeCodePanel, initSecurity, openCodePanel, renderSecurity } from './security.js';
 import { initTechCard, resetTechCard } from './techcard.js';
 import { initLicense, renderLicense, resetLicense } from './license.js';
 import { closeMonthlyReport, openMonthlyReport } from './monthly.js';
@@ -331,6 +332,7 @@ async function loadData(pin = '') {
     data = await postJson({ action: 'get_coach_data', pin }, 30000)
       .catch(err => { throw isNetworkError_(err) ? connectionError_() : err; });
     if (session !== (state.coachSession || 0)) return; // bu arada çıkış yapıldı
+    if (data.needCode) throw Object.assign(new Error('Bu cihaz için e-posta kodu gerekiyor.'), { needCode: data });
     if (!data.ok) {
       throw new Error(data.error || 'Veri alınamadı');
     }
@@ -365,7 +367,7 @@ function setCoachStale_(on) {
   if (!state.coachStale) return;
   const t = e.target;
   const hit = type === 'submit' ? (t.id === 'upsertForm' || t.id === 'annForm')
-    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #visCard input, #licenseCard button, [data-card-score], [data-card-save], [data-card-show], [data-measure-png], [data-month-name], #programCard button, #upsertForm [type="submit"]');
+    : t.closest?.('[data-edit-name], [data-wp-name], [data-reset-code], [data-gift], [data-ann-del], [data-ann-toggle], [data-ann-edit], #annForm [type="submit"], #bulkCard button, #visCard input, #secCard button, #licenseCard button, [data-card-score], [data-card-save], [data-card-show], [data-measure-png], [data-month-name], #programCard button, #upsertForm [type="submit"]');
   if (!hit) return;
   e.preventDefault();
   e.stopImmediatePropagation();
@@ -384,6 +386,8 @@ function leaveCoach_() {
   resetAnalysis(true);
   state.kickByCode = null;
   state.parentVis = null;
+  state.security = null;
+  closeCodePanel();
   resetTechCard(true);
   resetLicense();
   closeMonthlyReport();
@@ -652,6 +656,7 @@ function renderAll() {
       }
     }
   }
+  if (isCoach) renderSecurity(state);
   if (isCoach && state.activeTab === 'analysis') { renderBulk(state); renderAnalysis(state); renderParentVis(state); }
   if (canAccessCoachTab && state.activeTab === 'coach') {
     renderCoachAttendanceDraft(state);
@@ -835,6 +840,7 @@ bindFeel(state);
 bindAttendanceSummary(state);
 initAnalysis(state);
 bindParentVis(state);
+initSecurity(state, { onVerified: pin => { document.getElementById('pinInput').value = pin; document.getElementById('loginBtn').click(); } });
 initTechCard(state);
 initLicense(state, { onChanged: () => renderAll() });
 initProgram(state, { onSaved: () => loadData(state.pin) });
@@ -878,7 +884,7 @@ document.getElementById('loginBtn')?.addEventListener('click', async () => {
   btn.textContent = 'Giriş yapılıyor…';
   try {
     // Bu cihazda daha önce giriş yapıldıysa son bilgiler hemen açılır, güncel hali arkadan gelir
-    const cached = await openCoachCache(pin);
+    const cached = deviceToken() ? await openCoachCache(pin) : null;
     if (cached?.mode === 'coach') {
       setCoachStale_(true);
       applyData_(cached, pin);
@@ -901,6 +907,7 @@ document.getElementById('loginBtn')?.addEventListener('click', async () => {
       showPinMsg('PIN hatalı.');
     }
   } catch (err) {
+    if (err.needCode) { state.pin = ''; if (input) input.value = ''; setPinVisible(false); return openCodePanel(err.needCode, pin); }
     showPinMsg(err?.name === 'AbortError' ? 'Sunucu yanıt vermedi. Tekrar deneyin.' : (err?.message || 'PIN hatalı.'));
   } finally {
     btn.disabled = false;
@@ -911,15 +918,17 @@ async function refreshCoach_(pin) {
   try {
     await loadData(pin);
   } catch (err) {
-    if (/PIN|deneme/.test(err?.message || '')) {
-      // PIN değişmiş ya da kilitli: eski bilgiler ekranda kalmaz
+    if (err.needCode || /PIN|deneme/.test(err?.message || '')) {
+      // PIN değişmiş, kilitli ya da cihaz unutulmuş: eski bilgiler ekranda kalmaz
       leaveCoach_();
       clearCoachCache();
       state.athletes = [];
       state.rosterAthletes = [];
       state.mode = 'public';
+      state.pin = '';
       activateTab('coach');
       renderAll();
+      if (err.needCode) { showPinMsg(''); showApiNotice(''); return openCodePanel(err.needCode, pin); }
     }
     showPinMsg(err.message);
     showApiNotice(err.message);
@@ -1151,4 +1160,5 @@ if (hydratedFromStaffCache) {
   if (hasAthleteOrStaffSession() && !isLifeguardSession(state) && !applyDataCache_()) renderAll();
 }
 
-loadData(savedPin).catch(e => { showApiNotice(e.message); renderAll(); });
+if (savedPin) refreshCoach_(savedPin).then(() => renderAll());
+else loadData('').catch(e => { showApiNotice(e.message); renderAll(); });
