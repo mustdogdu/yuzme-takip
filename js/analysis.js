@@ -1,7 +1,7 @@
 // Analiz kartı (yalnızca antrenör): sporcunun son ölçümleri, değişim ve takım tablosu
 import { computeScienceMetrics } from './science.js';
 import { escapeHtml, postJson } from './config.js';
-import { advice, analyse, comments, peerMedians, round } from './analysis-calc.js';
+import { analyse, comments, evaluation, peerMedians, peerRank, round } from './analysis-calc.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
 import { shortDate } from './kick.js';
 
@@ -55,12 +55,23 @@ function oneHtml() {
   const meta = c.date || c.time || c.strokes
     ? `${r.stroke} · son ölçüm ${c.date ? shortDate(c.date) : '—'}${p.date ? ` · önceki ${shortDate(p.date)}` : ''}`
     : 'Kulaç ölçümü henüz yok.';
-  // Aşağıdaki "Ne çalışmalı?" notunda ayrıntısı olan kısa yorum tekrarlanmaz
-  const tips = advice(r, peerMedians(active().map(x => ({ year: Number(x.birthYear), r: analyse(x, scienceOf(x), data.history[codeOf(x)], r.stroke) })), Number(a.birthYear)));
-  const notes = comments(r).filter(n => !n.startsWith('👉 Ayak vuruşu zayıf'));
-  const tipsHtml = tips.length
-    ? `<h4 class="an-h">📝 Ne çalışmalı?</h4>${tips.map(t => `<div class="an-tip an-tip-${t.area}"><b>${escapeHtml(t.title)}</b><span>${escapeHtml(t.why)}</span><ul>${t.work.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul></div>`).join('')}`
-    : '<div class="hint">Şu anki ölçümlerde öne çıkan zayıf nokta yok ya da karşılaştırma için veri yetersiz.</div>';
+  const results = active().map(x => ({ year: Number(x.birthYear), r: analyse(x, scienceOf(x), data.history[codeOf(x)], r.stroke) })).filter(x => x.r.stroke === r.stroke);
+  const year = Number(a.birthYear), sci = scienceOf(a);
+  const ev = evaluation(r, {
+    peers: peerMedians(results, year), rank: peerRank(results, year, c.time), pbs: a.pbs || {},
+    restHr: Number(sci.restHr) || null, maxHr: Number(sci.maxHr200) || null
+  });
+  // Değerlendirmede ayrıntısı olan kısa yorumlar tekrarlanmaz
+  const notes = comments(r).filter(n => !n.startsWith('👉 Ayak vuruşu zayıf') && !n.startsWith('⚠️ Katılım düşük'));
+  const li = list => `<ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  const part = (cls, title, html) => html ? `<div class="an-tip ${cls}"><b>${title}</b>${html}</div>` : '';
+  const tipsHtml = `<h4 class="an-h">📝 Değerlendirme</h4><div class="an-sum">${escapeHtml(ev.summary)}</div>` +
+    part('an-tip-care', '⚠️ Önce bunu kontrol edin', ev.care.length ? li(ev.care.map(escapeHtml)) : '') +
+    part('an-tip-good', '💪 Güçlü yönleri', ev.strong.length ? li(ev.strong.map(escapeHtml)) : '') +
+    part('', '🌱 Geliştirebileceği yönler', ev.improve.length ? li(ev.improve.map(x => `<strong>${escapeHtml(x.title)}</strong><br>${escapeHtml(x.why)}`)) : '') +
+    part('an-tip-kick', '🎯 Ne çalışmalı?', ev.work.length ? li(ev.work.map(escapeHtml)) : '') +
+    part('an-tip-info', 'ℹ️ Notlar', ev.info.length ? li(ev.info.map(escapeHtml)) : '') +
+    (ev.enough ? '<div class="hint">Yorum, girilen ölçümlerden kendiliğinden yazılır. Genel bir yol göstericidir; son karar sizindir, sağlık değerlendirmesi değildir.</div>' : '');
   return `<select id="anAthlete" aria-label="Sporcu">${list.map(x => `<option value="${escapeHtml(codeOf(x))}" ${codeOf(x) === view.code ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select>` +
     (r.strokes.length > 1 ? `<select id="anStroke" aria-label="Stil">${r.strokes.map(s => `<option ${s === r.stroke ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}</select>` : '') +
     `<div class="hint">${escapeHtml(meta)}</div><div class="an-grid">${boxes}</div>` +

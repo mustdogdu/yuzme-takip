@@ -144,6 +144,93 @@ export function advice(r, peers = {}) {
     'İlk yarıda fazla yükleniyor ya da dayanıklılık yetmiyor.', ['4×50 m: ikinci 25 m ilkinden hızlı', '100 m’yi eşit tempoda 3 tekrar']);
   if (r.hr !== null && r.hr >= 0 && r.hr < 25) add('hr', `Nabız yavaş düşüyor: 1 dk’da ${r.hr} (uygulama hedefi 25)`,
     'Toparlanma yavaş. Yorgunluk, uykusuzluk, hastalık ya da sayım hatası da olabilir.',
-    ['Önce başka bir gün yeniden ölçün', 'Rahat tempoda uzun yüzüş: 4×100 m', 'Sürekli düşük kalırsa ailesine bilgi verin']);
+    ['Nabzı önce başka bir gün yeniden ölçün', 'Rahat tempoda uzun yüzüş: 4×100 m', 'Sürekli düşük kalırsa ailesine bilgi verin']);
   return out;
+}
+
+// Yaş grubu: aynı stilde ölçülmüş, doğum yılı en çok 1 fark eden sporcular arasında 25 m sırası
+export function peerRank(results, meYear, time) {
+  const times = results.filter(x => x.year && meYear && Math.abs(x.year - meYear) <= 1).map(x => x.r.cur?.time).filter(t => t > 0);
+  if (!time || times.length < 4) return null;
+  return { place: times.filter(t => t < time).length + 1, count: times.length };
+}
+
+// Sporcunun bütün değerlerinden yazılan değerlendirme. Eşikler uygulamanın kabaca ölçütleridir, tıbbi sınır değildir.
+// ctx: { peers, rank, pbs, restHr, maxHr }
+export function evaluation(r, ctx = {}) {
+  const { peers = {}, rank = null, pbs = {}, restHr = null, maxHr = null } = ctx;
+  const tr = (n, d = 2) => String(round(n, d)).replace('.', ',');
+  const c = r.cur || {};
+  const strong = [], improve = [], care = [], info = [];
+  const good = (key, text) => strong.push({ key, text });
+  const weak = (key, title, why, work) => improve.push({ key, title, why, work });
+
+  // Önce dikkat: çok yüksek nabızda zorlu çalışma önerilmez
+  const high = (restHr >= 110) || (maxHr >= 220);
+  if (high) care.push(`Nabız değerleri yüksek${restHr >= 110 ? ` · dinlenik ${restHr}` : ''}${maxHr >= 220 ? ` · 100m Max ${maxHr}` : ''}. Sakin bir günde yeniden sayın. Yine böyle çıkarsa ailesi doktora danışsın; doktor uygun demeden maksimum tempo ve nabız testi yaptırmayın.`);
+  else if (restHr >= 100) care.push(`Dinlenik nabız ${restHr}: heyecan ya da hareket yükseltmiş olabilir. Sakin bir günde yeniden sayın, hep böyle çıkarsa ailesine bilgi verin.`);
+
+  // 25 m hızı
+  if (rank && rank.place === 1) good('hızı', `25 m’de yaş grubunun en hızlısı: ${tr(c.time)} sn (${rank.count} sporcu içinde).`);
+  else if (rank && rank.place <= Math.ceil(rank.count / 3)) good('hızı', `25 m hızı yaş grubunun üst sıralarında: ${tr(c.time)} sn (${rank.count} sporcu içinde ${rank.place}.).`);
+
+  // Kulaç: boy ve tempo dengesi
+  const tips = advice(r, peers);
+  const shortStroke = tips.find(t => t.title.startsWith('Kulaç boyu kısa'));
+  const slowTempo = tips.find(t => t.title.startsWith('Tempo düşük'));
+  const reach = c.dps && r.height ? c.dps / (r.height / 100) : null;
+  const busy = r.stroke === 'Serbest' && !shortStroke && c.tempo >= 90 && reach !== null && reach < 0.7;
+  if (shortStroke) weak('kulaç boyu', shortStroke.title, shortStroke.why + (c.tempo >= 90 ? ` Tempo da yüksek (${c.tempo} /dk): hızını sık kulaçtan alıyor, bu çabuk yorar.` : ''), shortStroke.work);
+  else if (busy) weak('kulacı uzatmak', `Hızı sık kulaçtan geliyor: tempo ${c.tempo} /dk, kulaç boyu ${tr(c.dps)} m`,
+    'Kısa mesafede işe yarar, uzun mesafede yorar. Kulacı uzatırsa aynı hızı daha az yorularak bulur.',
+    [`Kulaç sayarak 4×25 m: ${c.strokes} yerine ${c.strokes - 2} kulaç dene, hız fazla düşmesin`, 'Yakalamalı yüzüş (catch-up) 4×25 m']);
+  else if (c.dps && peers.dps && c.dps >= peers.dps * 1.1) good('kulaç boyu', `Kulacı uzun: ${c.dps.toFixed(2).replace('.', ',')} m (yaş grubu ${tr(peers.dps)} m). Suyu iyi tutuyor.`);
+  else if (c.dps && peers.dps) info.push(`Kulaç boyu ${tr(c.dps)} m, yaş grubuna yakın (${tr(peers.dps)} m).`);
+  if (slowTempo) weak('tempo', slowTempo.title, slowTempo.why, slowTempo.work);
+
+  // Dayanıklılık: 100 m derecesi, 50 m'nin iki katına göre
+  const pair = r.stroke === 'Sırt' || r.stroke === 'Sırtüstü' ? ['50sirt', '100sirt'] : r.stroke === 'Serbest' ? ['50ser', '100ser'] : null;
+  const p50 = pair && secOf(pbs[pair[0]]), p100 = pair && secOf(pbs[pair[1]]);
+  if (p50 && p100) {
+    const extra = p100 - 2 * p50, fade = p100 / (2 * p50);
+    if (fade < 1) info.push('100 m derecesi 50 m’ye göre çok iyi: 50 m derecesi eski kalmış olabilir, yeniden ölçün.');
+    else if (fade <= 1.12) good('dayanıklılığı', `100 m’de temposunu koruyor: 50 m’nin iki katından yalnızca ${tr(extra, 1)} sn fazla.`);
+    else if (fade >= 1.18) weak('dayanıklılık', `100 m’de yavaşlıyor: 50 m’nin iki katından ${tr(extra, 1)} sn fazla`,
+      'İlk yarıda fazla hızlı başlıyor ya da dayanıklılığı henüz yetmiyor.', ['4×50 m eşit tempo: ikinci 25 m ilkine yakın olsun', '100 m’yi rahat ve eşit tempoda 3 tekrar']);
+    if (fade >= 1.35) info.push('50 ve 100 m dereceleri arasındaki fark çok büyük: 100 m derecesi eski olabilir, yeniden ölçün.');
+  }
+  const splitTip = tips.find(t => t.title.startsWith('100 m’de ikinci'));
+  if (splitTip && !improve.some(x => x.key === 'dayanıklılık')) weak('tempo ayarı', splitTip.title, splitTip.why, splitTip.work);
+
+  // Ayak ve su altı
+  const kickTip = tips.find(t => t.title.startsWith('Ayak'));
+  const uwTip = tips.find(t => t.title.startsWith('Su altı'));
+  if (kickTip) weak('ayak vuruşu', kickTip.title, kickTip.why, kickTip.work);
+  else if (r.ratio && r.ratio.ratio < 1.4) good('ayak vuruşu', `Ayak vuruşu güçlü: oran ${tr(r.ratio.ratio)}.`);
+  else if (r.ratio) info.push(`Ayak oranı ${tr(r.ratio.ratio)}: normal${r.ratio.ratio > 1.5 ? ', üst sınıra (1,6) yakın; ayak çalışmasını sürdürün' : ''}.`);
+  if (uwTip) weak('su altı', uwTip.title, uwTip.why, uwTip.work);
+  else if (r.underwater && peers.underwater && r.underwater >= peers.underwater * 1.15) good('su altı', `Su altında iyi gidiyor: ${tr(r.underwater)} m (yaş grubu ${tr(peers.underwater)} m).`);
+
+  // Toparlanma
+  const hrTip = tips.find(t => t.area === 'hr');
+  if (hrTip) weak('toparlanma', hrTip.title, hrTip.why, high ? ['Rahat tempoda teknik yüzüş, sık dinlenme'] : hrTip.work);
+  else if (r.hr >= 25 && !high) good('toparlanması', `Çabuk toparlanıyor: nabzı 1 dakikada ${r.hr} düşüyor (uygulama hedefi 25).`);
+
+  if (r.att && r.att.total >= 4 && r.att.pct < 60) info.push(`Son 30 günde ${r.att.total} dersten ${r.att.came} tanesine katıldı. Düzenli katılım bu çalışmaların etkisini artırır.`);
+  const missing = [!c.time && '25 m süre', !c.strokes && 'kulaç', !r.ratio && 'ayak vuruşu', !r.underwater && 'su altı', r.hr === null && 'nabız', !r.height && 'boy'].filter(Boolean);
+  if (missing.length) info.push(`Eksik ölçüm: ${missing.join(', ')}. Girilince yorum tamamlanır.`);
+
+  const enough = Boolean(strong.length || improve.length || c.time || r.hr !== null || r.ratio);
+  // Her zayıf noktadan önce birer çalışma, yer kalırsa ikinciler; yüksek nabızda yalnızca hafif çalışma
+  const work = [];
+  if (high) work.push('Rahat tempoda teknik yüzüş 4×25 m, arada bol dinlenme', 'Ok pozisyonunda duvar itişi 6 tekrar, acele etmeden');
+  else {
+    for (let i = 0; i < 2; i++) improve.forEach(x => { if (x.work[i] && work.length < 4) work.push(x.work[i]); });
+    if (!work.length && enough) work.push('Şimdiki çalışma düzenini sürdürün', 'Kulaç sayarak 4×25 m: tekniği korumak için');
+  }
+  const names = list => list.length > 1 ? `${list.slice(0, -1).join(', ')} ve ${list.at(-1)}` : list[0];
+  const s = [...new Set(strong.map(x => x.key))].slice(0, 3), w = [...new Set(improve.map(x => x.key))].slice(0, 2);
+  const summary = !enough ? 'Değerlendirme için henüz yeterli ölçüm yok.'
+    : [high ? 'Önce nabız kontrolü.' : '', s.length ? `Güçlü yanı: ${names(s)}.` : '', w.length ? `Öncelikli çalışma: ${names(w)}.` : (s.length ? 'Eldeki ölçümlerde belirgin bir zayıf nokta görünmüyor.' : 'Eldeki ölçümlerde öne çıkan güçlü ya da zayıf bir nokta yok.')].filter(Boolean).join(' ');
+  return { summary, strong: strong.map(x => x.text), improve: improve.map(({ title, why }) => ({ title, why })), work, care, info, enough };
 }
