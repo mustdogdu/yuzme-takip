@@ -441,6 +441,7 @@ function renderAll() {
   const coachNow = state.mode === 'coach';
   document.body.classList.toggle('is-coach', coachNow);
   document.querySelectorAll('[data-tab="analysis"]').forEach(b => b.classList.toggle('hidden', !coachNow));
+  document.querySelectorAll('[data-tab="coach"]').forEach(b => { b.innerHTML = coachNow ? 'Antrenör' : 'Antrenör/<wbr>Analiz'; });
   if (!coachNow && state.activeTab === 'analysis' && !sessionStorage.getItem(PIN_STORAGE_KEY)) activateTab('coach');
   const actions = document.getElementById('headerActions');
   const badge = document.getElementById('modeBadge');

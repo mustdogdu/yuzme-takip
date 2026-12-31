@@ -9,7 +9,7 @@ const codeOf = a => String(a.accessCode || '').trim().toUpperCase();
 const active = () => (appState?.athletes || []).filter(a => String(a.status || 'Aktif') !== 'Pasif' && codeOf(a));
 
 export const licenseHtml = a => (a.license === 'Var' || a.license === 'Yok'
-  ? `<div class="lic lic-${a.license === 'Var' ? 'var' : 'yok'}">🎫 Lisans: ${a.license}</div>` : '');
+  ? `<div class="lic lic-${a.license === 'Var' ? 'var' : 'yok'}">📄 Lisans: ${a.license}</div>` : '');
 
 export function renderLicense(state) {
   appState = state;

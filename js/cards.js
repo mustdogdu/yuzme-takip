@@ -267,7 +267,7 @@ export function getGapEntries(state, athlete) {
     // Bir üst barajı yoksa (en büyük yaş grubu) ya da PB girilmemişse "Hedef" kalır
     if (!next || !next.passed) return g;
     if (next.done) return next.passed.year === next.own ? g : { ...g, text: 'Tüm barajlar geçildi 🏆' };
-    return { ...g, text: `${next.year} barajı için ${fmtDiff_(next.diff)} sn kaldı` };
+    return { ...g, text: `${next.year} barajı için ${fmtDiff_(next.diff)} sn` };
   });
 }
 
@@ -655,7 +655,8 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
   const anthroHtml = renderAnthroBoxHtml(sci, isCoach);
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
-  const badgesHtml = isFocus ? renderBadgesBoxHtml(state, a, star, attInfo, true) : '';
+  // Sporcu/veli girişinde duvar ana sayfadadır; antrenör kartta görür
+  const badgesHtml = isFocus && isCoach ? renderBadgesBoxHtml(state, a, star, attInfo, true) : '';
   const monthlyHistoryFocusHtml = renderMonthlyHistoryHtml_(attInfo, false);
   const monthlyHistoryCompactHtml = (!isFocus && !isCoach) ? renderMonthlyHistoryHtml_(attInfo, true) : '';
   const summaryHtml = isFocus
@@ -715,7 +716,7 @@ function formatGoalTime_(sec) {
   return `${String(m).padStart(2, '0')}:${(total - m * 60).toFixed(2).padStart(5, '0')}`;
 }
 
-// Ana sayfadaki "Benim Hedefim" kartı; athlete yoksa gizlenir
+// Barajlar sayfasının altındaki "Benim Hedefim" kartı; athlete yoksa gizlenir
 export function renderGoalCard(state, athlete) {
   const mount = document.getElementById('goalMount');
   if (!mount) return;

@@ -38,7 +38,9 @@ export function renderGameCard(state, athlete) {
   const mount = document.getElementById('gameMount');
   if (!mount) return;
   mount.classList.toggle('hidden', !athlete);
-  if (!athlete) { mount.innerHTML = ''; return; }
+  const wall = document.getElementById('wallMount');
+  wall?.classList.toggle('hidden', !athlete);
+  if (!athlete) { mount.innerHTML = ''; if (wall) wall.innerHTML = ''; return; }
   const open = [...mount.querySelectorAll('details')].map(d => d.open);
   const code = String(athlete.accessCode || '').toUpperCase();
   const pts = computePoints(state, code);
@@ -50,6 +52,7 @@ export function renderGameCard(state, athlete) {
 
   const star = calcStarSystem(state, athlete), att = getAttendanceInfo(athlete.attendance);
   const { badges } = computeAthleteBadges(state, athlete, star, att);
+  if (wall) wall.innerHTML = renderBadgesBoxHtml(state, athlete, star, att, true);
   const last = badges.filter(x => x.tier).sort((x, y) => y.date.localeCompare(x.date))[0];
   const upcoming = badges.filter(x => x.tier < x.max && x !== last).sort((x, y) => y.ratio - x.ratio)[0];
   const tile = (label, x, sub) => `<div class="week-tile"><span>${label}</span><strong>${x.icon}${medalFor(x)}</strong><b>${escapeHtml(x.title)}</b><small>${escapeHtml(sub)}</small></div>`;
@@ -74,7 +77,6 @@ export function renderGameCard(state, athlete) {
     `<ol class="game-map">${map}</ol>` +
     team +
     badgeRow +
-    `<details><summary>🏅 Tüm rozetleri gör</summary>${renderBadgesBoxHtml(state, athlete, star, att)}</details>` +
     `<details><summary>Puan nasıl kazanılır?</summary><div class="hint">Doğru quiz cevabı ${POINTS.quiz} (${pts.quiz} doğru) · Kuru antrenman günü ${POINTS.dryland} (${pts.dry} gün) · Derse katılım ${POINTS.lesson} (${pts.lesson} ders) · Sürpriz görev ${POINTS.surprise} (${pts.surprise})${isLaunched() ? ` · Yeni rekor ${RECORD_POINTS} (${pts.record || 0})` : ''}</div></details></div>`;
   mount.querySelectorAll('details').forEach((d, i) => { d.open = Boolean(open[i]); });
   syncBadges_(state, code, badges);

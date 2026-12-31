@@ -132,7 +132,7 @@ export function renderCoachAttendanceDraft(state) {
         const key = normKey(a.accessCode || a.name);
         const cur = dayDraft[key] || 'Var';
         return `<div class="att-row">
-          <div><strong>${escapeHtml(a.name)}</strong> <span class="hint">(${a.birthYear} · ${escapeHtml(a.accessCode || '-')})</span></div>
+          <div><strong>${escapeHtml(a.name)}</strong> <span class="hint">(${a.birthYear})</span></div>
           <div class="att-seg">
             ${statuses.map(st => `<button type="button" class="mini ${cur === st ? 'active' : ''}" data-att-key="${escapeHtml(key)}" data-att-status="${st}">${st}</button>`).join('')}
           </div>
