@@ -48,6 +48,7 @@
   <main>
     <div id="apiNotice" class="err hidden"></div>
     <div id="ticker" class="ticker" title="Detayını görmek için tıkla">Duyurular yükleniyor...</div>
+    <section id="wallMount" class="hidden"></section>
     <section id="birthdayPanel" class="bday-panel hidden"></section>
 
     <section class="kpis hidden">
@@ -58,7 +59,6 @@
       <div class="kpi kpi-att"><span>Katılım</span><b id="kpiAtt">-</b></div>
     </section>
 
-    <section id="goalMount" class="hidden"></section>
     <section id="heroMount" class="hidden"></section>
     <section id="feelMount" class="hidden"></section>
     <section id="weekMount" class="hidden"></section>
@@ -72,6 +72,7 @@
       <div id="benchFull" class="hidden">
         <div class="table-wrap bench-table-wrap"><table id="benchTable"></table></div>
       </div>
+      <div id="goalMount" class="hidden"></div>
     </section>
 
     <section id="tab-athletes" class="card hidden">
@@ -205,7 +206,7 @@
         </details>
 
         <details id="licenseCard" class="card coach-only" style="background:var(--card2);">
-          <summary>🎫 Lisans Durumu</summary>
+          <summary>📄 Lisans Durumu</summary>
           <div class="prog-tools">
             <input id="licenseSearch" placeholder="Ad ara..." />
             <select id="licensePick" aria-label="Sıralama ve grup"><option value="">Tümü</option></select>
