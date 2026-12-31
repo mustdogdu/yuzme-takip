@@ -2344,3 +2344,9 @@ header.app-header { background:linear-gradient(180deg,#10264a 0%,#0b1220 100%); 
 .gate-brand .wordmark { font-size:18px; margin-top:6px; }
 .gate-brand small { font-size:12px; }
 .login-logo { width:54px; height:54px; border-radius:12px; }
+/* iPhone, 16px'ten küçük yazılı kutuya geçilince sayfayı büyütür; dokunmatik ekranda kutular en az 16px */
+@media (pointer:coarse) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size:16px !important; }
+  .bulk-field input:not([type="checkbox"]):not([type="radio"]), #pinPanel .login-pin input { font-size:18px !important; }
+  #aName { grid-column:1 / -1; flex:1 1 100% !important; width:100% !important; }
+}
