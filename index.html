@@ -92,6 +92,7 @@
       <div id="pinPanel" class="login-card">
         <img class="login-logo" src="./icon-192.png" alt="" width="76" height="76" />
         <strong class="login-title">Antrenör Paneli</strong>
+        <div id="pinForm" class="login-part">
         <span class="login-sub">Devam etmek için PIN kodunuzu girin</span>
         <div class="login-pin">
           <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="Antrenör PIN kodu" />
@@ -99,6 +100,17 @@
         </div>
         <div id="pinMsg" class="err hidden" role="alert"></div>
         <button id="loginBtn" class="primary" type="button">Giriş Yap</button>
+        </div>
+        <form id="codeForm" class="login-part hidden" novalidate>
+          <strong>Yeni cihaz</strong>
+          <span id="codeNote" class="login-sub"></span>
+          <div class="login-pin">
+            <input id="codeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 haneli kod" aria-label="E-postaya gelen 6 haneli kod" />
+          </div>
+          <div id="codeMsg" class="err hidden" role="alert"></div>
+          <button id="codeBtn" class="primary" type="submit">Onayla</button>
+          <button id="codeBack" type="button">Geri dön</button>
+        </form>
       </div>
       <div id="coachPanel" class="hidden" style="display:grid;gap:12px;">
         <div class="row coach-only">
@@ -288,6 +300,11 @@
             <button class="primary" type="submit">Yayınla</button>
           </div>
         </form>
+
+        <details id="secCard" class="card coach-only" style="background:var(--card2);">
+          <summary><strong>🔐 Giriş Güvenliği</strong></summary>
+          <div id="secBody" class="sec-body"></div>
+        </details>
 
         <div id="coachBackupCard" class="card coach-only" style="display:grid;gap:8px;background:var(--card2);">
           <strong>Yedek / Dışa Aktarım</strong>
