@@ -2468,3 +2468,7 @@ body.sun #analysisCard .an-focus.is-diff { color:#9a3412; }
 .att-holiday { display:grid; gap:8px; justify-items:center; padding:22px 14px; text-align:center; border-radius:14px; background:rgba(251,191,36,.1); border:1px solid rgba(251,191,36,.4); }
 .att-holiday b { font-size:17px; }
 .week-holiday { margin:2px 0 8px; padding:9px 12px; border-radius:12px; background:rgba(251,191,36,.12); color:#fde68a; font-size:14px; font-weight:700; }
+
+/* Bağlantı uyarısındaki düğme */
+.notice-retry { display:block; margin-top:10px; min-height:40px; }
+@media (max-width: 374px) { #bulkCard > .bulk-head + .bulk-tabs button { font-size:12.5px; } }

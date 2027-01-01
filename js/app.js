@@ -183,9 +183,10 @@ function saveStaffCache_() {
   } catch (_) {}
 }
 const isNetworkError_ = err => err?.name === 'AbortError' || err instanceof TypeError || err?.message === 'API JSON yanıtı vermedi';
-function connectionError_() {
-  if (state.hasData) return new Error('Bağlantı yavaş, son bilgiler gösteriliyor. Yenilemek için ↻ simgesine dokunun.');
-  return new Error('Sunucuya ulaşılamadı. Sayfayı yenileyip tekrar deneyin.');
+function connectionError_(shown = state.hasData) {
+  return Object.assign(new Error(shown
+    ? 'Güncel bilgiler alınamadı, son kayıtlı bilgiler gösteriliyor.'
+    : 'Sunucuya ulaşılamadı. İnternetinizi kontrol edip tekrar deneyin.'), { retry: true });
 }
 function clearDataCache_() {
   try { localStorage.removeItem(DATA_CACHE_KEY); sessionStorage.removeItem(DATA_CACHE_KEY); } catch (_) {}
@@ -208,10 +209,22 @@ function applyDataCache_() {
     return true;
   } catch (_) { return false; }
 }
-function showApiNotice(msg) {
+function showApiNotice(msg, retry = false) {
   const el = document.getElementById('apiNotice');
   if (!el) return;
   el.textContent = msg || '';
+  if (msg && retry) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini notice-retry';
+    b.textContent = '↻ Tekrar dene';
+    b.addEventListener('click', () => {
+      b.disabled = true;
+      b.textContent = 'Deneniyor…';
+      document.getElementById('headerRefreshBtn')?.click();
+    });
+    el.append(b);
+  }
   el.classList.toggle('hidden', !msg);
 }
 function parseTabFromLocation() {
@@ -332,8 +345,17 @@ async function loadData(pin = '') {
   const session = state.coachSession || 0;
   let data;
   if (pin) {
-    data = await postJson({ action: 'get_coach_data', pin }, 30000)
-      .catch(err => { throw isNetworkError_(err) ? connectionError_() : err; });
+    const getCoach = () => postJson({ action: 'get_coach_data', pin }, 30000);
+    // Kısa kopmada bir kez daha denenir. İlk girişte denenmez: ikinci e-posta kodu gitmesin, PIN iki kez sayılmasın
+    const again = state.mode === 'coach';
+    data = await getCoach()
+      .catch(async err => {
+        if (!again || !isNetworkError_(err)) throw err;
+        await new Promise(done => setTimeout(done, 1500));
+        if (session !== (state.coachSession || 0)) return {};
+        return getCoach();
+      })
+      .catch(err => { throw isNetworkError_(err) ? connectionError_(again) : err; });
     if (session !== (state.coachSession || 0)) return; // bu arada çıkış yapıldı
     if (data.needCode) throw Object.assign(new Error('Bu cihaz için e-posta kodu gerekiyor.'), { needCode: data });
     if (!data.ok) {
@@ -801,7 +823,7 @@ bindAuthEvents(state, {
     }
     renderAll();
     // Duyuru, baraj ve takım bilgileri yalnızca girişten sonra gelir
-    await loadData(state.pin).catch(e => showApiNotice(e.message));
+    await loadData(state.pin).catch(e => showApiNotice(e.message, e.retry));
   },
   onReloadCoach: () => loadData(state.pin)
 });
@@ -936,7 +958,7 @@ async function refreshCoach_(pin) {
       if (err.needCode) { showPinMsg(''); showApiNotice(''); return openCodePanel(err.needCode, pin); }
     }
     showPinMsg(err.message);
-    showApiNotice(err.message);
+    showApiNotice(err.message, err.retry);
     const banner = document.getElementById('coachStale');
     if (state.coachStale && banner) banner.textContent = 'Güncel bilgiler alınamadı. ↻ simgesine dokunup tekrar deneyin.';
   }
@@ -954,7 +976,7 @@ document.getElementById('headerRefreshBtn')?.addEventListener('click', async e =
   resetAnalysis();
   resetResults();
   resetTechCard();
-  try { await loadData(state.pin); } catch (e) { showApiNotice(e.message); } finally { button.classList.remove('busy'); }
+  try { await loadData(state.pin); } catch (e) { showApiNotice(e.message, e.retry); } finally { button.classList.remove('busy'); }
 });
 document.getElementById('searchInput')?.addEventListener('input', renderAll);
 document.getElementById('yearFilter')?.addEventListener('change', renderAll);
@@ -1167,4 +1189,4 @@ if (hydratedFromStaffCache) {
 }
 
 if (savedPin) refreshCoach_(savedPin).then(() => renderAll());
-else loadData('').catch(e => { showApiNotice(e.message); renderAll(); });
+else loadData('').catch(e => { showApiNotice(e.message, e.retry); renderAll(); });
