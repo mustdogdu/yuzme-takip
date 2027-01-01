@@ -74,6 +74,11 @@ export function renderAvatarHtml(a) {
   if (!url) return `<span class="avatar">${getInitials(a && a.name)}</span>`;
   return `<img class="avatar" src="${url}" alt="">`;
 }
+// 2026-12-31 → 31 Aralık 2026
+const longDate_ = v => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+  return m ? `${Number(m[3])} ${TR_MONTHS[m[2] - 1] || m[2]} ${m[1]}` : String(v || '');
+};
 export function parseBirthDate(val) {
   if (!val) return null;
   const s = String(val).trim();
@@ -593,7 +598,7 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
       }).join('')}${editIcon}</div>`
     : '';
   const star = calcStarSystem(state, a);
-  const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">· ${escapeHtml(star.hint)}</span></div>`;
+  const starHtml = `<div class="star-meter"><span class="star-glyphs">${Array.from({ length: 5 }, (_, i) => `<span class="${i < star.stars ? 'star-on' : 'star-off'}">${i < star.stars ? '★' : '☆'}</span>`).join('')}</span><span class="star-hint">${escapeHtml(star.hint)}</span></div>`;
   const cycleLabel = attInfo.cycleStart || state.attendanceCycleStart || '';
   const anthroHtml = renderAnthroBoxHtml(sci, isCoach);
   const chartHtml = isFocus ? renderProgressChartBoxHtml(state, a, sci, isCoach) : '';
@@ -607,8 +612,8 @@ export function renderAthleteCardHtml(state, a, isCoach, isFocus) {
           `<div class="sci-card-head"><b>Devamlılık Özeti</b>${renderAttendanceBadgeHtml(attInfo, lowLabel)}</div>` +
           `${renderColoredCountsHtml(attInfo)}` +
           `<div class="sci-card-foot">` +
-            `<span>Son: ${escapeHtml(attInfo.lastDate || 'Kayıt yok')}</span>` +
-            (cycleLabel ? `<span>Dönem: ${escapeHtml(cycleLabel)}</span>` : '') +
+            `<span>Son: ${escapeHtml(longDate_(attInfo.lastDate) || 'Kayıt yok')}</span>` +
+            (cycleLabel ? `<span>Dönem: ${escapeHtml(longDate_(cycleLabel))}</span>` : '') +
           `</div>` +
           monthlyHistoryFocusHtml +
         `</div>` +
