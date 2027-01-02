@@ -45,7 +45,8 @@ export function analyse(athlete, science, hist, wantedStroke) {
   const cur = techMetrics(last), prev = techMetrics(before);
 
   const kicks = (hist?.kicks || []).slice().sort((a, b) => a.date.localeCompare(b.date));
-  const kickLast = kicks.filter(k => num(k.kickSec)).at(-1);
+  const timed = kicks.filter(k => num(k.kickSec));
+  const kickLast = timed.at(-1);
   const free = tech.filter(e => (e.stroke || 'Serbest') === 'Serbest' && num(e.pool25TimeSec)).at(-1);
   const ratio = kickLast && free ? kickRatio(kickLast.kickSec, { pool25TimeSec: free.pool25TimeSec, stroke: 'Serbest' }) : null;
   const uw = kicks.filter(k => num(k.underwaterM));
@@ -71,6 +72,7 @@ export function analyse(athlete, science, hist, wantedStroke) {
 
   return {
     name: athlete?.name || '', stroke, strokes, cur, prev, ratio, kickSec: kickLast?.kickSec ?? null,
+    kicks: timed.map(k => ({ date: k.date, sec: num(k.kickSec) })),
     underwater: uw.at(-1)?.underwaterM ?? null, underwaterPrev: uw.at(-2)?.underwaterM ?? null,
     split, splitPrev, splits, hr: hrLast?.drop ?? null, hrPrev: hrBefore?.drop ?? null, hrTest: hrLast || null,
     height: num(anthro.heightCm), heightPrev: num(anthro.prev?.heightCm), span: num(anthro.wingspanCm), att
@@ -106,6 +108,27 @@ export function comments(r) {
   }
   if (r.hr !== null && r.hr < 0) out.push('⚠️ Nabız değerleri tutarsız, yeniden ölçün.');
   return out;
+}
+
+export const medianOf = list => {
+  const v = list.filter(n => n > 0).sort((a, b) => a - b), m = Math.floor(v.length / 2);
+  return !v.length ? null : v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+};
+
+/* Başlangıç basamağı: 25 m tahtalı ayak. Bu yaş için yayımlanmış bir tablo bulunamadı; çocuk önce kendi süresiyle,
+   sonra yaş grubunun ortasıyla (en az 4 çocuk) kıyaslanır. Ölçüm payı 1 sn ya da sürenin %3'ü, hangisi büyükse
+   (antrenörlük payı; bu test için yayımlanmış bir güvenirlik değeri bulunamadı). */
+export const kickMargin = sec => Math.max(1, round(sec * 0.03, 1));
+export const kickChange = (diff, from) => (Math.abs(diff) < kickMargin(from) ? 'same' : diff < 0 ? 'faster' : 'slower');
+export function starterStep(r, peers = []) {
+  const last = r.kicks.at(-1), before = r.kicks.at(-2);
+  if (!last) return { state: 'none' };
+  const mid = peers.length >= 4 ? medianOf(peers) : null;
+  const out = { state: 'first', last, group: mid ? { count: peers.length, mid, diff: round(last.sec - mid), level: kickChange(round(last.sec - mid), mid) } : null };
+  if (!before) return out;
+  const diff = round(last.sec - before.sec), first = r.kicks[0].sec, total = round(last.sec - first);
+  return { ...out, state: kickChange(diff, before.sec), before, diff, weeks: Math.round((Date.parse(last.date) - Date.parse(before.date)) / 604800000),
+    count: r.kicks.length, total: r.kicks.length > 2 && kickChange(total, first) === 'faster' ? total : null };
 }
 
 // Aynı stilde, doğum yılı en çok 1 fark eden en az 3 takım arkadaşının ortanca değeri

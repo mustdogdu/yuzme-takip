@@ -1,13 +1,13 @@
 // Analiz kartı (yalnızca antrenör): sporcuya özel değerlendirme, son ölçümler, değişim ve takım tablosu
 import { computeScienceMetrics } from './science.js';
 import { EVENT_META, escapeHtml, postJson, todayIso } from './config.js';
-import { analyse, comments, evaluation, GOAL_NAMES, peerMedians, peerRank, round, SOURCES } from './analysis-calc.js';
+import { analyse, comments, evaluation, GOAL_NAMES, kickChange, kickMargin, medianOf, peerMedians, peerRank, round, SOURCES, starterStep } from './analysis-calc.js';
 import { getFocusNote, getNextBaraj, parseSec } from './cards.js';
 import { focusState } from './focus.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
-import { shortDate } from './kick.js';
+import { isStarter, nextKickDay, shortDate } from './kick.js';
 
-const view = { tab: 'one', code: '', stroke: '', pick: '', sources: false, review: false };
+const view = { tab: 'one', code: '', stroke: '', pick: '', sources: false, review: false, waiting: false };
 const cards = new Map(); // kod -> teknik karne { stil: { scores } } | 'loading' | 'error'
 const CARD_STROKE = { Serbest: 'Serbest', 'Sırtüstü': 'Sırt', 'Kurbağalama': 'Kurbağa' };
 let data = null; // { history: { KOD: {...} } } | 'loading' | { error }
@@ -37,6 +37,56 @@ const shortName = a => {
 
 const resultsOf = stroke => active().map(x => ({ a: x, year: Number(x.birthYear), r: analyse(x, scienceOf(x), data.history[codeOf(x)], stroke) }))
   .filter(x => x.r.stroke === stroke);
+
+// --- Başlangıç basamağı: henüz derecesi olmayan çocukta ölçüt 25 m tahtalı ayaktır ---
+const starting = a => isStarter(a, scienceOf(a), data.history[codeOf(a)]);
+const kickOf = a => analyse(a, scienceOf(a), data.history[codeOf(a)]).kicks;
+const sec1 = n => tr(round(Math.abs(n), 1));
+const kickSec = n => (Number.isInteger(n) ? tr(n, 1) : tr(n)); // 55 → 55,0
+const START_LOOK = [
+  ['Dizden vuruyor, baldırı sudan çıkıyor', 'Kenara tutunup kalçadan vuruş, 4×15 sn'],
+  ['Ayak bileği sert, parmakları aşağı bakıyor', 'Karada ayak bileği esnetme, 2×30 sn'],
+  ['Kalçası batıyor', 'Yüzü suda, üfleyerek tahtalı ayak, 4×12 m']
+];
+
+function starterHtml(a, r, ev) {
+  const year = Number(a.birthYear);
+  const peers = active().filter(x => Math.abs(Number(x.birthYear) - year) <= 1 && starting(x)).map(x => kickOf(x).at(-1)?.sec).filter(Boolean);
+  const s = starterStep(r, peers), p = text => `<p>${escapeHtml(text)}</p>`;
+  const [note, cls] = { first: ['ilk ölçüm', 'n'], faster: [`▼ ${sec1(s.diff)} sn hızlandı`, 'g'], same: ['belirgin fark yok', 'n'], slower: [`▲ ${sec1(s.diff)} sn yavaş`, 'y'] }[s.state] || [];
+  const body = s.state === 'none' ? p('Henüz ölçülmedi. Toplu Ölçüm’de 🦵 Ayak & Su Altı bölümünden girin.')
+    : `<div class="an-start-top"><b>${kickSec(s.last.sec)} sn</b><i class="an-${cls}">${escapeHtml(note)}</i></div>` +
+      p(s.state === 'first' ? `Asıl kıyas kendi süresiyle yapılır: ${shortDate(nextKickDay(s.last.date))} ve sonrasında yeniden ölçün.` : `Önceki ${kickSec(s.before.sec)} sn (${shortDate(s.before.date)}), arada ${s.weeks} hafta.${
+        s.state === 'same' ? ` ${tr(kickMargin(s.before.sec))} sn’den küçük fark ölçüm payı sayılır.` : s.state === 'slower' ? ' Tek ölçümle karar vermeyin; yorgunluk ya da duvar itişi de değiştirir.' : ''}${
+        s.total ? ` ${s.count} ölçümde toplam ${sec1(s.total)} sn hızlandı.` : ''}`) +
+      (s.group ? p(`Yaş grubunda ${s.group.count} çocuk ölçüldü, orta değer ${tr(s.group.mid, 1)} sn: ${s.group.level === 'same' ? 'ona çok yakın' : `${sec1(s.group.diff)} sn daha ${s.group.diff < 0 ? 'hızlı' : 'yavaş'}`}.`) : '') +
+      (s.state === 'same' || s.state === 'slower' || s.group?.level === 'slower' ? `<h5>👀 Suda bakın</h5><ul class="an-look">${START_LOOK.map(([see, fix]) => `<li>${see}<em>${fix}</em></li>`).join('')}</ul>` : '');
+  return part('an-tip-care', '⚠️ Önce bunu kontrol edin', ev.care.length ? li(ev.care.map(escapeHtml)) : '') +
+    `<div class="an-goal an-start"><small>🌱 Başlangıç ölçütü: 25 m tahtalı ayak</small>${body}` +
+    '<p class="an-why">Sıradaki basamak 25 m serbest. Yüzebildiği gün süresini ve kulacını Kulaç &amp; Nabız’a girin, yorum ona geçer.</p></div>' +
+    part('an-tip-good', '💪 Güçlü yönleri', rowsHtml(ev.strong)) +
+    part('an-tip-grow', '🌱 Geliştireceği yönler', rowsHtml(ev.improve)) +
+    part('', '⚖️ Diğer ölçümleri', rowsHtml(ev.normal)) +
+    part('an-tip-info', 'ℹ️ Not', ev.info.length ? li(ev.info.map(escapeHtml)) : '');
+}
+
+// Takım sekmesi: hızlıdan yavaşa; henüz ölçülmeyenler ayrı listede
+function starterTeamHtml(list) {
+  const all = list.map(a => ({ a, k: kickOf(a) })), open = x => `data-an-open="${escapeHtml(codeOf(x.a))}"`;
+  const done = all.filter(x => x.k.length).sort((x, y) => x.k.at(-1).sec - y.k.at(-1).sec), wait = all.filter(x => !x.k.length);
+  const others = active().filter(a => !starting(a)).map(a => kickOf(a).at(-1)?.sec).filter(Boolean);
+  const rows = done.map(x => {
+    const last = x.k.at(-1), before = x.k.at(-2), diff = before ? round(last.sec - before.sec) : null;
+    const cls = { faster: 'an-g', slower: 'an-y' }[diff === null ? '' : kickChange(diff, before.sec)] || '';
+    return `<tr><td><button type="button" class="an-name" ${open(x)}>${escapeHtml(x.a.name)} <small>${escapeHtml(x.a.birthYear || '')}</small></button></td><td>${kickSec(last.sec)}</td><td>${before ? kickSec(before.sec) : '—'}</td>` +
+      `<td class="${cls}">${diff === null ? 'ilk' : diff ? `${diff < 0 ? '▼' : '▲'} ${sec1(diff)}` : 'aynı'}</td></tr>`;
+  }).join('');
+  return `<h4 class="an-h">🌱 Başlangıç ölçütü: 25 m tahtalı ayak</h4><div class="hint">${!done.length ? `Henüz derecesi olmayan ${all.length} çocuğun ayak süresi girilmedi. Toplu Ölçüm’de 🦵 Ayak &amp; Su Altı bölümünden girin.`
+    : `Henüz derecesi olmayan ${all.length} çocu${wait.length ? `ktan ${done.length} tanesi` : 'ğun hepsi'} ölçüldü. Hızlıdan yavaşa sıralı, ada dokununca ayrıntısı açılır.`}${
+    done.length > 3 ? ` Orta değer ${tr(medianOf(done.map(x => x.k.at(-1).sec)), 1)} sn${others.length > 3 ? `; derecesi olan ${others.length} çocukta ${tr(medianOf(others), 1)} sn` : ''}.` : ''}</div>` +
+    (done.length ? `<table class="an-table an-kick"><thead><tr><th>Sporcu</th><th>Süre</th><th>Önceki</th><th>Fark</th></tr></thead><tbody>${rows}</tbody></table>` : '') +
+    (wait.length ? `<details class="an-tip an-wait" ${view.waiting ? 'open' : ''}><summary>Henüz ölçülmeyenler (${wait.length})</summary><div>${wait.map(x => `<button type="button" class="an-chip" ${open(x)}>${escapeHtml(shortName(x.a))}</button>`).join('')}</div></details>` : '');
+}
 
 // Karne puanları: henüz gelmediyse undefined, hiç girilmemişse null
 function marksOf(code, stroke) {
@@ -92,6 +142,7 @@ function goalHtml(g, mates, focus) {
 
 function evalHtml(a, r, results) {
   const ev = evaluate(a, r, results);
+  if (starting(a) && ev.goal?.key !== 'nabiz') return starterHtml(a, r, ev); // nabız uyarısı her ölçütten önce gelir
   const mates = ev.goal && ev.goal.key !== 'baraj' && ev.goal.key !== 'nabiz'
     ? results.filter(x => x.a !== a && evaluate(x.a, x.r, results).goal?.key === ev.goal.key).map(x => shortName(x.a)).slice(0, 5).join(', ') : '';
   return `<div class="an-sum">${escapeHtml(ev.summary)}</div>` +
@@ -121,7 +172,15 @@ function athleteHtml(a, stroke) {
   const v = (x, d) => (x ?? null) === null ? '—' : tr(x, d);
   const splitName = r.split?.event === '100sirt' ? ' (sırt)' : '';
 
-  const boxes = [
+  const first = starting(a), kick = r.kicks.at(-1)?.sec ?? null;
+  const kickNote = delta(kick, r.kicks.at(-2)?.sec ?? null, -1, 1, ' sn');
+  if (r.kicks.length > 1 && kickChange(round(kick - r.kicks.at(-2).sec), r.kicks.at(-2).sec) === 'same') kickNote[1] = 'n';
+  const boxes = first ? [
+    box('25 m ayak', kick ? `${kickSec(kick)} sn` : '—', kickNote),
+    ...(r.underwater ? [box('Su altı', withUnit(v(r.underwater), ' m'), delta(r.underwater, r.underwaterPrev, 1, 1))] : []),
+    box('Boy', withUnit(v(r.height), ' cm'), delta(r.height, r.heightPrev, 0, 1)),
+    box('Katılım (30 gün)', r.att ? `%${r.att.pct}` : '—', r.att ? [`${r.att.came} / ${r.att.total} ders`, 'n'] : ['', 'n'])
+  ].join('') : [
     box('25 m süre', withUnit(v(c.time), ' sn'), delta(c.time, p.time, -1, 2, ' sn')),
     box('Kulaç', v(c.strokes), delta(c.strokes, p.strokes, 0)),
     box('Tempo', withUnit(v(c.tempo), ' /dk'), p.tempo ? [`önce ${p.tempo}`, 'n'] : ['', 'n']),
@@ -136,7 +195,8 @@ function athleteHtml(a, stroke) {
     box('Nabız düşüşü (1 dk)', v(r.hr), delta(r.hr, r.hrPrev, 1))
   ].join('');
 
-  const meta = c.date || c.time || c.strokes
+  const meta = first ? (r.kicks.length ? `Ayak · son ölçüm ${shortDate(r.kicks.at(-1).date)}${r.kicks.length > 1 ? ` · önceki ${shortDate(r.kicks.at(-2).date)}` : ''}` : 'Ayak ölçümü henüz yok.')
+    : c.date || c.time || c.strokes
     ? `${r.stroke} · son ölçüm ${c.date ? shortDate(c.date) : '—'}${p.date ? ` · önceki ${shortDate(p.date)}` : ''}`
     : 'Kulaç ölçümü henüz yok.';
   const notes = comments(r);
@@ -239,7 +299,8 @@ function groupsHtml(list) {
 
 function teamHtml() {
   const list = applyPick(active(), view.pick || 'name');
-  const measured = list.map(a => ({ a, r: analyse(a, scienceOf(a), data.history[codeOf(a)], 'Serbest') }));
+  const fresh = list.filter(starting), swimmers = list.filter(a => !fresh.includes(a));
+  const measured = swimmers.map(a => ({ a, r: analyse(a, scienceOf(a), data.history[codeOf(a)], 'Serbest') }));
   const has = x => (x.r.stroke === 'Serbest' && x.r.cur) || x.r.ratio;
   // Ölçümü olanlar üstte
   const rows = [...measured.filter(has), ...measured.filter(x => !has(x))].map(({ a, r }) => {
@@ -250,8 +311,9 @@ function teamHtml() {
       `<td class="${warn ? 'an-y' : ''}">${r.ratio ? tr(r.ratio.ratio, 2) + (warn ? ' ⚠️' : '') : '—'}</td></tr>`;
   }).join('');
   return `<select id="anPick" aria-label="Grup">${pickOptionsHtml(active(), view.pick)}</select>` + groupsHtml(list) + focusReviewHtml(list) +
-    `<div class="hint">Serbest stil, son ölçümler. Ada dokununca ayrıntısı açılır.</div>` +
-    `<table class="an-table"><thead><tr><th>Sporcu</th><th>25 m</th><th>Tempo</th><th>Kulaç m</th><th>Ayak</th></tr></thead><tbody>${rows}</tbody></table>`;
+    (swimmers.length ? `<div class="hint">Serbest stil, son ölçümler. Ada dokununca ayrıntısı açılır.</div>` +
+    `<table class="an-table"><thead><tr><th>Sporcu</th><th>25 m</th><th>Tempo</th><th>Kulaç m</th><th>Ayak</th></tr></thead><tbody>${rows}</tbody></table>` : '') +
+    (fresh.length ? starterTeamHtml(fresh) : '');
 }
 
 function draw() {
@@ -337,6 +399,7 @@ export function initAnalysis(state, options = {}) {
     const el = e.target;
     if (el.matches?.('.an-src')) view.sources = el.open;
     if (el.matches?.('.an-review')) view.review = el.open;
+    if (el.matches?.('.an-wait')) view.waiting = el.open;
     if (!el.matches?.('[data-an-card]')) return;
     const code = el.dataset.anCard;
     if (!el.open) { inCard.open.delete(code); return; }

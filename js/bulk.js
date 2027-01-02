@@ -4,7 +4,7 @@ import { cleanTime, getGapEntries, parseSec } from './cards.js';
 import { computeScienceMetrics, mergeAnthroWithHistory } from './science.js';
 import { fetchAttendanceForDate } from './attendance.js';
 import { applyPick, pickOptionsHtml } from './groups.js';
-import { kickRatio, lockedUntil, shortDate } from './kick.js';
+import { isStarter, kickRatio, lockedUntil, shortDate } from './kick.js';
 
 const DRAFT_KEY = 'yt_bulk_draft_v1';
 const STROKE_NOTE = `Kulaç: her el girişi 1 sayılır (sağ + sol = 2). Kurbağalamada bir çekiş + bir ayak = 1.
@@ -156,7 +156,12 @@ function evaluate(a, ctx = bulkContext(a)) {
     if (!parts.length) return null;
     const r = kickRatio(measured.kickSec, scienceOf(a));
     if (r) { parts.push(r.text); cls = r.cls; }
-    else if (measured.kickSec) parts.push('oran için Kulaç & Nabız’a 25 m serbest süresi girin');
+    else if (measured.kickSec && !isStarter(a, scienceOf(a))) parts.push('oran için Kulaç & Nabız’a 25 m serbest süresi girin');
+    else if (measured.kickSec) { // başlangıç basamağında ölçüt ayağın kendisidir
+      const old = lastKick(a, KICK_TESTS[0]), diff = old.value ? Math.round((measured.kickSec - old.value) * 10) / 10 : 0;
+      if (!old.value) parts.push('ilk ölçüm');
+      else if (old.date !== date) parts.push(`önceki ${dec(old.value)} sn${diff ? `: ${dec(Math.abs(diff))} sn ${diff < 0 ? 'hızlı' : 'yavaş'}` : ''}`);
+    }
     return { entry: { accessCode: code, measured }, note: parts.join(' · '), cls };
   }
 
@@ -337,7 +342,7 @@ export function renderBulk(state) {
   $('bulkHint').textContent = view.kind === 'pb'
     ? 'Süreyi rakamla yazın: 4315 → 00:43.15, 13500 → 01:35.00. Boş bırakılanlar değişmez.'
     : view.kind === 'kick'
-      ? 'Ayak ve su altı ayrı testtir, her biri 2 deneme; en iyisi kaydedilir. Aynı test 4 haftadan önce yeniden ölçülemez. Yalnızca siz görürsünüz.\nAyak: Duvardan itiş, tahta ile serbest ayak, tam güç. Süre, tahta karşı duvara değince durur.\nSu altı: Duvardan itiş, gergin vücut, dalga ayak. Başın sudan çıktığı yerin duvara uzaklığı yazılır.'
+      ? 'Ayak ve su altı ayrı testtir, her biri 2 deneme; en iyisi kaydedilir. Aynı test 4 haftadan önce yeniden ölçülemez. Yalnızca siz görürsünüz.\nAyak: Su içinden duvar itişi, kollar uzun, baş dışarıda, hep aynı tahta, tam güç. Süre, tahta karşı duvara değince durur. 25 metreyi bitiremeyen çocuğa süre yazmayın.\nSu altı: Duvardan itiş, gergin vücut, dalga ayak. Başın sudan çıktığı yerin duvara uzaklığı yazılır.'
       : view.kind === 'anthro'
       ? 'Soluk yazılar son ölçümdür. Boş bırakılan alan eski değerini korur.'
       : `${STROKE_NOTE}\n25m süre + kulaç bir grup, üç nabız değeri bir gruptur. Bir gruba yazarsanız o grubun boş kutuları boş kaydedilir (aynı günün önceki değerleri korunur).\n${HR_NOTE}`;
